@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Що ми будуємо</title>
+<meta name="description" content="«Веселка на стіні»: дві дороги — світлова картина і фігура, що збирається сама. Що робимо крок за кроком і що робиш ти.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&display=swap">
+<style>
+/* Layout: дві «дороги» з зупинками зверху вниз; кожна зупинка — що з'явиться і що робиш ти */
+:root{
+  --bg:#f1f0f7; --paper:#ffffff; --ink:#1e1b2e; --mut:#615c78; --line:#d6d2e6;
+  --a:#d63c8a; --b:#0f8f8f; --now:#e0a100;
+  --display:"Rubik",system-ui,sans-serif; --body:"Golos Text",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#13111c; --paper:#1d1a29; --ink:#ece9f7; --mut:#a49fbc; --line:#332e47;
+  --a:#ff6fb1; --b:#3fd0c9; --now:#f2bb2c; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+main{max-width:980px;margin:0 auto;display:grid;gap:22px}
+h1,h2,h3{font-family:var(--display);line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:2.2rem}h2{font-size:1.4rem}h3{font-size:1.08rem}
+p{margin:0}
+a{color:var(--a)}
+header{display:grid;gap:10px;max-width:720px}
+.strip{display:flex;gap:6px;overflow:hidden;padding:10px 12px;border-radius:12px;background:#0d0b14}
+.strip i{flex:0 0 auto;width:12px;height:12px;border-radius:50%}
+.now{display:flex;gap:12px;align-items:center;background:var(--paper);border:2px solid var(--now);border-radius:14px;padding:14px 16px}
+.now b{font-family:var(--display)}
+.pin{flex:0 0 auto;width:14px;height:14px;border-radius:50%;background:var(--now);box-shadow:0 0 0 6px color-mix(in srgb,var(--now) 25%,transparent)}
+.roads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.road{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px;min-width:0}
+.road h2{display:flex;gap:10px;align-items:center}
+.road h2::before{content:"";width:16px;height:16px;border-radius:4px;background:var(--c)}
+.road>p{color:var(--mut)}
+.stops{list-style:none;margin:0;padding:0;display:grid;gap:0;position:relative}
+.stops::before{content:"";position:absolute;left:15px;top:16px;bottom:16px;width:4px;border-radius:2px;background:color-mix(in srgb,var(--c) 35%,transparent)}
+.stop{display:grid;grid-template-columns:34px 1fr;gap:12px;padding-block:8px;position:relative}
+.dot{width:34px;height:34px;border-radius:50%;background:var(--paper);border:3px solid var(--c);display:grid;place-items:center;font:700 .95rem var(--display);color:var(--c);z-index:1}
+.stop div{display:grid;gap:4px;min-width:0}
+.you{font-size:.95rem}
+.you b{color:var(--c)}
+.later{background:var(--paper);border:1px dashed var(--line);border-radius:16px;padding:18px;display:grid;gap:10px}
+.later ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;font-weight:600}
+@media (max-width:760px){.roads{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.strip i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a href="../">← Майстерня</a>
+  <div class="strip" id="strip" aria-hidden="true"></div>
+  <h1>Що ми будуємо: «Веселка на стіні»</h1>
+  <p>У нас дві дороги, і ми йдемо ними одночасно. Перша — <b>світлова картина</b> з дрібних пікселів над твоїм ліжком. Друга — <b>фігура, що збирається сама</b>: такого приладу немає в магазинах. На кожній зупинці щось нове засвітиться, а ти будеш конструкторкою, програмісткою і дизайнеркою.</p>
+</header>
+
+<div class="now"><span class="pin" aria-hidden="true"></span><p><b>Зараз ми тут:</b> обираємо й замовляємо деталі. Поки їде посилка, можна пройти уроки з фарою й кнопкою та пограти в <a href="golos-test.html">«Скажи число»</a>.</p></div>
+
+<div class="roads">
+  <section class="road" style="--c:var(--a)">
+    <h2>Дорога 1 · Світлова картина</h2>
+    <p>Квадрат 51 × 51 см із 16 384 крихітних пікселів. Лінії плавні, як на екрані.</p>
+    <ol class="stops">
+      <li class="stop"><span class="dot">1</span><div><h3>Перше світло</h3><p>Засвітиться одна панель. Ефекти, веселка, світломузика — і все це з телефона.</p><p class="you"><b>Ти:</b> обираєш ефекти й пробуєш, як світло танцює під музику.</p></div></li>
+      <li class="stop"><span class="dot">2</span><div><h3>Мій перший ефект</h3><p>Своя програма для картини і своє застосування в телефоні.</p><p class="you"><b>Ти:</b> пишеш свій перший ефект — і він світиться на стіні.</p></div></li>
+      <li class="stop"><span class="dot">3</span><div><h3>Оплески й жести</h3><p>Світло слухається оплесків і помахів руки.</p><p class="you"><b>Ти:</b> вирішуєш, що робить кожен жест, і налаштовуєш, як голосно треба плескати.</p></div></li>
+      <li class="stop"><span class="dot">4</span><div><h3>Ігри</h3><p>«Вгадай число» голосом, пісочний годинник, «Запам'ятай послідовність», змійка.</p><p class="you"><b>Ти:</b> придумуєш правила і сама програмуєш «Вгадай число».</p></div></li>
+      <li class="stop"><span class="dot">5</span><div><h3>Велика картина</h3><p>Чотири панелі разом — картина висить над ліжком.</p><p class="you"><b>Ти:</b> малюєш рамку, а ми друкуємо її на 3D-принтері.</p></div></li>
+      <li class="stop"><span class="dot">6</span><div><h3>Розумна стіна</h3><p>Будильник-світанок, захід сонця перед сном, нічник, коли вимикають світло, сигнал «кличуть вечеряти», підказка «провітри кімнату».</p><p class="you"><b>Ти:</b> налаштовуєш свій будильник і кольори нічника.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="road" style="--c:var(--b)">
+    <h2>Дорога 2 · Фігура, що збирається сама</h2>
+    <p>120 маленьких пікселів без дротів. Натиснула «серце» — і вони самі з'їжджаються в серце.</p>
+    <ol class="stops">
+      <li class="stop"><span class="dot">1</span><div><h3>Механізм</h3><p>За дошкою мотори вчаться возити фішки, як 3D-принтер.</p><p class="you"><b>Ти:</b> малюєш на папері перші фігури й дивишся, як фішки самі їздять.</p></div></li>
+      <li class="stop"><span class="dot">2</span><div><h3>Розумні пікселі</h3><p>Перші пікселі, які світяться без жодного дроту.</p><p class="you"><b>Ти:</b> обираєш форму й колір корпусу пікселя.</p></div></li>
+      <li class="stop"><span class="dot">3</span><div><h3>Усі 120 пікселів</h3><p>Фігура збирається сама за кнопкою.</p><p class="you"><b>Ти:</b> малюєш фігури в телефоні, а пікселі їх збирають.</p></div></li>
+      <li class="stop"><span class="dot">4</span><div><h3>Готовий прилад</h3><p>Гарний корпус, і фігура дружить із картиною: твої ефекти працюють на обох.</p><p class="you"><b>Ти:</b> придумуєш дизайн корпусу.</p></div></li>
+    </ol>
+  </section>
+</div>
+
+<section class="later">
+  <h2>А ще згодом</h2>
+  <ul>
+    <li>Табличка «не заважати» на дверях.</li>
+    <li>Лампа дружби — для бабусі чи подруги.</li>
+    <li>Смуга світла по периметру кімнати.</li>
+  </ul>
+</section>
+
+<div class="links"><a href="karta-idei.html">Карта ідей</a><a href="stina.html">Як виглядатиме стіна</a><a href="golos-test.html">Скажи число</a></div>
+</main>
+<script>
+(function(){
+  const s=document.getElementById('strip'),n=60,d=[];for(let i=0;i<n;i++){const e=document.createElement('i');s.appendChild(e);d.push(e);}
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let t=0;
+  function paint(){d.forEach((e,i)=>{const h=(i*360/n+t)%360;e.style.background='hsl('+h+' 95% 60%)';e.style.boxShadow='0 0 8px hsl('+h+' 95% 60%)';});}
+  paint();if(!reduce)setInterval(()=>{t=(t+6)%360;paint();},60);
+})();
+</script>
+</body>
+</html>
