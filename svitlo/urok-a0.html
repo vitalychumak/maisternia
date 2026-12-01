@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А0. Перше світло</title>
+<meta name="description" content="«Веселка на стіні», урок А0: з чого складається піксель, як світлова панель малює картинку, і перший запуск панелі з телефона.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<style>
+.mixer{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+.pixel{width:120px;height:120px;border-radius:16px;background:#000;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:14px;border:4px solid var(--line)}
+.pixel i{border-radius:50%;background:#222;align-self:center;aspect-ratio:1}
+.sl{display:grid;grid-template-columns:28px 1fr 44px;gap:10px;align-items:center;font-weight:600}
+.sl input{width:100%}
+.sl output{font-family:var(--mono);text-align:right}
+.big{width:100%;height:56px;border-radius:12px;border:1px solid var(--line)}
+.targets{display:flex;flex-wrap:wrap;gap:8px}
+.tg{display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:.95rem}
+.tg span{width:16px;height:16px;border-radius:50%}
+.tg.ok{border-color:var(--go);font-weight:600}
+.tg.ok::after{content:"✓";color:var(--go)}
+#scan{width:100%;max-width:360px;aspect-ratio:1;display:block;border-radius:10px;background:#000;image-rendering:pixelated}
+.scanbox{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+@media (max-width:560px){.mixer,.scanbox{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-lesson="a0">
+<main>
+<header>
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Дорога 1 · Урок А0</div>
+  <h1>Перше світло</h1>
+  <p>Сьогодні засвітиться перша світлова панель — один квадрат із 4 096 пікселів. Спочатку розберемося, з чого складається піксель і як панель малює картинку, а потім керуватимеш нею з телефона.</p>
+</header>
+
+<section class="card">
+  <h2>Піксель — це три крихітні лампочки</h2>
+  <p>Кожен піксель панелі — це три світлодіоди: <b style="color:#e5484d">червоний</b>, <b style="color:#30a46c">зелений</b> і <b style="color:#3d8bfd">синій</b>. Вони такі маленькі й так близько, що око бачить одну цятку змішаного кольору. Посувай повзунки й зміш свій колір.</p>
+  <div class="mixer">
+    <div class="pixel" aria-hidden="true"><i id="dR"></i><i id="dG"></i><i id="dB"></i></div>
+    <div style="display:grid;gap:10px;min-width:0">
+      <label class="sl" for="r"><span style="color:#e5484d">R</span><input type="range" id="r" min="0" max="255" value="255" style="accent-color:#e5484d"><output id="oR">255</output></label>
+      <label class="sl" for="g"><span style="color:#30a46c">G</span><input type="range" id="g" min="0" max="255" value="120" style="accent-color:#30a46c"><output id="oG">120</output></label>
+      <label class="sl" for="b"><span style="color:#3d8bfd">B</span><input type="range" id="b" min="0" max="255" value="0" style="accent-color:#3d8bfd"><output id="oB">0</output></label>
+      <div class="big" id="big" role="img" aria-label="Змішаний колір"></div>
+    </div>
+  </div>
+  <p>Спробуй зробити ці кольори. Коли вийде, з'явиться галочка:</p>
+  <div class="targets" id="targets"></div>
+  <p class="note">Число від 0 до 255 — це яскравість однієї лампочки: 0 — вимкнена, 255 — світить на повну. Так само записують кольори в програмі для нашої стіни.</p>
+</section>
+
+<section class="card">
+  <h2>Як панель малює картинку</h2>
+  <p>Панель не світить усіма пікселями одночасно. Вона дуже швидко засвічує рядок за рядком: спочатку верхній, потім наступний і так до низу — і знову. Наша панель робить так сотні разів за секунду, тому око бачить цілу картинку. Посунь повзунок ліворуч, щоб сповільнити панель і побачити секрет.</p>
+  <div class="scanbox">
+    <canvas id="scan" width="32" height="32" aria-label="Панель малює серце рядок за рядком"></canvas>
+    <div style="display:grid;gap:8px;min-width:0">
+      <label for="speed" style="font-weight:600">Швидкість: <output id="oS" class="mono">2000</output> рядків за секунду</label>
+      <input type="range" id="speed" min="0" max="100" value="100" style="accent-color:var(--signal);width:100%">
+      <p class="mut" style="color:var(--mut);font-size:.95rem">Повільно — видно, як біжить світлий рядок. Швидко — бачиш ціле серце. Це та сама хитрість, що й ШІМ в уроці про мотор: швидше, ніж встигає око.</p>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Правила безпеки</h2>
+  <ul>
+    <li><b>Блок живлення вмикає в розетку тільки дорослий.</b> На ньому є гвинтики, де 220 В — їх ніколи не торкаємося.</li>
+    <li>Сама панель працює від безпечних 5 В, але на великій яскравості <b>гріється</b> — не накривай її і не клади на ковдру.</li>
+    <li>Не дивись зблизька на панель на повній яскравості: для кімнати вистачає половини.</li>
+    <li>Щось пахне, клацає чи гріється дуже сильно — одразу кажемо дорослому й вимикаємо.</li>
+  </ul>
+</section>
+
+<div class="steps">
+  <div class="step"><div class="num">1</div><div class="card">
+    <h3>Дорослий підключає панель</h3>
+    <p>Панель з'єднується з контролером ESP32 плоским шлейфом-«стрічкою», а живлення йде окремим червоно-чорним проводом. Твоє завдання — бути інспекторкою: перевір, що червоний провід іде до «+5V», а чорний — до «GND», і що стрілка на панелі вказує, де вхід (IN).</p>
+  </div></div>
+
+  <div class="step"><div class="num">2</div><div class="card">
+    <h3>Записуємо програму WLED</h3>
+    <p>WLED — готова програма для світлових панелей і стрічок. Її записують у контролер прямо з браузера на комп'ютері: під'єднуємо ESP32 кабелем USB, відкриваємо сторінку встановлення, натискаємо <b>Install</b> і чекаємо, поки смужка дійде до кінця. Натиснути кнопку можеш ти.</p>
+  </div></div>
+
+  <div class="step"><div class="num">3</div><div class="card">
+    <h3>Під'єднуємо телефон</h3>
+    <ol>
+      <li>У налаштуваннях Wi-Fi знайди мережу <b>WLED-AP</b>. Пароль: <code>wled1234</code>.</li>
+      <li>Відкрий браузер і введи адресу <code>4.3.2.1</code>.</li>
+      <li>З'явиться пульт WLED. Панель уже твоя!</li>
+    </ol>
+    <p class="note">iPhone може написати «Немає підключення до інтернету». Це нормально: інтернет тут не потрібен, просто залишайся в цій мережі.</p>
+  </div></div>
+
+  <div class="step"><div class="num">4</div><div class="card">
+    <h3>Знайомимося з пультом</h3>
+    <ul>
+      <li><b>Colors</b> — колесо кольорів: обери будь-який колір, як у міксері вгорі.</li>
+      <li><b>Effects</b> — понад сотню ефектів: веселки, вогонь, зорі, хвилі.</li>
+      <li><b>Palettes</b> — набори кольорів для ефекту: «океан», «лава», «ліс»…</li>
+      <li>Повзунки під ефектом — <b>швидкість</b> і <b>інтенсивність</b>.</li>
+      <li>Сонечко зверху — <b>яскравість</b>. Для кімнати тримай не більше половини.</li>
+    </ul>
+  </div></div>
+</div>
+
+<section class="card">
+  <h2>Завдання конструкторки</h2>
+  <p style="color:var(--mut)">Познач галочкою те, що вийшло.</p>
+  <div class="task"><input type="checkbox" id="t1" aria-labelledby="t1h"><div>
+    <h3 id="t1h">Три улюблені ефекти <span class="badge">легко</span></h3>
+    <p>Перепробуй ефекти й запиши в журнал конструкторки назви трьох найкращих.</p>
+  </div></div>
+  <div class="task"><input type="checkbox" id="t2" aria-labelledby="t2h"><div>
+    <h3 id="t2h">Мій перший пресет <span class="badge">легко</span></h3>
+    <p>Обери ефект, палітру й швидкість, які тобі найбільше подобаються, і збережи їх як <b>пресет</b> (Presets → Create preset) зі своєю назвою.</p>
+  </div></div>
+  <div class="task"><input type="checkbox" id="t3" aria-labelledby="t3h"><div>
+    <h3 id="t3h">Нічник і вечірка <span class="badge mid">середньо</span></h3>
+    <p>Зроби два пресети: «Нічник» — теплий жовтуватий колір, яскравість зовсім маленька; «Вечірка» — швидкий яскравий ефект. Перемикай їх одним дотиком.</p>
+  </div></div>
+  <div class="task"><input type="checkbox" id="t4" aria-labelledby="t4h"><div>
+    <h3 id="t4h">Детектив кольорів <span class="badge hard">складно</span></h3>
+    <p>У WLED можна ввести колір числами R, G, B. Зміш колір у міксері на цій сторінці, введи ці самі числа у WLED і порівняй: чи однаковий колір на екрані телефона й на панелі?</p>
+  </div></div>
+</section>
+
+<section class="card">
+  <h2>Перевір себе</h2>
+  <details><summary>З яких трьох кольорів складається піксель?</summary><p>З червоного, зеленого й синього (R, G, B). Усі інші кольори — їхня суміш.</p></details>
+  <details><summary>Як отримати білий колір?</summary><p>Увімкнути всі три лампочки на повну: R = 255, G = 255, B = 255.</p></details>
+  <details><summary>Чому ми не бачимо, що панель малює по рядку?</summary><p>Бо вона робить це сотні разів за секунду, а око не встигає помітити окремі рядки.</p></details>
+</section>
+
+<section class="card">
+  <h2>Для дорослого</h2>
+  <ul>
+    <li><b>Що потрібно:</b> одна панель 64 × 64 пікселі, плата ESP32-S3-DevKitC-1 N16R8, блок живлення 5 В, шлейф HUB75 (іде з панеллю), кабель живлення панелі, USB-кабель, комп'ютер з Chrome або Edge.</li>
+    <li><b>Прошивка:</b> потрібна збірка WLED-MM (MoonModules) з підтримкою панелей HUB75 для ESP32-S3. Точну збірку, сторінку встановлення і таблицю з'єднань «вивід ESP32 → контакт HUB75» Claude підготує, коли приїдуть панель і плата: розводка залежить від моделі панелі.</li>
+    <li><b>Живлення:</b> панель живиться від блока 5 В окремим проводом, а не від ESP32. Мінус блока живлення, панелі й ESP32 — спільний. Перше ввімкнення — з яскравістю не вище 30 %.</li>
+    <li><b>Безпека 220 В:</b> клеми мережі на блоці Mean Well закриті кришкою; підключення до мережі — тільки дорослий, при вимкненому кабелі.</li>
+  </ul>
+</section>
+
+<nav class="lnav"><a href="plan.html">← Що ми будуємо</a><a href="karta-idei.html">Карта ідей →</a></nav>
+</main>
+<script>
+(function(){
+  // міксер кольору
+  const r=document.getElementById('r'),g=document.getElementById('g'),b=document.getElementById('b');
+  const T=[['жовтий',[255,255,0]],['блакитний',[0,255,255]],['пурпуровий',[255,0,255]],['білий',[255,255,255]],['помаранчевий',[255,128,0]]];
+  const tEl=document.getElementById('targets');
+  T.forEach(([n,c])=>{const d=document.createElement('div');d.className='tg';d.innerHTML='<span style="background:rgb('+c.join(',')+')"></span>'+n;tEl.appendChild(d);});
+  function upd(){const v=[+r.value,+g.value,+b.value];
+    document.getElementById('oR').textContent=v[0];document.getElementById('oG').textContent=v[1];document.getElementById('oB').textContent=v[2];
+    document.getElementById('big').style.background='rgb('+v.join(',')+')';
+    document.getElementById('dR').style.background='rgb('+v[0]+',0,0)';document.getElementById('dG').style.background='rgb(0,'+v[1]+',0)';document.getElementById('dB').style.background='rgb(0,0,'+v[2]+')';
+    [...tEl.children].forEach((d,i)=>{const c=T[i][1];d.classList.toggle('ok',c.every((x,k)=>Math.abs(x-v[k])<=40));});}
+  [r,g,b].forEach(s=>s.addEventListener('input',upd));upd();
+
+  // панель малює рядок за рядком
+  const cv=document.getElementById('scan'),ctx=cv.getContext('2d'),N=32,img=ctx.createImageData(N,N);
+  const heart=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=(x-15.5)/12,Y=-(y-17)/12;heart.push(Math.pow(X*X+Y*Y-1,3)-X*X*Y*Y*Y<=0);}
+  const sp=document.getElementById('speed'),oS=document.getElementById('oS');
+  const rate=()=>Math.round(Math.pow(10,Math.log10(2)+(+sp.value/100)*(Math.log10(2000)-Math.log10(2))));
+  let row=0,last=performance.now();
+  function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const rps=rate();oS.textContent=rps;
+    row=(row+rps*dt)%N;const glow=Math.min(N,rps*0.05);// око «пам'ятає» світло ~50 мс
+    const d=img.data;for(let y=0;y<N;y++){let age=(row-y+N)%N;const lit=age<Math.max(1,glow);const k=lit?(glow>=N?1:1-age/Math.max(1,glow)):0;
+      for(let x=0;x<N;x++){const i=(y*N+x)*4,on=heart[y*N+x];const base=on?[255,60,140]:[18,18,24];d[i]=base[0]*k+8;d[i+1]=base[1]*k+8;d[i+2]=base[2]*k+12;d[i+3]=255;}}
+    ctx.putImageData(img,0,0);requestAnimationFrame(frame);}
+  requestAnimationFrame(frame);
+})();
+</script>
+<script src="../assets/lesson.js"></script>
+</body>
+</html>
