@@ -83,6 +83,13 @@
     k_x: {kind: 'block', type: 'k_x'}, k_y: {kind: 'block', type: 'k_y'}, k_t: {kind: 'block', type: 'k_t'},
     num: {kind: 'block', type: 'math_number', fields: {NUM: 32}},
     ifelse: {kind: 'block', type: 'controls_if', extraState: {hasElse: true}},
+    ifelse_set: {kind: 'block', type: 'controls_if', extraState: {hasElse: true}, inputs: {
+      DO0: {block: {type: 'k_set', inputs: {COLOR: {shadow: {type: 'k_pick', fields: {C: '#ff0000'}}}}}},
+      ELSE: {block: {type: 'k_set', inputs: {COLOR: {shadow: {type: 'k_pick', fields: {C: '#000000'}}}}}}}},
+    x_lt: {kind: 'block', type: 'logic_compare', fields: {OP: 'LT'}, inputs: {A: {block: {type: 'k_x'}}, B: num(32)}},
+    y_lt: {kind: 'block', type: 'logic_compare', fields: {OP: 'LT'}, inputs: {A: {block: {type: 'k_y'}}, B: num(32)}},
+    x_gt: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}, inputs: {A: {block: {type: 'k_x'}}, B: num(27)}},
+    x_eq_y: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: {block: {type: 'k_x'}}, B: {block: {type: 'k_y'}}}},
     lt: {kind: 'block', type: 'logic_compare', fields: {OP: 'LT'}},
     gt: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}},
     eq: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}},
@@ -148,7 +155,7 @@
       <section class="card task">
         <div class="tgt"><canvas width="64" height="64" aria-label="Картинка, яку треба повторити"></canvas><span>Повтори</span></div>
         <div class="ttext"><h2></h2><p class="tdesc"></p>
-          <div class="tbtns"><button class="btn go" type="button" data-a="check">Перевірити</button><button class="btn ghost" type="button" data-a="hint">Підказка</button></div>
+          <div class="tbtns"><button class="btn go" type="button" data-a="check">Перевірити</button><button class="btn ghost" type="button" data-a="hint">Підказка</button><button class="btn ghost" type="button" data-a="reset">Почати заново</button></div>
           <p class="hintbox" role="status"></p><p class="verdict" role="status"></p></div>
       </section>
       <section class="work">
@@ -195,6 +202,12 @@
           const target = last ? last.nextConnection : inp;
           if (target && !target.targetBlock()) setTimeout(() => { try { target.connect(b.previousConnection); } catch (x) {} }, 0);
         }
+        // Умову відпустили поруч: вставляємо її в перше порожнє віконце «якщо».
+        if (b && !b.getParent() && b.outputConnection && b.outputConnection.getCheck() && b.outputConnection.getCheck().includes('Boolean')) {
+          const slot = ws.getAllBlocks(true).filter(x => x.type === 'controls_if' && !x.isInFlyout)
+            .map(x => x.getInput('IF0').connection).find(c => !c.targetBlock());
+          if (slot) setTimeout(() => { try { slot.connect(b.outputConnection); } catch (x) {} }, 0);
+        }
       }
       if (e.isUiEvent) return; clearTimeout(tmr); tmr = setTimeout(compile, 120);
     });
@@ -239,6 +252,11 @@
       const lv = L[cur];
       if (hintStep < lv.hints.length) { hintEl.textContent = '💡 ' + lv.hints[hintStep++]; return; }
       if (confirm('Показати готові блоки? Твої блоки зникнуть.')) { loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution), ws); loading = false; compile(); hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
+    };
+    root.querySelector('[data-a="reset"]').onclick = () => {
+      if (!confirm('Прибрати всі блоки з цього рівня?')) return;
+      loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(null), ws); loading = false;
+      hintStep = 0; hintEl.textContent = ''; verdict.textContent = ''; verdict.className = 'verdict'; compile();
     };
     const coords = root.querySelector('.coords');
     const showXY = e => { const r = myCv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e;

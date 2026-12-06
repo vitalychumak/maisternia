@@ -32,11 +32,11 @@ const S = Efekty.S, H = Efekty.H;
 const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
 Efekty.start({lesson: 'a1-3', next: 'plan.html', nextTitle: 'що будуємо далі', levels: [
   {title: 'Мигалка', text: 'Уся панель блимає: секунду біла, секунду чорна.',
-   toolbox: ['k_set', 'ifelse', 'k_blink'], target: (x, y, t) => H.blink(t, 1) ? WHITE : BLACK, times: [0.25, 1.25, 2.25],
-   hints: ['Знадобиться блок «якщо … інакше» і зелений блок «світло ввімкнене».', 'Якщо світло ввімкнене — фарбуй у білий, інакше — у чорний.'],
+   toolbox: ['ifelse_set', 'k_blink'], target: (x, y, t) => H.blink(t, 1) ? WHITE : BLACK, times: [0.25, 1.25, 2.25],
+   hints: ['Перетягни «якщо … інакше» у жовтий блок, а зелений блок «світло ввімкнене» — у віконце біля «якщо».', 'Якщо світло ввімкнене — білий, інакше — чорний.'],
    solution: S.ifelse(S.blink(1), S.set(S.pick('#ffffff')), S.set(S.pick('#000000')))},
   {title: 'Бігуча смужка', text: 'Біла смужка біжить зліва направо, усе інше чорне.',
-   toolbox: ['k_set', 'ifelse', 'k_stripe', 'k_blink'], target: (x, y, t) => H.stripe(x, t, 20) ? WHITE : BLACK, times: [0.5, 1.05, 2.3],
+   toolbox: ['ifelse_set', 'k_stripe', 'k_blink'], target: (x, y, t) => H.stripe(x, t, 20) ? WHITE : BLACK, times: [0.5, 1.05, 2.3],
    hints: ['Спробуй зелений блок «піксель на бігучій смужці».', 'Якщо піксель на смужці — білий, інакше — чорний. Швидкість 20.'],
    solution: S.ifelse(S.stripe(20), S.set(S.pick('#ffffff')), S.set(S.pick('#000000')))},
   {title: 'Веселка', text: 'Веселка зліва направо. У блоці «колір веселки №» номер 0 — червоний, далі помаранчевий, жовтий… а 63 — знову майже червоний.',
@@ -48,7 +48,7 @@ Efekty.start({lesson: 'a1-3', next: 'plan.html', nextTitle: 'що будуємо
    hints: ['Номер кольору = x + час × 20.', 'Встав блок «+»: зліва x, справа блок «×» з часом і числом 20.'],
    solution: S.set(S.rainbow(S.ar('ADD', S.x(), S.ar('MULTIPLY', S.t(), S.n(20)))))},
   {title: 'Мій ефект', text: 'Придумай свій ефект: веселка по діагоналі (x + y), блимаюча смужка, прапор, що блимає… Дай йому назву й запиши в журнал — цей ефект ми покажемо на справжній картині.',
-   toolbox: ['k_set', 'k_pick', 'k_rgb', 'k_rainbow', 'ifelse', 'lt', 'gt', 'eq', 'and', 'k_x', 'k_y', 'k_t', 'add', 'mul', 'num', 'k_blink', 'k_stripe'], free: true}
+   toolbox: ['k_set', 'ifelse_set', 'k_set_rgb', 'k_rainbow', 'k_blink', 'k_stripe', 'x_lt', 'y_lt', 'x_eq_y', 'and', 'k_x', 'k_y', 'k_t', 'add', 'mul', 'num'], free: true}
 ]});
 </script>
 </body>
