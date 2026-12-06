@@ -24,7 +24,7 @@
     {type: 'k_root', message0: 'Кожен піксель: %1 %2', args0: [{type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], colour: 45, tooltip: 'Тут живе твоє правило. Його виконує кожен піксель.'},
     {type: 'k_set', message0: 'фарбуй у %1', args0: [{type: 'input_value', name: 'COLOR', check: 'Colour'}], previousStatement: null, nextStatement: null, colour: 330},
     {type: 'k_pick', message0: '%1', args0: [{type: 'field_colour', name: 'C', colour: '#ff0000', colourOptions: PAL, colourTitles: PALT, columns: 5}], output: 'Colour', colour: 330},
-    {type: 'k_rgb', message0: 'червоний %1 зелений %2 синій %3', args0: [{type: 'input_value', name: 'R', check: 'Number'}, {type: 'input_value', name: 'G', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}], inputsInline: true, output: 'Colour', colour: 330, tooltip: 'Кожна лампочка: від 0 (вимкнена) до 255 (на повну).'},
+    {type: 'k_rgb', message0: 'червоний %1 зелений %2 синій %3', args0: [{type: 'input_value', name: 'R', check: 'Number', align: 'RIGHT'}, {type: 'input_value', name: 'G', check: 'Number', align: 'RIGHT'}, {type: 'input_value', name: 'B', check: 'Number', align: 'RIGHT'}], inputsInline: false, output: 'Colour', colour: 330, tooltip: 'Кожна лампочка: від 0 (вимкнена) до 255 (на повну).'},
     {type: 'k_rainbow', message0: 'колір веселки № %1', args0: [{type: 'input_value', name: 'N', check: 'Number'}], inputsInline: true, output: 'Colour', colour: 330, tooltip: 'Номери від 0 до 63 — уся веселка по колу.'},
     {type: 'k_x', message0: 'x', output: 'Number', colour: 200, tooltip: 'Стовпчик: 0 зліва … 63 справа'},
     {type: 'k_y', message0: 'y', output: 'Number', colour: 200, tooltip: 'Рядок: 0 згори … 63 знизу'},
@@ -32,6 +32,16 @@
     {type: 'k_blink', message0: 'світло ввімкнене (блимає раз на %1 с)', args0: [{type: 'input_value', name: 'P', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160},
     {type: 'k_stripe', message0: 'піксель на бігучій смужці (швидкість %1)', args0: [{type: 'input_value', name: 'S', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160}
   ]);
+  // У лівій смузі (flyout) поля не редагуються: де б не схопив блок — він тягнеться.
+  const showEd = Blockly.Field.prototype.showEditor;
+  Blockly.Field.prototype.showEditor = function (e) {
+    const b = this.getSourceBlock();
+    if (b && b.isInFlyout) return;
+    return showEd.call(this, e);
+  };
+  // Блоки «примагнічуються» здалеку: дитині не треба цілитися в піксель.
+  Blockly.config.snapRadius = 56;
+  Blockly.config.connectingSnapRadius = 64;
   const gen = javascript.javascriptGenerator, O = javascript.Order;
   gen.forBlock.k_root = (b, g) => g.statementToCode(b, 'DO');
   gen.forBlock.k_set = (b, g) => 'c = ' + (g.valueToCode(b, 'COLOR', O.ASSIGNMENT) || '[0,0,0]') + ';\n';
@@ -68,6 +78,7 @@
     k_set: {kind: 'block', type: 'k_set', inputs: {COLOR: {shadow: {type: 'k_pick'}}}},
     k_pick: {kind: 'block', type: 'k_pick'},
     k_rgb: {kind: 'block', type: 'k_rgb', inputs: {R: num(255), G: num(0), B: num(0)}},
+    k_set_rgb: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rgb', inputs: {R: num(255), G: num(0), B: num(0)}}}}},
     k_rainbow: {kind: 'block', type: 'k_rainbow', inputs: {N: num(0)}},
     k_x: {kind: 'block', type: 'k_x'}, k_y: {kind: 'block', type: 'k_y'}, k_t: {kind: 'block', type: 'k_t'},
     num: {kind: 'block', type: 'math_number', fields: {NUM: 32}},
@@ -173,7 +184,20 @@
       if (!loading) store.set(KEY + '-ws-' + cur, Blockly.serialization.workspaces.save(ws));
     }
     let tmr = 0;
-    ws.addChangeListener(e => { if (e.isUiEvent) return; clearTimeout(tmr); tmr = setTimeout(compile, 120); });
+    ws.addChangeListener(e => {
+      // Блок-команду відпустили поруч, а не у виїмку: самі пристібаємо його в кінець жовтого блока.
+      if (e.type === Blockly.Events.BLOCK_DRAG && !e.isStart && !loading) {
+        const b = ws.getBlockById(e.blockId), rootB = ws.getTopBlocks(false).find(x => x.type === 'k_root');
+        if (b && rootB && !b.getParent() && b.previousConnection) {
+          const inp = rootB.getInput('DO').connection;
+          let last = inp.targetBlock();
+          while (last && last.getNextBlock()) last = last.getNextBlock();
+          const target = last ? last.nextConnection : inp;
+          if (target && !target.targetBlock()) setTimeout(() => { try { target.connect(b.previousConnection); } catch (x) {} }, 0);
+        }
+      }
+      if (e.isUiEvent) return; clearTimeout(tmr); tmr = setTimeout(compile, 120);
+    });
 
     function renderNav() {
       lvNav.innerHTML = L.map((lv, i) => `<button type="button" class="${i === cur ? 'on' : ''}" data-i="${i}" aria-label="Рівень ${i + 1}${stars[i] ? ', пройдено' : ''}">${stars[i] ? '★' : i + 1}</button>`).join('');
@@ -197,6 +221,11 @@
     root.querySelector('[data-a="check"]').onclick = () => {
       compile();
       const lv = L[cur];
+      if (ws.getTopBlocks(false).some(b => b.type !== 'k_root')) {
+        verdict.className = 'verdict no';
+        verdict.textContent = 'Якийсь блок лежить окремо. Підсунь його у виїмку жовтого блока «Кожен піксель» (або в кружечок рожевого блока), щоб він клацнув на місце.';
+        return;
+      }
       const ok = lv.free ? true : (lv.check ? lv.check(fn) : compare(fn, lv.target, lv.times || [0], lv.tol || 160));
       verdict.className = 'verdict ' + (ok ? 'yes' : 'no');
       if (ok) {
