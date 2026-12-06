@@ -233,10 +233,14 @@
       tgtWrap.style.display = lv.target ? '' : 'none';
       root.querySelector('[data-a="check"]').textContent = lv.free ? 'Готово!' : 'Перевірити';
       root.querySelector('[data-a="hint"]').style.display = lv.hints && lv.hints.length ? '' : 'none';
-      ws.updateToolbox({kind: 'flyoutToolbox', contents: lv.toolbox.map(k => TB[k])});
+      renderNav();
+      const tb = lv.toolbox.map(k => TB[k]).filter(Boolean);
+      if (tb.length < lv.toolbox.length) console.warn('Немає блоків:', lv.toolbox.filter(k => !TB[k]));
+      try { ws.updateToolbox({kind: 'flyoutToolbox', contents: tb}); } catch (e) { console.warn(e); }
       loading = true; ws.clear();
-      try { Blockly.serialization.workspaces.load(store.get(KEY + '-ws-' + i, null) || state(null), ws); } catch (e) { Blockly.serialization.workspaces.load(state(null), ws); }
-      loading = false; compile(); renderNav();
+      try { Blockly.serialization.workspaces.load(store.get(KEY + '-ws-' + i, null) || state(null), ws); }
+      catch (e) { ws.clear(); Blockly.serialization.workspaces.load(state(null), ws); }
+      loading = false; compile();
     }
 
     root.querySelector('[data-a="check"]').onclick = () => {
