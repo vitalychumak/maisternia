@@ -40,15 +40,15 @@ Efekty.start({lesson: 'a1-3', next: 'plan.html', nextTitle: 'що будуємо
    hints: ['Спробуй зелений блок «піксель на бігучій смужці».', 'Якщо піксель на смужці — білий, інакше — чорний. Швидкість 20.'],
    solution: S.ifelse(S.stripe(20), S.set(S.pick('#ffffff')), S.set(S.pick('#000000')))},
   {title: 'Веселка', text: 'Веселка зліва направо. У блоці «колір веселки №» номер 0 — червоний, далі помаранчевий, жовтий… а 63 — знову майже червоний.',
-   toolbox: ['k_set', 'k_rainbow', 'k_x', 'k_y', 'num'], target: x => H.rainbow(x), tol: 60,
-   hints: ['Кожен стовпчик свого кольору. Номер кольору — це номер стовпчика.', 'Встав у «колір веселки №» блок x.'],
+   toolbox: ['k_set_rainbow', 'k_x', 'k_y'], target: x => H.rainbow(x), tol: 60,
+   hints: ['Перетягни «фарбуй у колір веселки №» у жовтий блок.', 'Кожен стовпчик свого кольору: номер кольору — це номер стовпчика. Перетягни блок x на сіре число 0.'],
    solution: S.set(S.rainbow(S.x()))},
-  {title: 'Веселка пливе', text: 'Тепер хай веселка пливе! Додай до номера кольору час.',
-   toolbox: ['k_set', 'k_rainbow', 'k_x', 'k_t', 'add', 'mul', 'num'], target: (x, y, t) => H.rainbow(x + t * 20), times: [0, 0.5, 1.3], tol: 60,
-   hints: ['Номер кольору = x + час × 20.', 'Встав блок «+»: зліва x, справа блок «×» з часом і числом 20.'],
+  {title: 'Веселка пливе', text: 'Тепер хай веселка пливе! До номера стовпчика додамо час — і кольори поїдуть.',
+   toolbox: ['k_set_rainbow', 'x_plus_t', 'k_x', 'k_t'], target: (x, y, t) => H.rainbow(x + t * 20), times: [0, 0.5, 1.3], tol: 60,
+   hints: ['Перетягни «фарбуй у колір веселки №» у жовтий блок.', 'Тепер перетягни блок «x + час × 20» на сіре число 0.', 'Хочеш швидше? Зміни 20 на 50.'],
    solution: S.set(S.rainbow(S.ar('ADD', S.x(), S.ar('MULTIPLY', S.t(), S.n(20)))))},
   {title: 'Мій ефект', text: 'Придумай свій ефект: веселка по діагоналі (x + y), блимаюча смужка, прапор, що блимає… Дай йому назву й запиши в журнал — цей ефект ми покажемо на справжній картині.',
-   toolbox: ['k_set', 'ifelse_set', 'k_set_rgb', 'k_rainbow', 'k_blink', 'k_stripe', 'x_lt', 'y_lt', 'x_eq_y', 'and', 'k_x', 'k_y', 'k_t', 'add', 'mul', 'num'], free: true}
+   toolbox: ['k_set', 'ifelse_set', 'k_set_rgb', 'k_set_rainbow', 'k_blink', 'k_stripe', 'x_lt', 'y_lt', 'x_eq_y', 'and', 'x_plus_t', 'k_x', 'k_y', 'k_t', 'add', 'mul', 'num'], free: true}
 ]});
 </script>
 </body>

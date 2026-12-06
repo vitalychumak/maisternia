@@ -1,5 +1,5 @@
 /* Уроки-рівні «Повтори картинку» (разом з lesson.css) */
-main.wide{max-width:1180px}
+main.wide{max-width:1240px}
 .narrow{max-width:720px}
 .lv{display:flex;flex-wrap:wrap;gap:8px}
 .lv button{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:700 1.1rem var(--display);cursor:pointer}
@@ -15,7 +15,7 @@ main.wide{max-width:1180px}
 .hintbox{background:color-mix(in srgb,var(--signal) 14%,var(--paper));border-radius:10px;padding:10px 14px}
 .verdict{font-weight:700;font-size:1.15rem;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .verdict.yes{color:var(--go)}.verdict.no{color:var(--stop);font-weight:600;font-size:1rem}
-.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
 .ws{height:520px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
 .mine{display:grid;gap:6px;min-width:0}
 .axis-x{font:600 .85rem var(--mono);color:var(--mut);padding-left:28px}

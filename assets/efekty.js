@@ -79,6 +79,8 @@
     k_pick: {kind: 'block', type: 'k_pick'},
     k_rgb: {kind: 'block', type: 'k_rgb', inputs: {R: num(255), G: num(0), B: num(0)}},
     k_set_rgb: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rgb', inputs: {R: num(255), G: num(0), B: num(0)}}}}},
+    k_set_rainbow: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rainbow', inputs: {N: num(0)}}}}},
+    x_plus_t: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_x'}}, B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: {block: {type: 'k_t'}}, B: num(20)}}}}},
     k_rainbow: {kind: 'block', type: 'k_rainbow', inputs: {N: num(0)}},
     k_x: {kind: 'block', type: 'k_x'}, k_y: {kind: 'block', type: 'k_y'}, k_t: {kind: 'block', type: 'k_t'},
     num: {kind: 'block', type: 'math_number', fields: {NUM: 32}},
@@ -174,7 +176,7 @@
 
     const ws = Blockly.inject(root.querySelector('.ws'), {
       toolbox: {kind: 'flyoutToolbox', contents: []}, media: 'https://unpkg.com/blockly@10.4.3/media/',
-      renderer: 'zelos', trashcan: true, zoom: {controls: true, startScale: 0.9, pinch: true},
+      renderer: 'zelos', trashcan: true, zoom: {controls: true, startScale: 0.8, pinch: true},
       move: {scrollbars: true, drag: true, wheel: false}, grid: {spacing: 24, length: 2, colour: '#e4e8ee', snap: true}
     });
     let fn = () => [0, 0, 0], hintStep = 0, loading = false;
@@ -206,6 +208,12 @@
         if (b && !b.getParent() && b.outputConnection && b.outputConnection.getCheck() && b.outputConnection.getCheck().includes('Boolean')) {
           const slot = ws.getAllBlocks(true).filter(x => x.type === 'controls_if' && !x.isInFlyout)
             .map(x => x.getInput('IF0').connection).find(c => !c.targetBlock());
+          if (slot) setTimeout(() => { try { slot.connect(b.outputConnection); } catch (x) {} }, 0);
+        }
+        // Число (x, y, час чи вираз) відпустили поруч: ставимо в номер веселки, де поки стоїть сіре число.
+        if (b && !b.getParent() && b.type !== 'math_number' && b.outputConnection && b.outputConnection.getCheck() && b.outputConnection.getCheck().includes('Number')) {
+          const slot = ws.getAllBlocks(true).filter(x => x.type === 'k_rainbow' && !x.isInFlyout)
+            .map(x => x.getInput('N').connection).find(c => !c.targetBlock() || c.targetBlock().isShadow());
           if (slot) setTimeout(() => { try { slot.connect(b.outputConnection); } catch (x) {} }, 0);
         }
       }
