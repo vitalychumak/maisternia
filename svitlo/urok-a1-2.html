@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.2. Де живе піксель</title>
+<meta name="description" content="Координати x і y на світловій панелі: прапор, діагональ, смужка — блоками, як у Scratch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css">
+</head>
+<body data-lesson="a1-2">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.2</div>
+  <h1>Де живе піксель</h1>
+  <p>У кожного пікселя є адреса, як у Scratch: <b>x</b> — номер стовпчика, <b>y</b> — номер рядка.</p>
+  <ul><li><b>x</b>: 0 зліва, 63 справа.</li><li><b>y</b>: 0 <b>згори</b>, 63 знизу. Тут не як у Scratch — рахуємо зверху вниз, як рядки в зошиті.</li></ul>
+  <p>Торкнися своєї панелі — побачиш адресу пікселя під пальцем.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-1.html">← Урок А1.1</a><a href="urok-a1-3.html">Урок А1.3 →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekty.js"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const BLUE = [0, 0, 255], YELLOW = [255, 255, 0], WHITE = [255, 255, 255], BLACK = [0, 0, 0], RED = [255, 0, 0];
+const TB = ['k_set', 'ifelse', 'lt', 'gt', 'eq', 'k_x', 'k_y', 'num'];
+Efekty.start({lesson: 'a1-2', next: 'urok-a1-3.html', nextTitle: 'урок А1.3 «Оживляємо»', levels: [
+  {title: 'Дві половинки', text: 'Ліва половина синя, права — жовта.',
+   toolbox: TB, target: x => x < 32 ? BLUE : YELLOW,
+   hints: ['Тобі потрібен блок «якщо … інакше».', 'Ліва половина — це стовпчики, у яких x менше 32. Склади умову «x < 32».', 'Якщо x < 32 — фарбуй у синій, інакше — у жовтий.'],
+   solution: S.ifelse(S.cmp('LT', S.x(), S.n(32)), S.set(S.pick('#0000ff')), S.set(S.pick('#ffff00')))},
+  {title: 'Прапор України', text: 'Верх синій, низ жовтий.',
+   toolbox: TB, target: (x, y) => y < 32 ? BLUE : YELLOW,
+   hints: ['Майже як минулого разу, але тепер ділимо не стовпчики, а рядки.', 'Верхня половина — це y менше 32.'],
+   solution: S.ifelse(S.cmp('LT', S.y(), S.n(32)), S.set(S.pick('#0000ff')), S.set(S.pick('#ffff00')))},
+  {title: 'Діагональ', text: 'Біла лінія з лівого верхнього кута в правий нижній, усе інше чорне.',
+   toolbox: TB, target: (x, y) => x === y ? WHITE : BLACK,
+   hints: ['Подивись на пікселі лінії: (0, 0), (1, 1), (2, 2)… Що в них спільного?', 'У пікселів лінії x дорівнює y. Умова: «x = y».'],
+   solution: S.ifelse(S.cmp('EQ', S.x(), S.y()), S.set(S.pick('#ffffff')), S.set(S.pick('#000000')))},
+  {title: 'Червона смужка', text: 'Червона смужка посередині — стовпчики від 28 до 35. Усе інше чорне.',
+   toolbox: TB.concat(['and']), target: x => (x > 27 && x < 36) ? RED : BLACK,
+   hints: ['Тут дві умови одночасно: x більше 27 і x менше 36.', 'Візьми блок «і» та встав у нього дві умови: «x > 27» і «x < 36».'],
+   solution: S.ifelse(S.and(S.cmp('GT', S.x(), S.n(27)), S.cmp('LT', S.x(), S.n(36))), S.set(S.pick('#ff0000')), S.set(S.pick('#000000')))},
+  {title: 'Моя картинка', text: 'Намалюй що хочеш: хрест, рамку, шахи, кілька смужок. Коли готово — натисни «Готово!».',
+   toolbox: TB.concat(['and', 'k_rgb']), free: true}
+]});
+</script>
+</body>
+</html>

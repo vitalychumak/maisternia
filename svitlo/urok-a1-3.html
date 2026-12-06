@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.3. Оживляємо</title>
+<meta name="description" content="Анімація на світловій панелі: блимання, бігуча смужка й веселка, що пливе, — блоками, як у Scratch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css">
+</head>
+<body data-lesson="a1-3">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.3</div>
+  <h1>Оживляємо</h1>
+  <p>Досі картинки стояли на місці. Тепер вони <b>рухатимуться</b>. Для цього є блок <b>«час»</b> — скільки секунд іде ефект, і кілька чарівних блоків, які вміють блимати й бігти.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-2.html">← Урок А1.2</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekty.js"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
+Efekty.start({lesson: 'a1-3', next: 'plan.html', nextTitle: 'що будуємо далі', levels: [
+  {title: 'Мигалка', text: 'Уся панель блимає: секунду біла, секунду чорна.',
+   toolbox: ['k_set', 'ifelse', 'k_blink'], target: (x, y, t) => H.blink(t, 1) ? WHITE : BLACK, times: [0.25, 1.25, 2.25],
+   hints: ['Знадобиться блок «якщо … інакше» і зелений блок «світло ввімкнене».', 'Якщо світло ввімкнене — фарбуй у білий, інакше — у чорний.'],
+   solution: S.ifelse(S.blink(1), S.set(S.pick('#ffffff')), S.set(S.pick('#000000')))},
+  {title: 'Бігуча смужка', text: 'Біла смужка біжить зліва направо, усе інше чорне.',
+   toolbox: ['k_set', 'ifelse', 'k_stripe', 'k_blink'], target: (x, y, t) => H.stripe(x, t, 20) ? WHITE : BLACK, times: [0.5, 1.05, 2.3],
+   hints: ['Спробуй зелений блок «піксель на бігучій смужці».', 'Якщо піксель на смужці — білий, інакше — чорний. Швидкість 20.'],
+   solution: S.ifelse(S.stripe(20), S.set(S.pick('#ffffff')), S.set(S.pick('#000000')))},
+  {title: 'Веселка', text: 'Веселка зліва направо. У блоці «колір веселки №» номер 0 — червоний, далі помаранчевий, жовтий… а 63 — знову майже червоний.',
+   toolbox: ['k_set', 'k_rainbow', 'k_x', 'k_y', 'num'], target: x => H.rainbow(x), tol: 60,
+   hints: ['Кожен стовпчик свого кольору. Номер кольору — це номер стовпчика.', 'Встав у «колір веселки №» блок x.'],
+   solution: S.set(S.rainbow(S.x()))},
+  {title: 'Веселка пливе', text: 'Тепер хай веселка пливе! Додай до номера кольору час.',
+   toolbox: ['k_set', 'k_rainbow', 'k_x', 'k_t', 'add', 'mul', 'num'], target: (x, y, t) => H.rainbow(x + t * 20), times: [0, 0.5, 1.3], tol: 60,
+   hints: ['Номер кольору = x + час × 20.', 'Встав блок «+»: зліва x, справа блок «×» з часом і числом 20.'],
+   solution: S.set(S.rainbow(S.ar('ADD', S.x(), S.ar('MULTIPLY', S.t(), S.n(20)))))},
+  {title: 'Мій ефект', text: 'Придумай свій ефект: веселка по діагоналі (x + y), блимаюча смужка, прапор, що блимає… Дай йому назву й запиши в журнал — цей ефект ми покажемо на справжній картині.',
+   toolbox: ['k_set', 'k_pick', 'k_rgb', 'k_rainbow', 'ifelse', 'lt', 'gt', 'eq', 'and', 'k_x', 'k_y', 'k_t', 'add', 'mul', 'num', 'k_blink', 'k_stripe'], free: true}
+]});
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.1. Фарбуємо панель</title>
+<meta name="description" content="Перший урок програмування світла: фарбуємо панель 64 × 64 блоками, як у Scratch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css">
+</head>
+<body data-lesson="a1-1">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.1</div>
+  <h1>Фарбуємо панель</h1>
+  <p>Ти будеш складати програму з блоків — як у Scratch. У рамці «Повтори» — картинка. <b>Зроби свою панель такою самою</b> і натисни «Перевірити».</p>
+  <p>Блоки бери з лівого краю поля і став усередину жовтого блока <b>«Кожен піксель»</b>.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a0.html">← Урок А0</a><a href="urok-a1-2.html">Урок А1.2 →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekty.js"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+Efekty.start({lesson: 'a1-1', next: 'urok-a1-2.html', nextTitle: 'урок А1.2 «Де живе піксель»', levels: [
+  {title: 'Червона панель', text: 'Зроби всю панель червоною.',
+   toolbox: ['k_set'], target: () => [255, 0, 0], tol: 120,
+   hints: ['Перетягни блок «фарбуй у» всередину жовтого блока.', 'Натисни на квадратик кольору в блоці і обери червоний.'],
+   solution: S.set(S.pick('#ff0000'))},
+  {title: 'Синя панель', text: 'А тепер — синя.',
+   toolbox: ['k_set'], target: () => [0, 0, 255], tol: 120,
+   hints: ['Той самий блок, тільки інший колір.'], solution: S.set(S.pick('#0000ff'))},
+  {title: 'Жовтий із лампочок', text: 'Кожен піксель — це три лампочки: червона, зелена й синя. Зроби <b>жовтий</b> із лампочок: увімкни червону й зелену на повну (255), а синю вимкни (0).',
+   toolbox: ['k_set', 'k_rgb'], target: () => [255, 255, 0], tol: 70,
+   hints: ['Візьми блок «червоний … зелений … синій» і встав його у «фарбуй у» замість квадратика.', 'Червоний 255, зелений 255, синій 0.'],
+   solution: S.set(S.rgb(255, 255, 0))},
+  {title: 'Фіолетовий', text: 'Зроби фіолетовий. Яких лампочок для нього треба?',
+   toolbox: ['k_set', 'k_rgb'], target: () => [160, 0, 255], tol: 90,
+   hints: ['Фіолетовий — це суміш червоного й синього.', 'Спробуй червоний 160, зелений 0, синій 255.'],
+   solution: S.set(S.rgb(160, 0, 255))},
+  {title: 'Мій колір', text: 'Зміш свій власний колір. Придумай йому назву й запиши в журнал. Коли готово — натисни «Готово!».',
+   toolbox: ['k_set', 'k_rgb'], free: true}
+]});
+</script>
+</body>
+</html>

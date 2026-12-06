@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Як підключити панель</title>
+<meta name="description" content="Для дорослих: прошивка WLED-MM на ESP32-S3, з'єднання з панеллю HUB75E, живлення і налаштування.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<style>
+.tablewrap{overflow-x:auto}
+.wiring{border-collapse:collapse;width:100%;font-size:.95rem}
+.wiring th,.wiring td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.wiring td:first-child,.wiring td:nth-child(3),.wiring td:nth-child(4){font-family:var(--mono)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a href="urok-a0.html" class="back">← Урок А0</a>
+  <div class="eyebrow">Веселка на стіні · Для дорослих</div>
+  <h1>Як підключити панель</h1>
+  <p>Інструкція до уроку А0: прошивка контролера, з'єднання з панеллю, живлення й перше налаштування. Дитина в цей час може спостерігати.</p>
+</header>
+<section class="card" id="dlya-doroslogo">
+  <h2>Покроково</h2>
+  <p><b>Що потрібно:</b> одна панель P4 64 × 64 пікселі (256 × 256 мм), плата ESP32-S3-DevKitC-1 N16R8, блок живлення 5 В, шлейф HUB75 і кабель живлення панелі (ідуть із панеллю), 16 дротів Dupont «тато–мама» (тато — у гніздо шлейфу, мама — на штирі ESP32), USB-кабель, комп'ютер з Chrome або Edge.</p>
+
+  <h3>1. Прошивка — до підключення панелі</h3>
+  <ol>
+    <li>Під'єднати ESP32-S3 до комп'ютера кабелем USB (роз'єм <b>COM/UART</b> на платі). Панель поки <b>не</b> під'єднувати.</li>
+    <li>Відкрити неофіційний інсталятор WLED-MM <a href="https://wled-install.github.io/" target="_blank" rel="noopener">wled-install.github.io</a> (його радить документація WLED-MM) і обрати збірку <b>ESP32-S3 (16MB Flash, OPI FLASH, … HUB75 …)</b>. Те саме у випусках WLED-MM: файл <code>WLEDMM_…_esp32S3_16MB_PSRAM_M_HUB75.bin</code>.</li>
+    <li>Install → обрати порт → дочекатися кінця.</li>
+    <li>Там само відкрити <b>Logs &amp; Console</b> і натиснути Reset на платі. У журналі під час старту видно рядок <code>MatrixPanel_I2S_DMA …</code> і таблицю <code>R1 = …</code>, <code>G1 = …</code> тощо. <b>Звірити її з таблицею нижче</b> й підключати саме за журналом: виводи HUB75 зашиті в прошивку, у налаштуваннях їх не змінити.</li>
+  </ol>
+
+  <h3>2. З'єднання ESP32-S3 → роз'єм HUB75E панелі (вхід IN)</h3>
+  <div class="tablewrap"><table class="wiring">
+    <thead><tr><th>Контакт HUB75E</th><th>Сигнал</th><th>GPIO, якщо в журналі «MOONHUB pinout» (очікується)</th><th>GPIO, якщо в журналі «S3 with PSRAM»</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>R1</td><td>1</td><td>1</td></tr>
+      <tr><td>2</td><td>G1</td><td>5</td><td>2</td></tr>
+      <tr><td>3</td><td>B1</td><td>6</td><td>42</td></tr>
+      <tr><td>4</td><td>GND</td><td>GND</td><td>GND</td></tr>
+      <tr><td>5</td><td>R2</td><td>7</td><td>41</td></tr>
+      <tr><td>6</td><td>G2</td><td>13</td><td>40</td></tr>
+      <tr><td>7</td><td>B2</td><td>9</td><td>39</td></tr>
+      <tr><td>8</td><td>E</td><td>38</td><td>38</td></tr>
+      <tr><td>9</td><td>A</td><td>16</td><td>45</td></tr>
+      <tr><td>10</td><td>B</td><td>48</td><td>48</td></tr>
+      <tr><td>11</td><td>C</td><td>47</td><td>47</td></tr>
+      <tr><td>12</td><td>D</td><td>21</td><td>21</td></tr>
+      <tr><td>13</td><td>CLK</td><td>18</td><td>18</td></tr>
+      <tr><td>14</td><td>LAT (STB)</td><td>8</td><td>8</td></tr>
+      <tr><td>15</td><td>OE</td><td>4</td><td>3</td></tr>
+      <tr><td>16</td><td>GND</td><td>GND</td><td>GND</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Нумерація перевірена за підписом на платі нашої панелі ledmax P4RGB8 SE 64×64 (біля роз'єму: DR1 DG1 / DB1 GND / DR2 DG2 / DB2 E / A B / C D / CLK LAT / OE GND). Шлейф вставляти в роз'єм <b>IN</b>; роз'єм OUT — для наступної панелі. Стрілка «вниз» на звороті показує низ картинки. Контакт 1 роз'єму позначений цифрою «1» на платі; ключ (виступ) шлейфу — з боку непарних контактів. Перед підключенням звірити підписи біля роз'єму панелі. Лінія E (контакт 8) обов'язкова: панель зі скануванням 1/32. GPIO 38 на деяких ревізіях DevKitC-1 також керує вбудованим RGB-світлодіодом — він може мерехтіти, це не заважає.</p>
+
+  <h3>3. Живлення</h3>
+  <ul>
+    <li>Панель живиться від блока 5 В своїм кабелем (дві клеми живлення на панелі: можна під'єднати одну, для повної яскравості — обидві). ESP32 — від USB.</li>
+    <li><b>GND блока живлення, панелі й ESP32 — спільний</b> (контакти 4 і 16 шлейфу вже дають це з'єднання з GND ESP32).</li>
+    <li>Безпека 220 В: клеми мережі на блоці закриті кришкою; підключення до мережі — тільки при вимкненому кабелі.</li>
+  </ul>
+
+  <h3>4. Налаштування WLED</h3>
+  <ol>
+    <li>Під'єднатися до <b>WLED-AP</b> (пароль <code>wled1234</code>), відкрити <code>4.3.2.1</code>.</li>
+    <li>Config → LED Preferences: тип виходу <b>Hub75Matrix 64×64</b>, довжина ланцюжка (кількість панелей) — <b>1</b>. Save, потім перезавантажити плату: до перезавантаження панель темна, так і має бути.</li>
+    <li>Config → 2D Configuration: матриця 64 × 64.</li>
+    <li>Яскравість для першого ввімкнення — не вище 30 %.</li>
+  </ol>
+
+  <h3>Якщо щось не так</h3>
+  <ul>
+    <li><b>Панель темна або показує сміття після перезавантаження.</b> Спершу перевірити шлейф (вхід IN, ключ) і GND. Далі — чип: у панелі <b>ICN2038S</b>, а в готовій збірці WLED-MM драйвер цього чипа не ввімкнений (в інтерфейсі його не обрати). Тоді Claude збере прошивку з увімкненим драйвером ICN2038S — це один рядок у коді.</li>
+    <li><b>Зображення зсунуте на піврядка або «подвоєне».</b> Спробувати галочку Reversed у налаштуваннях виходу (вона керує фазою тактового сигналу) і перезавантажити.</li>
+    <li><b>На майбутнє:</b> WLED-MM вміє тільки горизонтальний ланцюжок до 4 панелей (256 × 64). Квадрат 128 × 128 із чотирьох панелей зробимо вже у своїй прошивці (етап А1–А4).</li>
+  </ul>
+</section>
+<nav class="lnav"><a href="urok-a0.html">← Урок А0</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+</body>
+</html>

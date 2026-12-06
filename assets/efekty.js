@@ -1,0 +1,232 @@
+// «Повтори картинку»: рушій уроків-рівнів для світлової панелі 64 × 64.
+// Сторінка викликає Efekty.start({lesson, levels, next, nextTitle}).
+(function () {
+  const N = 64;
+
+  // ---------- кольори та помічники, що доступні в програмі дитини ----------
+  const clamp = c => Math.max(0, Math.min(255, Math.round(+c || 0)));
+  function hsv(h) {
+    h = ((+h || 0) % 360 + 360) % 360;
+    const f = k => { const kk = (k + h / 60) % 6; return 1 - Math.max(0, Math.min(kk, 4 - kk, 1)); };
+    return [f(5), f(3), f(1)].map(c => Math.round(c * 255));
+  }
+  const H = {
+    rgb: (r, g, b) => [clamp(r), clamp(g), clamp(b)],
+    rainbow: n => hsv((((+n || 0) % N) + N) % N * 360 / N),
+    blink: (t, p) => Math.floor(t / Math.max(0.1, +p || 1)) % 2 === 0,
+    stripe: (x, t, s) => x === Math.round(t * (+s || 0)) % N
+  };
+
+  // ---------- блоки ----------
+  const PAL = ['#ff0000', '#ff8000', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#8000ff', '#ff00ff', '#ffffff', '#000000'];
+  const PALT = ['червоний', 'помаранчевий', 'жовтий', 'зелений', 'блакитний', 'синій', 'фіолетовий', 'рожевий', 'білий', 'чорний'];
+  Blockly.common.defineBlocksWithJsonArray([
+    {type: 'k_root', message0: 'Кожен піксель: %1 %2', args0: [{type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], colour: 45, tooltip: 'Тут живе твоє правило. Його виконує кожен піксель.'},
+    {type: 'k_set', message0: 'фарбуй у %1', args0: [{type: 'input_value', name: 'COLOR', check: 'Colour'}], previousStatement: null, nextStatement: null, colour: 330},
+    {type: 'k_pick', message0: '%1', args0: [{type: 'field_colour', name: 'C', colour: '#ff0000', colourOptions: PAL, colourTitles: PALT, columns: 5}], output: 'Colour', colour: 330},
+    {type: 'k_rgb', message0: 'червоний %1 зелений %2 синій %3', args0: [{type: 'input_value', name: 'R', check: 'Number'}, {type: 'input_value', name: 'G', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}], inputsInline: true, output: 'Colour', colour: 330, tooltip: 'Кожна лампочка: від 0 (вимкнена) до 255 (на повну).'},
+    {type: 'k_rainbow', message0: 'колір веселки № %1', args0: [{type: 'input_value', name: 'N', check: 'Number'}], inputsInline: true, output: 'Colour', colour: 330, tooltip: 'Номери від 0 до 63 — уся веселка по колу.'},
+    {type: 'k_x', message0: 'x', output: 'Number', colour: 200, tooltip: 'Стовпчик: 0 зліва … 63 справа'},
+    {type: 'k_y', message0: 'y', output: 'Number', colour: 200, tooltip: 'Рядок: 0 згори … 63 знизу'},
+    {type: 'k_t', message0: 'час', output: 'Number', colour: 200, tooltip: 'Скільки секунд іде ефект'},
+    {type: 'k_blink', message0: 'світло ввімкнене (блимає раз на %1 с)', args0: [{type: 'input_value', name: 'P', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160},
+    {type: 'k_stripe', message0: 'піксель на бігучій смужці (швидкість %1)', args0: [{type: 'input_value', name: 'S', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160}
+  ]);
+  const gen = javascript.javascriptGenerator, O = javascript.Order;
+  gen.forBlock.k_root = (b, g) => g.statementToCode(b, 'DO');
+  gen.forBlock.k_set = (b, g) => 'c = ' + (g.valueToCode(b, 'COLOR', O.ASSIGNMENT) || '[0,0,0]') + ';\n';
+  gen.forBlock.k_pick = b => { const h = b.getFieldValue('C'); return ['[' + [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)).join(',') + ']', O.ATOMIC]; };
+  gen.forBlock.k_rgb = (b, g) => ['H.rgb(' + ['R', 'G', 'B'].map(n => g.valueToCode(b, n, O.COMMA) || '0').join(', ') + ')', O.FUNCTION_CALL];
+  gen.forBlock.k_rainbow = (b, g) => ['H.rainbow(' + (g.valueToCode(b, 'N', O.COMMA) || '0') + ')', O.FUNCTION_CALL];
+  gen.forBlock.k_x = () => ['x', O.ATOMIC];
+  gen.forBlock.k_y = () => ['y', O.ATOMIC];
+  gen.forBlock.k_t = () => ['t', O.ATOMIC];
+  gen.forBlock.k_blink = (b, g) => ['H.blink(t, ' + (g.valueToCode(b, 'P', O.COMMA) || '1') + ')', O.FUNCTION_CALL];
+  gen.forBlock.k_stripe = (b, g) => ['H.stripe(x, t, ' + (g.valueToCode(b, 'S', O.COMMA) || '20') + ')', O.FUNCTION_CALL];
+
+  // ---------- конструктор блоків для розв'язків ----------
+  const B = (type, extra) => Object.assign({type}, extra || {});
+  const blk = b => ({block: b});
+  const S = {
+    n: v => blk(B('math_number', {fields: {NUM: v}})),
+    x: () => blk(B('k_x')), y: () => blk(B('k_y')), t: () => blk(B('k_t')),
+    pick: hex => blk(B('k_pick', {fields: {C: hex}})),
+    rgb: (r, g, b) => blk(B('k_rgb', {inputs: {R: S.n(r), G: S.n(g), B: S.n(b)}})),
+    rainbow: n => blk(B('k_rainbow', {inputs: {N: n}})),
+    set: c => B('k_set', {inputs: {COLOR: c}}),
+    cmp: (op, a, b) => blk(B('logic_compare', {fields: {OP: op}, inputs: {A: a, B: b}})),
+    and: (a, b) => blk(B('logic_operation', {fields: {OP: 'AND'}, inputs: {A: a, B: b}})),
+    ar: (op, a, b) => blk(B('math_arithmetic', {fields: {OP: op}, inputs: {A: a, B: b}})),
+    blink: p => blk(B('k_blink', {inputs: {P: S.n(p)}})),
+    stripe: s => blk(B('k_stripe', {inputs: {S: S.n(s)}})),
+    ifelse: (c, a, b) => B('controls_if', {extraState: {hasElse: true}, inputs: {IF0: c, DO0: {block: a}, ELSE: {block: b}}})
+  };
+  const state = body => ({blocks: {languageVersion: 0, blocks: [B('k_root', {x: 24, y: 24, deletable: false, inputs: body ? {DO: {block: body}} : {}})]}});
+
+  const num = v => ({shadow: {type: 'math_number', fields: {NUM: v}}});
+  const TB = {
+    k_set: {kind: 'block', type: 'k_set', inputs: {COLOR: {shadow: {type: 'k_pick'}}}},
+    k_pick: {kind: 'block', type: 'k_pick'},
+    k_rgb: {kind: 'block', type: 'k_rgb', inputs: {R: num(255), G: num(0), B: num(0)}},
+    k_rainbow: {kind: 'block', type: 'k_rainbow', inputs: {N: num(0)}},
+    k_x: {kind: 'block', type: 'k_x'}, k_y: {kind: 'block', type: 'k_y'}, k_t: {kind: 'block', type: 'k_t'},
+    num: {kind: 'block', type: 'math_number', fields: {NUM: 32}},
+    ifelse: {kind: 'block', type: 'controls_if', extraState: {hasElse: true}},
+    lt: {kind: 'block', type: 'logic_compare', fields: {OP: 'LT'}},
+    gt: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}},
+    eq: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}},
+    and: {kind: 'block', type: 'logic_operation', fields: {OP: 'AND'}},
+    add: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(1), B: num(1)}},
+    mul: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: num(1), B: num(20)}},
+    k_blink: {kind: 'block', type: 'k_blink', inputs: {P: num(1)}},
+    k_stripe: {kind: 'block', type: 'k_stripe', inputs: {S: num(20)}}
+  };
+
+  // ---------- малювання панелі ----------
+  function drawPanel(ctx, size, f, t) {
+    const s = size / N;
+    ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, size, size);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let c; try { c = f(x, y, t); } catch (e) { c = null; }
+      if (!Array.isArray(c)) c = [0, 0, 0];
+      ctx.fillStyle = (c[0] + c[1] + c[2] === 0) ? '#161616' : 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+      ctx.beginPath(); ctx.arc(x * s + s / 2, y * s + s / 2, s * 0.4, 0, 6.2832); ctx.fill();
+    }
+  }
+
+  function drawFlat(ctx, f, t) {
+    const img = ctx.createImageData(N, N), d = img.data;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let c; try { c = f(x, y, t); } catch (e) { c = null; }
+      if (!Array.isArray(c)) c = [0, 0, 0];
+      const i = (y * N + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  // ---------- перевірка ----------
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  function compare(user, target, times, tol) {
+    let bad = 0, all = 0;
+    const groups = {};   // кожен колір картинки має збігтися окремо: тонка лінія теж важлива
+    for (const t of times) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let c; try { c = user(x, y, t); } catch (e) { return false; }
+      if (!Array.isArray(c)) return false;
+      const want = target(x, y, t), k = want.join(','), g = groups[k] || (groups[k] = [0, 0]);
+      const miss = dist(c, want) > tol;
+      all++; g[0]++; if (miss) { bad++; g[1]++; }
+    }
+    const kinds = Object.keys(groups).length;
+    // дозволяємо помилку на один стовпчик чи рядок; для веселки (багато кольорів) — лише загальна частка
+    return bad / all <= 0.04 && (kinds > 8 || Object.values(groups).every(g => g[1] / g[0] <= 0.25));
+  }
+
+  function esc(s) { return String(s).replace(/[&<>]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[ch])); }
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  function start(cfg) {
+    const L = cfg.levels, KEY = 'efekty-' + cfg.lesson;
+    const stars = store.get(KEY + '-stars', L.map(() => false));
+    let cur = Math.min(store.get(KEY + '-cur', 0), L.length - 1);
+    const root = document.getElementById('lab');
+    root.innerHTML = `
+      <nav class="lv" aria-label="Рівні"></nav>
+      <section class="card task">
+        <div class="tgt"><canvas width="64" height="64" aria-label="Картинка, яку треба повторити"></canvas><span>Повтори</span></div>
+        <div class="ttext"><h2></h2><p class="tdesc"></p>
+          <div class="tbtns"><button class="btn go" type="button" data-a="check">Перевірити</button><button class="btn ghost" type="button" data-a="hint">Підказка</button></div>
+          <p class="hintbox" role="status"></p><p class="verdict" role="status"></p></div>
+      </section>
+      <section class="work">
+        <div class="ws" aria-label="Робоче поле з блоками"></div>
+        <div class="mine">
+          <div class="axis-x">x → (0 … 63)</div>
+          <div class="pwrap"><div class="axis-y">y<br>↓</div><canvas width="448" height="448" aria-label="Твоя панель"></canvas></div>
+          <div class="coords"></div><div class="err" role="status"></div>
+        </div>
+      </section>`;
+    const lvNav = root.querySelector('.lv'), tgtCv = root.querySelector('.tgt canvas'), tctx = tgtCv.getContext('2d');
+    const myCv = root.querySelector('.mine canvas'), mctx = myCv.getContext('2d');
+    const h2 = root.querySelector('.ttext h2'), desc = root.querySelector('.tdesc');
+    const hintEl = root.querySelector('.hintbox'), verdict = root.querySelector('.verdict'), errEl = root.querySelector('.err');
+    const tgtWrap = root.querySelector('.tgt');
+
+    const ws = Blockly.inject(root.querySelector('.ws'), {
+      toolbox: {kind: 'flyoutToolbox', contents: []}, media: 'https://unpkg.com/blockly@10.4.3/media/',
+      renderer: 'zelos', trashcan: true, zoom: {controls: true, startScale: 0.9, pinch: true},
+      move: {scrollbars: true, drag: true, wheel: false}, grid: {spacing: 24, length: 2, colour: '#e4e8ee', snap: true}
+    });
+    let fn = () => [0, 0, 0], hintStep = 0, loading = false;
+
+    function compile() {
+      const rootB = ws.getTopBlocks(false).find(b => b.type === 'k_root');
+      gen.init(ws);
+      const body = rootB ? gen.blockToCode(rootB) : '';
+      try {
+        const f = new Function('x', 'y', 't', 'H', 'let c = [0,0,0];\n' + body + '\nreturn c;');
+        fn = (x, y, t) => f(x, y, t, H); fn(0, 0, 0); errEl.textContent = '';
+      } catch (e) { fn = () => [0, 0, 0]; errEl.textContent = 'Щось не складається. Перевір, чи всі віконця блоків заповнені.'; }
+      if (!errEl.textContent && ws.getTopBlocks(false).some(b => b.type !== 'k_root')) errEl.textContent = 'Деякі блоки лежать окремо. Працюють тільки ті, що всередині жовтого «Кожен піксель».';
+      if (!loading) store.set(KEY + '-ws-' + cur, Blockly.serialization.workspaces.save(ws));
+    }
+    let tmr = 0;
+    ws.addChangeListener(e => { if (e.isUiEvent) return; clearTimeout(tmr); tmr = setTimeout(compile, 120); });
+
+    function renderNav() {
+      lvNav.innerHTML = L.map((lv, i) => `<button type="button" class="${i === cur ? 'on' : ''}" data-i="${i}" aria-label="Рівень ${i + 1}${stars[i] ? ', пройдено' : ''}">${stars[i] ? '★' : i + 1}</button>`).join('');
+      lvNav.querySelectorAll('button').forEach(b => b.onclick = () => go(+b.dataset.i));
+    }
+    function go(i) {
+      cur = i; store.set(KEY + '-cur', cur); hintStep = 0;
+      const lv = L[i];
+      h2.textContent = 'Рівень ' + (i + 1) + '. ' + lv.title;
+      desc.innerHTML = lv.text;
+      hintEl.textContent = ''; verdict.textContent = ''; verdict.className = 'verdict';
+      tgtWrap.style.display = lv.target ? '' : 'none';
+      root.querySelector('[data-a="check"]').textContent = lv.free ? 'Готово!' : 'Перевірити';
+      root.querySelector('[data-a="hint"]').style.display = lv.hints && lv.hints.length ? '' : 'none';
+      ws.updateToolbox({kind: 'flyoutToolbox', contents: lv.toolbox.map(k => TB[k])});
+      loading = true; ws.clear();
+      try { Blockly.serialization.workspaces.load(store.get(KEY + '-ws-' + i, null) || state(null), ws); } catch (e) { Blockly.serialization.workspaces.load(state(null), ws); }
+      loading = false; compile(); renderNav();
+    }
+
+    root.querySelector('[data-a="check"]').onclick = () => {
+      compile();
+      const lv = L[cur];
+      const ok = lv.free ? true : (lv.check ? lv.check(fn) : compare(fn, lv.target, lv.times || [0], lv.tol || 160));
+      verdict.className = 'verdict ' + (ok ? 'yes' : 'no');
+      if (ok) {
+        stars[cur] = true; store.set(KEY + '-stars', stars); renderNav();
+        const last = cur === L.length - 1;
+        verdict.innerHTML = '★ Вийшло! ' + (last ? (cfg.next ? `<a href="${cfg.next}">Далі: ${esc(cfg.nextTitle)} →</a>` : 'Урок пройдено!') : '<button type="button" class="btn go" data-a="next">Наступний рівень →</button>');
+        const nb = verdict.querySelector('[data-a="next"]'); if (nb) nb.onclick = () => go(cur + 1);
+      } else verdict.textContent = lv.no || 'Поки не збігається з картинкою. Порівняй уважно — або натисни «Підказка».';
+    };
+    root.querySelector('[data-a="hint"]').onclick = () => {
+      const lv = L[cur];
+      if (hintStep < lv.hints.length) { hintEl.textContent = '💡 ' + lv.hints[hintStep++]; return; }
+      if (confirm('Показати готові блоки? Твої блоки зникнуть.')) { loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution), ws); loading = false; compile(); hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
+    };
+    const coords = root.querySelector('.coords');
+    const showXY = e => { const r = myCv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e;
+      const x = Math.floor((p.clientX - r.left) / r.width * N), y = Math.floor((p.clientY - r.top) / r.height * N);
+      if (x >= 0 && x < N && y >= 0 && y < N) coords.textContent = 'x = ' + x + ', y = ' + y; };
+    myCv.addEventListener('mousemove', showXY); myCv.addEventListener('touchstart', showXY, {passive: true}); myCv.addEventListener('touchmove', showXY, {passive: true});
+
+    const t0 = performance.now();
+    (function frame(now) {
+      const t = (now - t0) / 1000, lv = L[cur];
+      drawPanel(mctx, myCv.width, fn, t);
+      if (lv.target) drawFlat(tctx, lv.target, t);
+      requestAnimationFrame(frame);
+    })(t0);
+    window.addEventListener('resize', () => Blockly.svgResize(ws));
+    go(cur);
+  }
+
+  window.Efekty = {start, S, H, hsv};
+})();
