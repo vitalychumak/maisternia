@@ -157,7 +157,7 @@
       <section class="card task">
         <div class="tgt"><canvas width="64" height="64" aria-label="Картинка, яку треба повторити"></canvas><span>Повтори</span></div>
         <div class="ttext"><h2></h2><p class="tdesc"></p>
-          <div class="tbtns"><button class="btn go" type="button" data-a="check">Перевірити</button><button class="btn ghost" type="button" data-a="hint">Підказка</button><button class="btn ghost" type="button" data-a="reset">Почати заново</button></div>
+          <div class="tbtns"><button class="btn go" type="button" data-a="check">Перевірити</button><button class="btn ghost" type="button" data-a="hint">Підказка</button><button class="btn ghost" type="button" data-a="reset">Почати заново</button><button class="btn ghost" type="button" data-a="send">🖼 Надіслати на картину</button></div>
           <p class="hintbox" role="status"></p><p class="verdict" role="status"></p></div>
       </section>
       <section class="work">
@@ -275,6 +275,19 @@
       if (!confirm('Прибрати всі блоки з цього рівня?')) return;
       loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(null), ws); loading = false;
       hintStep = 0; hintEl.textContent = ''; verdict.textContent = ''; verdict.className = 'verdict'; compile();
+    };
+    // Надіслати ефект на картину: відкриваємо пульт плати з ефектом у адресі (#e=…).
+    root.querySelector('[data-a="send"]').onclick = () => {
+      compile();
+      if (!prog || !window.EfektVM || prog.code.length <= 1) { hintEl.textContent = 'Спершу склади ефект із блоків — тоді його можна надіслати на картину.'; return; }
+      let addr = store.get('efekty-addr', 'veselka.local');
+      const name = (prompt('Як назвеш свій ефект?', L[cur].title) || '').trim();
+      if (!name) return;
+      const a = prompt('Адреса картини (якщо дорослі не казали іншої — залиш як є):', addr);
+      if (!a) return;
+      addr = a.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); store.set('efekty-addr', addr);
+      window.open('http://' + addr + '/#e=' + EfektVM.encode(prog, name), '_blank');
+      hintEl.textContent = 'Відкрився пульт картини. Натисни там «Так, показати на картині». Не відкрився? Телефон має бути в тій самій мережі, що й картина.';
     };
     const coords = root.querySelector('.coords');
     const showXY = e => { const r = myCv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e;

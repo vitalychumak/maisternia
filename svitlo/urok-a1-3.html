@@ -20,18 +20,18 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a1-2.html">← Урок А1.2</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a1-2.html">← Урок А1.2</a><a href="urok-a1-4.html">Урок А1.4 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261207a"></script>
-<script src="../assets/efekty.js?v=20261207a"></script>
+<script src="../assets/efekt-vm.js?v=20261207b"></script>
+<script src="../assets/efekty.js?v=20261207b"></script>
 <script>
 const S = Efekty.S, H = Efekty.H;
 const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
-Efekty.start({lesson: 'a1-3', next: 'plan.html', nextTitle: 'що будуємо далі', levels: [
+Efekty.start({lesson: 'a1-3', next: 'urok-a1-4.html', nextTitle: 'урок А1.4 «Мій ефект на стіні»', levels: [
   {title: 'Мигалка', text: 'Уся панель блимає: секунду біла, секунду чорна.',
    toolbox: ['ifelse_set', 'k_blink'], target: (x, y, t) => H.blink(t, 1) ? WHITE : BLACK, times: [0.25, 1.25, 2.25],
    hints: ['Перетягни «якщо … інакше» у жовтий блок, а зелений блок «світло ввімкнене» — у віконце біля «якщо».', 'Якщо світло ввімкнене — білий, інакше — чорний.'],

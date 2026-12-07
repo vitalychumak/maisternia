@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Як поставити «Веселку»</title>
+<meta name="description" content="Для дорослих: прошивка «Веселка» для картини — одна кнопка в браузері, без встановлення програм. Як підключити до домашнього Wi-Fi і повернути WLED.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
+<style>
+main{max-width:860px}
+.fig{background:#f7f8fa;border:1px solid var(--line);border-radius:12px;padding:10px}
+.fig svg{display:block;width:100%;height:auto}.fig svg text{font-family:"Golos Text",system-ui,sans-serif}
+.ph{margin:0;display:grid;gap:6px}.ph img{width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid var(--line)}
+.ph figcaption{font-size:.9rem;color:var(--mut)}
+.install{display:grid;gap:10px;justify-items:start;padding:16px;border:2px dashed var(--go);border-radius:14px;background:color-mix(in srgb,var(--go) 7%,var(--paper))}
+esp-web-install-button button{font:600 1.05rem var(--body);border:0;border-radius:12px;padding:14px 22px;background:var(--go);color:#fff;cursor:pointer}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a href="dorosli-panel.html" class="back">← Як підключити панель</a>
+  <div class="eyebrow">Веселка на стіні · Для дорослих</div>
+  <h1>Як поставити «Веселку»</h1>
+  <p>«Веселка» — наша власна прошивка картини замість WLED. У ній ефекти дитини з уроків, свій пульт українською і драйвер саме нашого чипа панелі (ICN2038S). Провідники й пайка — ті самі, що для WLED: нічого не переставляємо.</p>
+</header>
+
+<section class="card">
+  <h2>1. Підключити плату до ноутбука</h2>
+  <div class="two">
+    <figure class="ph"><img src="img/usb.jpg" alt="Плата ESP32: правий роз'єм USB-C — COM"><figcaption>Кабель USB-C — у <b>правий</b> роз'єм (COM).</figcaption></figure>
+    <div><p>Панель і блок живлення можна лишити підключеними — так одразу побачите результат. Ноутбук — з браузером <b>Chrome</b> або <b>Edge</b> (у Firefox і Safari кнопка не працює). Встановлювати нічого не треба.</p></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>2. Натиснути кнопку</h2>
+  <div class="install">
+    <esp-web-install-button manifest="veselka-fw/manifest.json">
+      <button slot="activate">Встановити «Веселку» 0.1.0</button>
+      <span slot="unsupported"><b>Цей браузер не вміє прошивати.</b> Відкрийте сторінку в Chrome або Edge на ноутбуці.</span>
+      <span slot="not-allowed"><b>Потрібне безпечне з'єднання (https).</b> Відкрийте сторінку з сайту, а не з файлу.</span>
+    </esp-web-install-button>
+    <ol>
+      <li>Оберіть порт (COM… або «USB Serial») → <b>Підключити</b>.</li>
+      <li><b>Install Веселка</b> → на питання <b>«Erase device?»</b> поставте галочку (стерти WLED) → <b>Next</b> → <b>Install</b>.</li>
+      <li>Зачекайте 1–2 хвилини, доки смужка дійде до кінця.</li>
+    </ol>
+  </div>
+  <p class="note ok"><b>Що має статися:</b> панель одразу засвічується веселкою, що повільно пливе. Wi-Fi для цього не потрібен.</p>
+</section>
+
+<section class="card">
+  <h2>3. Відкрити пульт</h2>
+  <div class="fig"><svg viewBox="0 0 640 200" role="img" aria-label="Телефон підключається до мережі Veselka і відкриває 192.168.4.1">
+    <rect x="40" y="60" width="90" height="70" rx="6" fill="#1d2228"/><text x="85" y="100" text-anchor="middle" font-size="12" fill="#dfe7ef">ESP32</text>
+    <text x="85" y="160" text-anchor="middle" font-size="13" fill="#1b2430">роздає мережу</text><text x="85" y="178" text-anchor="middle" font-size="14" font-weight="700" fill="#1b2430">Veselka</text>
+    <path d="M140 80 q22 -22 44 0 M132 72 q30 -36 60 0" stroke="#0f8f8f" stroke-width="4" fill="none"/>
+    <path d="M200 100 L420 100" stroke="#0f8f8f" stroke-width="4" stroke-dasharray="7 6"/>
+    <text x="310" y="88" text-anchor="middle" font-size="13" fill="#1b2430">Wi-Fi «Veselka», пароль veselka123</text>
+    <rect x="440" y="30" width="80" height="140" rx="12" fill="#2b2f35"/><rect x="448" y="44" width="64" height="110" rx="4" fill="#dfe7ef"/>
+    <text x="480" y="96" text-anchor="middle" font-size="11" fill="#1b2430">192.168.4.1</text><text x="480" y="114" text-anchor="middle" font-size="10" fill="#5a6878">пульт</text>
+    <text x="580" y="100" text-anchor="middle" font-size="12" fill="#5a6878">телефон</text><text x="580" y="116" text-anchor="middle" font-size="12" fill="#5a6878">або ноутбук</text>
+  </svg></div>
+  <ol>
+    <li>Телефон: Wi-Fi → мережа <b>Veselka</b>, пароль <code>veselka123</code>.</li>
+    <li>Браузер → адреса <code>192.168.4.1</code>. Відкриється пульт: яскравість, ефекти, «Мої ефекти».</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>4. Підключити до домашнього Wi-Fi (щоб ноутбук не втрачав інтернет)</h2>
+  <ol>
+    <li>У пульті внизу: <b>Wi-Fi (для дорослих)</b> → <b>Знайти мережі</b> → оберіть свою → пароль → <b>Зберегти й перезавантажити</b>.</li>
+    <li>Плата перезавантажиться й зайде в домашню мережу. Поверніть телефон у свою мережу.</li>
+    <li>Пульт тепер: <code>http://veselka.local</code> (ноутбук з Windows, iPhone) або IP-адреса пристрою <b>veselka</b> у списку пристроїв роутера (для Android). Збережіть у закладки.</li>
+  </ol>
+  <p class="note">Вимкнули світло і роутер не працює? Через хвилину плата сама вмикає мережу <b>Veselka</b> — пульт знову за адресою <code>192.168.4.1</code>.</p>
+</section>
+
+<section class="card">
+  <h2>5. Ефекти дитини</h2>
+  <p>В уроках є кнопка <b>«Надіслати на картину»</b>. Вона відкриває пульт з готовим ефектом — лишається натиснути <b>«Так, показати на картині»</b>. Телефон або планшет має бути в тій самій мережі, що й картина. Детально для дитини — <a href="urok-a1-4.html">урок А1.4 «Мій ефект на стіні»</a>.</p>
+</section>
+
+<section class="card">
+  <h2>Якщо щось не так</h2>
+  <ul>
+    <li><b>Панель темна після прошивки.</b> У вікні прошивки натисніть <b>Logs &amp; Console</b>, потім RST на платі. Сфотографуйте рядки <code>[panel]</code> і <code>[wifi]</code> і надішліть Claude.</li>
+    <li><b>Не знаходить veselka.local.</b> Відкрийте IP-адресу з роутера або з журналу (<code>[wifi] у домашній мережі: http://…</code>).</li>
+    <li><b>Повернути WLED.</b> Той самий спосіб: <a href="https://wled-install.github.io/" target="_blank" rel="noopener">wled-install.github.io</a> → збірка ESP32-S3 16MB HUB75 → Install з «Erase device».</li>
+  </ul>
+</section>
+
+<nav class="lnav"><a href="dorosli-panel.html">← Як підключити панель</a><a href="urok-a1-4.html">Урок А1.4 →</a></nav>
+</main>
+</body>
+</html>
