@@ -75,3 +75,10 @@ details[open] summary{margin-bottom:10px}
 .yak-note{color:var(--mut);font-size:.95rem;min-height:1.2em}
 .slov{font-weight:600}
 @media(max-width:600px){.yak{grid-template-columns:1fr}.yak canvas{max-width:300px}}
+
+/* Пояснення в уроці: «Нове слово» (слово → результат) і «Запам'ятай» (назва прийому) */
+.nw{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;background:color-mix(in srgb,var(--signal) 10%,var(--paper));border:1px solid color-mix(in srgb,var(--signal) 40%,var(--line));border-radius:12px;padding:8px 10px}
+.nw svg{width:72px;height:72px;display:block}
+.nw .t{font:700 .78rem var(--body);color:color-mix(in srgb,var(--signal) 70%,var(--ink))}
+.nw b.w{display:inline-block;background:#1b2430;color:#fff;border-radius:8px;padding:1px 9px;margin-left:4px}
+.remember{display:grid;gap:4px;border:2px solid #d63c8a;border-radius:12px;padding:10px 12px;background:color-mix(in srgb,#d63c8a 8%,var(--paper))}

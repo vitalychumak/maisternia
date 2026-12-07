@@ -42,3 +42,5 @@ main.wide{max-width:1240px}
 .trick-badge{display:inline-block;font:600 .85rem var(--body);color:#fff;background:#d63c8a;border-radius:99px;padding:2px 10px;vertical-align:middle}
 .trick-card{display:grid;gap:4px;border:2px solid #d63c8a;border-radius:12px;padding:10px 12px;background:color-mix(in srgb,#d63c8a 8%,var(--paper))}
 .trick-card a{font-weight:600}
+
+.mine-title{font:700 1rem var(--display);padding-left:28px}

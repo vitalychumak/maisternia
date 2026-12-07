@@ -163,6 +163,7 @@
       <section class="work">
         <div class="ws" aria-label="Робоче поле з блоками"></div>
         <div class="mine">
+          <div class="mine-title">Твоя панель — тут видно, що виходить</div>
           <div class="axis-x">x → (0 … 63)</div>
           <div class="pwrap"><div class="axis-y">y<br>↓</div><canvas width="448" height="448" aria-label="Твоя панель"></canvas></div>
           <div class="coords"></div><div class="err" role="status"></div>
