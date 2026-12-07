@@ -181,14 +181,20 @@
     });
     let fn = () => [0, 0, 0], hintStep = 0, loading = false;
 
+    let prog = null;
     function compile() {
       const rootB = ws.getTopBlocks(false).find(b => b.type === 'k_root');
-      gen.init(ws);
-      const body = rootB ? gen.blockToCode(rootB) : '';
+      // Малюємо тим самим виконавцем, що й прошивка картини: що бачиш тут — те буде на стіні.
       try {
-        const f = new Function('x', 'y', 't', 'H', 'let c = [0,0,0];\n' + body + '\nreturn c;');
-        fn = (x, y, t) => f(x, y, t, H); fn(0, 0, 0); errEl.textContent = '';
-      } catch (e) { fn = () => [0, 0, 0]; errEl.textContent = 'Щось не складається. Перевір, чи всі віконця блоків заповнені.'; }
+        prog = window.EfektVM ? EfektVM.compile(rootB) : null;
+        if (prog) fn = (x, y, t) => { const c = EfektVM.run(prog, x, y, t); return [(c >> 16) & 255, (c >> 8) & 255, c & 255]; };
+        else {
+          gen.init(ws); const body = rootB ? gen.blockToCode(rootB) : '';
+          const f = new Function('x', 'y', 't', 'H', 'let c = [0,0,0];\n' + body + '\nreturn c;');
+          fn = (x, y, t) => f(x, y, t, H);
+        }
+        fn(0, 0, 0); errEl.textContent = '';
+      } catch (e) { prog = null; fn = () => [0, 0, 0]; errEl.textContent = 'Щось не складається. Перевір, чи всі віконця блоків заповнені.'; }
       if (!errEl.textContent && ws.getTopBlocks(false).some(b => b.type !== 'k_root')) errEl.textContent = 'Деякі блоки лежать окремо. Працюють тільки ті, що всередині жовтого «Кожен піксель».';
       if (!loading) store.set(KEY + '-ws-' + cur, Blockly.serialization.workspaces.save(ws));
     }
