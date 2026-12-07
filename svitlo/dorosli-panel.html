@@ -130,8 +130,21 @@ table.w input{width:22px;height:22px;accent-color:var(--go)}
 
 <section class="card">
   <h2>6. Налаштувати WLED</h2>
+  <p class="note ok"><b>Нічого встановлювати не треба</b> — ні на ноутбук, ні на телефон. Прошивка — з ноутбука через браузер. Пульт WLED — це сторінка, яку показує сама плата: відкривається в браузері ноутбука або телефона.</p>
+  <div class="fig"><svg viewBox="0 0 640 230" role="img" aria-label="Схема: ноутбук прошиває плату через USB; ноутбук або телефон керує через Wi-Fi WLED-AP">
+    <rect x="20" y="70" width="150" height="90" rx="8" fill="#2b2f35"/><rect x="30" y="80" width="130" height="62" rx="3" fill="#dfe7ef"/><rect x="5" y="160" width="180" height="10" rx="4" fill="#9aa1aa"/>
+    <text x="95" y="108" text-anchor="middle" font-size="12" fill="#1b2430">Chrome / Edge</text><text x="95" y="126" text-anchor="middle" font-size="11" fill="#5a6878">wled-install.github.io</text>
+    <text x="95" y="195" text-anchor="middle" font-size="14" font-weight="700" fill="#1b2430">ноутбук</text>
+    <path d="M185 120 L270 120" stroke="#e0a100" stroke-width="5"/><text x="228" y="110" text-anchor="middle" font-size="12" fill="#1b2430">USB · крок 3</text><text x="228" y="140" text-anchor="middle" font-size="11" fill="#5a6878">прошивка</text>
+    <rect x="270" y="85" width="80" height="70" rx="6" fill="#1d2228"/><text x="310" y="125" text-anchor="middle" font-size="12" fill="#cfd6de">ESP32</text>
+    <text x="310" y="195" text-anchor="middle" font-size="12" fill="#1b2430">роздає Wi-Fi</text><text x="310" y="212" text-anchor="middle" font-size="13" font-weight="700" fill="#1b2430">WLED-AP</text>
+    <path d="M360 100 q20 -20 40 0 M352 92 q28 -34 56 0" stroke="#0f8f8f" stroke-width="4" fill="none"/>
+    <path d="M410 120 L470 120" stroke="#0f8f8f" stroke-width="4" stroke-dasharray="6 5"/><text x="440" y="110" text-anchor="middle" font-size="12" fill="#1b2430">Wi-Fi · крок 6</text>
+    <rect x="480" y="55" width="60" height="110" rx="10" fill="#2b2f35"/><rect x="486" y="65" width="48" height="85" rx="3" fill="#dfe7ef"/><text x="510" y="112" text-anchor="middle" font-size="10" fill="#1b2430">4.3.2.1</text>
+    <text x="510" y="190" text-anchor="middle" font-size="13" font-weight="700" fill="#1b2430">телефон</text><text x="580" y="112" text-anchor="middle" font-size="12" fill="#5a6878">або</text><text x="580" y="128" text-anchor="middle" font-size="12" fill="#5a6878">ноутбук</text>
+  </svg></div>
   <ol>
-    <li>Телефон: Wi-Fi → мережа <b>WLED-AP</b>, пароль <code>wled1234</code>. Браузер → <code>4.3.2.1</code>.</li>
+    <li>Ноутбук або телефон: Wi-Fi → мережа <b>WLED-AP</b>, пароль <code>wled1234</code>. Браузер → адреса <code>4.3.2.1</code> — відкриється пульт. Інтернету в цій мережі немає, так і має бути; після налаштування поверніться до своєї мережі.</li>
     <li>Config → LED Preferences: тип виходу <b>Hub75Matrix 64x64</b>, кількість панелей (поле замість GPIO) — <b>1</b>. Save, потім RST на платі — до перезавантаження панель темна, так і має бути.</li>
     <li>Config → 2D Configuration: матриця 64 × 64.</li>
     <li>Яскравість для першого разу — не вище 30 %.</li>
