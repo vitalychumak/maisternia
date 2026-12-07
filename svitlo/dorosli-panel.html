@@ -2,17 +2,31 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Як підключити панель</title>
-<meta name="description" content="Для дорослих: прошивка WLED-MM на ESP32-S3, з'єднання з панеллю HUB75E, живлення і налаштування.">
+<meta name="description" content="Для дорослих: наочна інструкція — що взяти, як припаяти, прошити ESP32-S3, з'єднати з панеллю HUB75E і підключити живлення.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
 <style>
-.tablewrap{overflow-x:auto}
-.wiring{border-collapse:collapse;width:100%;font-size:.95rem}
-.wiring th,.wiring td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-.wiring td:first-child,.wiring td:nth-child(3),.wiring td:nth-child(4){font-family:var(--mono)}
+main{max-width:860px}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.part{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:4px;background:var(--paper)}
+.part b{font-family:var(--display)}
+.part.no{border-color:var(--stop);background:color-mix(in srgb,var(--stop) 7%,var(--paper))}
+.fig{background:#f7f8fa;border:1px solid var(--line);border-radius:12px;padding:10px;overflow:hidden}
+.fig svg{display:block;width:100%;height:auto}
+.fig svg text{font-family:"Golos Text",system-ui,sans-serif}
+.cap{font-size:.92rem;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+table.w td,table.w th{padding:7px 8px}
+table.w td:nth-child(n+2):nth-child(-n+3),table.w td:nth-child(5){font-family:var(--mono);white-space:nowrap}
+table.w tr.done td{color:var(--mut);text-decoration:line-through}
+table.w input{width:22px;height:22px;accent-color:var(--go)}
+.pill{display:inline-block;font:600 .8rem var(--body);padding:1px 8px;border-radius:99px;background:#e7ecf2;color:#1b2430;white-space:nowrap}
+.pill.l{background:#ffe2ef}.pill.r{background:#dff5f4}
+.prog{font-weight:600}
+@media(max-width:640px){.parts,.two{grid-template-columns:1fr}table.w{font-size:.85rem}table.w td,table.w th{padding:6px 4px}}
 </style>
 </head>
 <body>
@@ -21,67 +35,191 @@
   <a href="urok-a0.html" class="back">← Урок А0</a>
   <div class="eyebrow">Веселка на стіні · Для дорослих</div>
   <h1>Як підключити панель</h1>
-  <p>Інструкція до уроку А0: прошивка контролера, з'єднання з панеллю, живлення й перше налаштування. Дитина в цей час може спостерігати.</p>
+  <p>Мета: одна панель 64 × 64 світиться і керується з телефона. Робите ви, дитина може спостерігати. Займе один вечір: 30 хв пайки, 15 хв прошивки, 30 хв дротів.</p>
 </header>
-<section class="card" id="dlya-doroslogo">
-  <h2>Покроково</h2>
-  <p><b>Що потрібно:</b> одна панель P4 64 × 64 пікселі (256 × 256 мм), плата ESP32-S3-DevKitC-1 N16R8, блок живлення 5 В, шлейф HUB75 і кабель живлення панелі (ідуть із панеллю), 16 дротів Dupont «тато–мама» (тато — у гніздо шлейфу, мама — на штирі ESP32), USB-кабель, комп'ютер з Chrome або Edge.</p>
 
-  <h3>1. Прошивка — до підключення панелі</h3>
+<section class="card">
+  <h2>1. Що взяти</h2>
+  <div class="parts">
+    <div class="part"><b>Плата ESP32-S3 N16R8</b><span>Одна з двох. Чорна, 2 роз'єми USB-C знизу, на металевій кришці «S3-N16R8».</span></div>
+    <div class="part"><b>Дві жовті гребінки по 22 штирі</b><span>Лежать у пакеті з платою. Їх треба припаяти (крок 2).</span></div>
+    <div class="part"><b>Одна панель P4 64 × 64</b><span>Будь-яка з чотирьох.</span></div>
+    <div class="part"><b>Сірий плаский шлейф 16 жил</b><span>З комплекту панелей. На кінцях чорні роз'єми-гнізда.</span></div>
+    <div class="part"><b>16 дротів Dupont «тато–мама»</b><span>З набору RCS «Дюпон-лінії 120 шт»: стрічка, де з одного боку штирок, з іншого — гніздо.</span></div>
+    <div class="part"><b>Блок живлення LRS-100-5 (5 В)</b><span>Менший, сріблястий, у дрібну сітку-соти, <b>без вентилятора</b>. На наклейці «LRS-100-5, 5V 18A».</span></div>
+    <div class="part no"><b>НЕ брати LRS-350-24</b><span>Більший, з вентилятором, 24 В — це для фігури. Від нього панель згорить.</span></div>
+    <div class="part"><b>Жгут живлення панелі</b><span>З комплекту: червоні й чорні дроти, білі 4-контактні роз'єми, на кінцях вилки-«виделки».</span></div>
+    <div class="part"><b>Сітьовий шнур з вилкою</b><span>Одескабель 3 × 0,75 мм² (з Епіцентру).</span></div>
+    <div class="part"><b>Кабель USB-C і комп'ютер</b><span>Кабель саме з передачею даних (не лише зарядний). Браузер Chrome або Edge.</span></div>
+    <div class="part"><b>Інструмент</b><span>Паяльник, хрестова й пласка викрутки, ніж або стриппер.</span></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>2. Припаяти гребінки</h2>
   <ol>
-    <li>Під'єднати ESP32-S3 до комп'ютера кабелем USB (роз'єм <b>COM/UART</b> на платі). Панель поки <b>не</b> під'єднувати.</li>
-    <li>Відкрити неофіційний інсталятор WLED-MM <a href="https://wled-install.github.io/" target="_blank" rel="noopener">wled-install.github.io</a> (його радить документація WLED-MM) і обрати збірку <b>ESP32-S3 (16MB Flash, OPI FLASH, … HUB75 …)</b>. Те саме у випусках WLED-MM: файл <code>WLEDMM_…_esp32S3_16MB_PSRAM_M_HUB75.bin</code>.</li>
-    <li>Install → обрати порт → дочекатися кінця.</li>
-    <li>Там само відкрити <b>Logs &amp; Console</b> і натиснути Reset на платі. У журналі під час старту видно рядок <code>MatrixPanel_I2S_DMA …</code> і таблицю <code>R1 = …</code>, <code>G1 = …</code> тощо. <b>Звірити її з таблицею нижче</b> й підключати саме за журналом: виводи HUB75 зашиті в прошивку, у налаштуваннях їх не змінити.</li>
+    <li>Вставте обидві гребінки довгими штирями <b>в макетну плату</b> (білу, з дірочками) на відстані ширини ESP32.</li>
+    <li>Покладіть плату ESP32 зверху так, щоб короткі кінці штирів пройшли в її отвори. Макетна плата тримає все рівно.</li>
+    <li>Пропаяйте всі 44 штирі зверху. Паяльник 320–350 °C, на кожен штир 2–3 секунди.</li>
+    <li>Обережно витягніть ESP32 з макетної плати. Тепер штирі дивляться вниз.</li>
   </ol>
+  <p class="note">Немає паяльника — це роблять у будь-якому сервісі ремонту електроніки за кілька хвилин.</p>
+</section>
 
-  <h3>2. З'єднання ESP32-S3 → роз'єм HUB75E панелі (вхід IN)</h3>
-  <div class="tablewrap"><table class="wiring">
-    <thead><tr><th>Контакт HUB75E</th><th>Сигнал</th><th>GPIO, якщо в журналі «MOONHUB pinout» (очікується)</th><th>GPIO, якщо в журналі «S3 with PSRAM»</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td>R1</td><td>1</td><td>1</td></tr>
-      <tr><td>2</td><td>G1</td><td>5</td><td>2</td></tr>
-      <tr><td>3</td><td>B1</td><td>6</td><td>42</td></tr>
-      <tr><td>4</td><td>GND</td><td>GND</td><td>GND</td></tr>
-      <tr><td>5</td><td>R2</td><td>7</td><td>41</td></tr>
-      <tr><td>6</td><td>G2</td><td>13</td><td>40</td></tr>
-      <tr><td>7</td><td>B2</td><td>9</td><td>39</td></tr>
-      <tr><td>8</td><td>E</td><td>38</td><td>38</td></tr>
-      <tr><td>9</td><td>A</td><td>16</td><td>45</td></tr>
-      <tr><td>10</td><td>B</td><td>48</td><td>48</td></tr>
-      <tr><td>11</td><td>C</td><td>47</td><td>47</td></tr>
-      <tr><td>12</td><td>D</td><td>21</td><td>21</td></tr>
-      <tr><td>13</td><td>CLK</td><td>18</td><td>18</td></tr>
-      <tr><td>14</td><td>LAT (STB)</td><td>8</td><td>8</td></tr>
-      <tr><td>15</td><td>OE</td><td>4</td><td>3</td></tr>
-      <tr><td>16</td><td>GND</td><td>GND</td><td>GND</td></tr>
-    </tbody>
+<section class="card">
+  <h2>3. Прошити — через правий роз'єм</h2>
+  <div class="fig" id="usb"></div>
+  <p class="cap">Плата знизу. Праворуч біля роз'єму — чорна мікросхема-перехідник USB → UART: це роз'єм <b>COM</b>. Лівий роз'єм (USB) зараз не потрібен.</p>
+  <ol>
+    <li>Панель поки <b>не</b> підключайте. Кабель USB-C — у <b>правий</b> роз'єм плати й у комп'ютер.</li>
+    <li>У Chrome відкрийте <a href="https://wled-install.github.io/" target="_blank" rel="noopener">wled-install.github.io</a> → оберіть <b>ESP32-S3 (16MB Flash, OPI FLASH, … HUB75 …)</b> → <b>Install</b> → оберіть порт (COM… / USB Serial) → дочекайтеся кінця.</li>
+    <li>Там само натисніть <b>Logs &amp; Console</b>, потім кнопку <b>RST</b> на платі (верхня з двох кнопок).</li>
+    <li>У журналі знайдіть рядок <code>MatrixPanel_I2S_DMA … MOONHUB pinout</code> і таблицю <code>R1 = 1, G1 = 5 …</code>. Сфотографуйте й надішліть Claude. Якщо там «S3 with PSRAM» — підключення інше, Claude підкаже.</li>
+  </ol>
+  <p class="note">Порт не з'являється — спробуйте інший кабель (часто кабель лише зарядний) або лівий роз'єм.</p>
+</section>
+
+<section class="card">
+  <h2>4. З'єднати дроти</h2>
+  <ol>
+    <li>Один кінець сірого шлейфу вставте в роз'єм <b>IN</b> на звороті панелі (біля нього стрілки й таблиця «DR1 DG1…»). Виступ-ключ входить у проріз.</li>
+    <li>У гнізда <b>другого</b> кінця шлейфу вставляйте штирки дротів «тато», а гнізда «мама» надягайте на штирі ESP32 — за таблицею нижче. Нумерація гнізд на кінці шлейфу така сама, як на роз'ємі панелі.</li>
+  </ol>
+  <div class="two">
+    <div class="fig" id="hub"></div>
+    <div class="fig" id="board"></div>
+  </div>
+  <p class="cap">Ліворуч — роз'єм шлейфу/панелі: гніздо 1 позначене трикутником (на шлейфі — часто червона смужка або стрілка). Праворуч — ESP32 зверху, антеною вгору: кольорові штирі — ті, що потрібні; число біля штиря — номер гнізда шлейфу.</p>
+  <div class="table-wrap"><table class="w" id="wires">
+    <thead><tr><th>✓</th><th>Гніздо</th><th>Сигнал</th><th>Штир ESP32</th><th>Напис</th></tr></thead><tbody></tbody>
   </table></div>
-  <p class="note">Нумерація перевірена за підписом на платі нашої панелі ledmax P4RGB8 SE 64×64 (біля роз'єму: DR1 DG1 / DB1 GND / DR2 DG2 / DB2 E / A B / C D / CLK LAT / OE GND). Шлейф вставляти в роз'єм <b>IN</b>; роз'єм OUT — для наступної панелі. Стрілка «вниз» на звороті показує низ картинки. Контакт 1 роз'єму позначений цифрою «1» на платі; ключ (виступ) шлейфу — з боку непарних контактів. Перед підключенням звірити підписи біля роз'єму панелі. Лінія E (контакт 8) обов'язкова: панель зі скануванням 1/32. GPIO 38 на деяких ревізіях DevKitC-1 також керує вбудованим RGB-світлодіодом — він може мерехтіти, це не заважає.</p>
+  <p class="prog" id="prog"></p>
+  <p class="note">Не плутайте рядки: штирі 3V3, 5V і RST не використовуємо. Ставте галочку після кожного дроту — сторінка запам'ятає.</p>
+</section>
 
-  <h3>3. Живлення</h3>
-  <ul>
-    <li>Панель живиться від блока 5 В своїм кабелем (дві клеми живлення на панелі: можна під'єднати одну, для повної яскравості — обидві). ESP32 — від USB.</li>
-    <li><b>GND блока живлення, панелі й ESP32 — спільний</b> (контакти 4 і 16 шлейфу вже дають це з'єднання з GND ESP32).</li>
-    <li>Безпека 220 В: клеми мережі на блоці закриті кришкою; підключення до мережі — тільки при вимкненому кабелі.</li>
-  </ul>
-
-  <h3>4. Налаштування WLED</h3>
+<section class="card">
+  <h2>5. Живлення</h2>
+  <div class="fig" id="psu"></div>
   <ol>
-    <li>Під'єднатися до <b>WLED-AP</b> (пароль <code>wled1234</code>), відкрити <code>4.3.2.1</code>.</li>
-    <li>Config → LED Preferences: тип виходу <b>Hub75Matrix 64×64</b>, довжина ланцюжка (кількість панелей) — <b>1</b>. Save, потім перезавантажити плату: до перезавантаження панель темна, так і має бути.</li>
-    <li>Config → 2D Configuration: матриця 64 × 64.</li>
-    <li>Яскравість для першого ввімкнення — не вище 30 %.</li>
+    <li><b>Шнур вийнято з розетки.</b> Зніміть прозору кришку з клем блока LRS-100-5. Над клемами на наклейці надписи L, N, ⏚, −V, +V — звіряйтеся з ними.</li>
+    <li>Сітьовий шнур: <b>коричневий → L</b>, <b>синій → N</b>, <b>жовто-зелений → ⏚</b>. Зачистіть 7 мм, скрутіть жили, затягніть гвинт.</li>
+    <li>Жгут панелі: вилки <b>червоних → +V</b>, <b>чорних → −V</b>. Білий роз'єм — у гніздо POWER на панелі.</li>
+    <li>Поверніть кришку, закріпіть шнур стяжкою біля блока. Перевірте ще раз: <b>червоний на +V</b>.</li>
+    <li>ESP32 живиться від USB (комп'ютер або зарядка телефону у правий роз'єм). Загальний «мінус» іде через шлейф (гнізда 4 і 16) — окремий дріт не потрібен.</li>
+    <li>Увімкніть шнур у розетку — на блоці засвітиться зелений світлодіод.</li>
   </ol>
+</section>
 
-  <h3>Якщо щось не так</h3>
+<section class="card">
+  <h2>6. Налаштувати WLED</h2>
+  <ol>
+    <li>Телефон: Wi-Fi → мережа <b>WLED-AP</b>, пароль <code>wled1234</code>. Браузер → <code>4.3.2.1</code>.</li>
+    <li>Config → LED Preferences: тип виходу <b>Hub75Matrix 64x64</b>, кількість панелей (поле замість GPIO) — <b>1</b>. Save, потім RST на платі — до перезавантаження панель темна, так і має бути.</li>
+    <li>Config → 2D Configuration: матриця 64 × 64.</li>
+    <li>Яскравість для першого разу — не вище 30 %.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>Якщо щось не так</h2>
   <ul>
-    <li><b>Панель темна або показує сміття після перезавантаження.</b> Спершу перевірити шлейф (вхід IN, ключ) і GND. Далі — чип: у панелі <b>ICN2038S</b>, а в готовій збірці WLED-MM драйвер цього чипа не ввімкнений (в інтерфейсі його не обрати). Тоді Claude збере прошивку з увімкненим драйвером ICN2038S — це один рядок у коді.</li>
-    <li><b>Зображення зсунуте на піврядка або «подвоєне».</b> Спробувати галочку Reversed у налаштуваннях виходу (вона керує фазою тактового сигналу) і перезавантажити.</li>
-    <li><b>На майбутнє:</b> WLED-MM вміє тільки горизонтальний ланцюжок до 4 панелей (256 × 64). Квадрат 128 × 128 із чотирьох панелей зробимо вже у своїй прошивці (етап А1–А4).</li>
+    <li><b>Панель темна або «сміття».</b> Перевірте: шлейф у IN (не OUT), ключ на місці, дроти за таблицею. Далі причина може бути в чипі панелі ICN2038S — його драйвера немає в готовій збірці. Напишіть Claude — він збере прошивку з цим драйвером.</li>
+    <li><b>Картинка зсунута або подвоєна.</b> LED Preferences → галочка <b>Reversed</b> → Save → RST.</li>
+    <li><b>На платі блимає маленький кольоровий світлодіод.</b> Нормально: він сидить на тому ж виводі 38, що й лінія E.</li>
   </ul>
 </section>
+
 <nav class="lnav"><a href="urok-a0.html">← Урок А0</a><a href="plan.html">Що ми будуємо →</a></nav>
 </main>
+<script>
+{
+// роз'єм HUB75E: гніздо → сигнал; MOONHUB: сигнал → GPIO
+const HUB = ['R1','G1','B1','GND','R2','G2','B2','E','A','B','C','D','CLK','LAT','OE','GND'];
+const GPIO = {R1:1, G1:5, B1:6, R2:7, G2:13, B2:9, E:38, A:16, B:48, C:47, D:21, CLK:18, LAT:8, OE:4};
+const L = ['3V3','3V3','RST','4','5','6','7','15','16','17','18','8','3','46','9','10','11','12','13','14','5V','GND'];
+const R = ['GND','TX','RX','1','2','42','41','40','39','38','37','36','35','0','45','48','47','21','20','19','GND','GND'];
+const where = lab => { let i = L.indexOf(lab); if (i >= 0) return ['ліворуч', i + 1]; i = R.indexOf(lab); return ['праворуч', i + 1]; };
+const pinOf = n => { const s = HUB[n - 1]; return s === 'GND' ? (n === 4 ? 'GND' : 'GND') : String(GPIO[s]); };
+
+// таблиця дротів з галочками
+const KEY = 'dorosli-panel-wires';
+let done = {}; try { done = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+const tb = document.querySelector('#wires tbody');
+tb.innerHTML = HUB.map((s, i) => {
+  const n = i + 1, lab = s === 'GND' ? 'GND' : String(GPIO[s]);
+  const [side, pos] = s === 'GND' ? (n === 4 ? ['ліворуч', 22] : ['праворуч', 1]) : where(lab);
+  return `<tr data-n="${n}"><td><input type="checkbox" aria-label="Гніздо ${n} підключено"></td><td>${n}</td><td>${s}</td><td><span class="pill ${side === 'ліворуч' ? 'l' : 'r'}">${side}, ${pos}-й згори</span></td><td>${lab}</td></tr>`;
+}).join('');
+const prog = document.getElementById('prog');
+const upd = () => { let k = 0; tb.querySelectorAll('tr').forEach(tr => { const on = !!done[tr.dataset.n]; tr.querySelector('input').checked = on; tr.classList.toggle('done', on); if (on) k++; }); prog.textContent = `Підключено ${k} з 16`; };
+tb.addEventListener('change', e => { const tr = e.target.closest('tr'); done[tr.dataset.n] = e.target.checked; try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (x) {} upd(); });
+upd();
+
+// роз'єм HUB75E (як на звороті панелі)
+{
+  const cw = 60, ch = 30, x0 = 70, y0 = 46;
+  let s = `<svg viewBox="0 0 300 330" role="img" aria-label="Роз'єм HUB75E: номери гнізд і сигнали">
+  <text x="150" y="22" text-anchor="middle" font-size="15" font-weight="600" fill="#1b2430">Роз'єм IN / кінець шлейфу</text>
+  <rect x="${x0 - 14}" y="${y0 - 14}" width="${cw * 2 + 28}" height="${ch * 8 + 28}" rx="6" fill="#1d2228"/>
+  <rect x="${x0 + cw * 2 + 14}" y="${y0 + ch * 3}" width="10" height="${ch * 2}" fill="#1d2228"/>
+  <text x="${x0 + cw * 2 + 40}" y="${y0 + ch * 4 + 5}" font-size="12" fill="#5a6878">ключ</text>`;
+  HUB.forEach((sig, i) => {
+    const col = i % 2, row = Math.floor(i / 2), cx = x0 + col * cw + cw / 2, cy = y0 + row * ch + ch / 2, gnd = sig === 'GND';
+    s += `<circle cx="${cx}" cy="${cy}" r="9" fill="${gnd ? '#555' : '#e0a100'}"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#111">${i + 1}</text>`;
+    s += `<text x="${col ? cx + 66 : cx - 66}" y="${cy + 5}" text-anchor="middle" font-size="13" font-weight="600" fill="${gnd ? '#5a6878' : '#1b2430'}">${sig}</text>`;
+  });
+  s += `<path d="M${x0 - 26} ${y0 + 8} l10 7 l-10 7z" fill="#cf3d3d"/></svg>`;
+  document.getElementById('hub').innerHTML = s;
+}
+
+// плата ESP32-S3 зверху
+{
+  const top = 70, st = 24, bx = 150, bw = 120, used = {};
+  Object.entries(GPIO).forEach(([sig, g]) => { used[String(g)] = HUB.indexOf(sig) + 1; });
+  let s = `<svg viewBox="0 0 420 ${top + st * 22 + 90}" role="img" aria-label="ESP32-S3: які штирі підключати">
+  <rect x="${bx}" y="22" width="${bw}" height="${top + st * 22 + 10}" rx="8" fill="#1d2228"/>
+  <rect x="${bx + 20}" y="8" width="${bw - 40}" height="40" rx="4" fill="#b8bec6"/><text x="${bx + bw / 2}" y="33" text-anchor="middle" font-size="11" fill="#333">антена</text>
+  <text x="${bx + bw / 2}" y="${top + st * 11}" text-anchor="middle" font-size="13" fill="#9aa8b6" transform="rotate(-90 ${bx + bw / 2} ${top + st * 11})">ESP32-S3 · зверху</text>
+  <rect x="${bx + 14}" y="${top + st * 22 - 4}" width="36" height="20" rx="5" fill="#9aa1aa"/><rect x="${bx + bw - 50}" y="${top + st * 22 - 4}" width="36" height="20" rx="5" fill="#9aa1aa"/>
+  <text x="${bx + 32}" y="${top + st * 22 + 62}" text-anchor="middle" font-size="11" fill="#5a6878">USB</text><text x="${bx + bw - 32}" y="${top + st * 22 + 62}" text-anchor="middle" font-size="11" font-weight="700" fill="#1b2430">COM</text>`;
+  const pin = (lab, i, right) => {
+    const cx = right ? bx + bw - 14 : bx + 14, cy = top + i * st, n = lab === 'GND' ? (right && i === 0 ? 16 : (!right && i === 21 ? 4 : 0)) : (used[lab] || 0);
+    s += `<circle cx="${cx}" cy="${cy}" r="7" fill="${n ? '#e0a100' : '#4a525c'}"/>`;
+    s += `<text x="${right ? cx - 14 : cx + 14}" y="${cy + 4}" text-anchor="${right ? 'end' : 'start'}" font-size="10" fill="#cfd6de">${lab}</text>`;
+    if (n) {
+      const tx = right ? bx + bw + 22 : bx - 22;
+      s += `<line x1="${right ? cx + 8 : cx - 8}" y1="${cy}" x2="${tx}" y2="${cy}" stroke="#e0a100" stroke-width="2"/>`;
+      s += `<text x="${right ? tx + 4 : tx - 4}" y="${cy + 5}" text-anchor="${right ? 'start' : 'end'}" font-size="13" font-weight="700" fill="#1b2430">${n} · ${HUB[n - 1]}</text>`;
+    }
+  };
+  L.forEach((lab, i) => pin(lab, i, false)); R.forEach((lab, i) => pin(lab, i, true));
+  s += `</svg>`;
+  document.getElementById('board').innerHTML = s;
+}
+
+// плата ESP32 знизу: який роз'єм
+document.getElementById('usb').innerHTML = `<svg viewBox="0 0 520 170" role="img" aria-label="Нижній край плати: лівий роз'єм USB, правий COM">
+  <rect x="110" y="10" width="300" height="110" rx="10" fill="#1d2228"/>
+  <rect x="150" y="96" width="70" height="40" rx="10" fill="#9aa1aa"/><rect x="300" y="96" width="70" height="40" rx="10" fill="#e0a100"/>
+  <rect x="306" y="40" width="44" height="34" rx="4" fill="#3a4048"/><text x="328" y="61" text-anchor="middle" font-size="10" fill="#cfd6de">USB-UART</text>
+  <text x="185" y="160" text-anchor="middle" font-size="14" fill="#5a6878">лівий · USB</text>
+  <text x="335" y="160" text-anchor="middle" font-size="15" font-weight="700" fill="#1b2430">правий · COM ← сюди</text>
+  <text x="260" y="32" text-anchor="middle" font-size="12" fill="#9aa8b6">кнопки RST і BOOT — вище, праворуч</text></svg>`;
+
+// блок живлення
+{
+  const T = [['L', 'коричн.', '#8b5a2b'], ['N', 'синій', '#2f6fdb'], ['⏚', 'жовто-зел.', '#9bc53d'], ['−V', 'чорні', '#222'], ['−V', '', ''], ['+V', 'червоні', '#d0312d'], ['+V', '', '']];
+  let s = `<svg viewBox="0 0 560 230" role="img" aria-label="Клеми LRS-100-5: L, N, земля, мінус, плюс">
+  <rect x="20" y="20" width="520" height="70" rx="6" fill="#c9ced4"/><text x="40" y="48" font-size="15" font-weight="700" fill="#1b2430">LRS-100-5 · 5 V</text><text x="40" y="70" font-size="12" fill="#3a4450">сітка-соти, без вентилятора</text>`;
+  T.forEach(([lab, w, c], i) => {
+    const x = 70 + i * 66;
+    s += `<rect x="${x - 24}" y="90" width="48" height="40" fill="#2b2f35"/><circle cx="${x}" cy="110" r="10" fill="#9aa1aa"/><text x="${x}" y="150" text-anchor="middle" font-size="15" font-weight="700" fill="#1b2430">${lab}</text>`;
+    if (c) s += `<line x1="${x}" y1="160" x2="${x}" y2="190" stroke="${c}" stroke-width="7" stroke-linecap="round"/><text x="${x}" y="212" text-anchor="middle" font-size="11" fill="#1b2430">${w}</text>`;
+  });
+  s += `<text x="170" y="228" text-anchor="middle" font-size="11" fill="#5a6878">сітьовий шнур</text><text x="430" y="228" text-anchor="middle" font-size="11" fill="#5a6878">до панелі (роз'єм POWER)</text></svg>`;
+  document.getElementById('psu').innerHTML = s;
+}
+}
+</script>
 </body>
 </html>
