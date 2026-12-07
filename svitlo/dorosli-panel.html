@@ -143,8 +143,39 @@ table.w input{width:22px;height:22px;accent-color:var(--go)}
     <rect x="480" y="55" width="60" height="110" rx="10" fill="#2b2f35"/><rect x="486" y="65" width="48" height="85" rx="3" fill="#dfe7ef"/><text x="510" y="112" text-anchor="middle" font-size="10" fill="#1b2430">4.3.2.1</text>
     <text x="510" y="190" text-anchor="middle" font-size="13" font-weight="700" fill="#1b2430">телефон</text><text x="580" y="112" text-anchor="middle" font-size="12" fill="#5a6878">або</text><text x="580" y="128" text-anchor="middle" font-size="12" fill="#5a6878">ноутбук</text>
   </svg></div>
+  <p><b>Що таке пульт WLED.</b> Програма WLED живе всередині плати. Плата сама показує сторінку керування — як роутер показує свої налаштування за адресою 192.168.1.1. Відкриваєте адресу плати в браузері — і бачите колесо кольорів, яскравість, список ефектів, палітри, пресети й налаштування (Config).</p>
+  <h3>6.1. Підключити плату до домашнього Wi-Fi — ноутбук лишається з інтернетом</h3>
+  <div class="two">
+    <div>
+      <p><b>Варіант 1 — одразу при прошивці.</b> Після Install інсталятор може показати кнопку <b>«Connect to Wi-Fi»</b>:</p>
+      <ol>
+        <li>Оберіть свою домашню мережу, введіть пароль, <b>Connect</b>. Дані підуть у плату тим самим USB-кабелем.</li>
+        <li>З'явиться кнопка <b>«Visit device»</b> — вона відкриє пульт. Збережіть цю адресу в закладки.</li>
+      </ol>
+      <p class="note">Кнопки немає — використайте варіант 2.</p>
+    </div>
+    <div>
+      <p><b>Варіант 2 — один раз через WLED-AP (2 хвилини, краще з телефона).</b></p>
+      <ol>
+        <li>Телефон: Wi-Fi → мережа <b>WLED-AP</b>, пароль <code>wled1234</code>. Браузер → <code>4.3.2.1</code>.</li>
+        <li><b>Config → WiFi Setup</b>: назва й пароль домашньої мережі. Там же запишіть «mDNS address» — щось на кшталт <code>wled-1a2b3c</code>. <b>Save</b>.</li>
+        <li>Плата перезавантажиться і зайде в домашню мережу. Телефон поверніть у свою мережу.</li>
+        <li>На ноутбуці відкрийте <code>http://wled-1a2b3c.local</code> (ваша назва з кроку 2) або IP-адресу плати зі списку пристроїв у налаштуваннях роутера.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="fig"><svg viewBox="0 0 640 170" role="img" aria-label="Після налаштування: роутер, плата, ноутбук і телефон в одній домашній мережі">
+    <rect x="270" y="20" width="100" height="44" rx="8" fill="#5a6878"/><text x="320" y="47" text-anchor="middle" font-size="13" fill="#fff">роутер</text>
+    <path d="M300 18 l-12 -14 M340 18 l12 -14" stroke="#5a6878" stroke-width="3"/>
+    <rect x="40" y="105" width="110" height="50" rx="6" fill="#2b2f35"/><text x="95" y="135" text-anchor="middle" font-size="12" fill="#dfe7ef">ноутбук</text>
+    <rect x="275" y="105" width="90" height="50" rx="6" fill="#1d2228"/><text x="320" y="135" text-anchor="middle" font-size="12" fill="#dfe7ef">ESP32 + панель</text>
+    <rect x="500" y="100" width="44" height="62" rx="8" fill="#2b2f35"/><text x="522" y="135" text-anchor="middle" font-size="10" fill="#dfe7ef">тел.</text>
+    <g stroke="#0f8f8f" stroke-width="3" stroke-dasharray="6 5"><path d="M290 66 L110 104"/><path d="M320 66 L320 104"/><path d="M350 66 L515 99"/></g>
+    <text x="180" y="78" font-size="12" fill="#1b2430">Wi-Fi + інтернет</text><text x="430" y="78" font-size="12" fill="#1b2430">Wi-Fi</text>
+  </svg></div>
+  <p class="note"><b>Коли вимкнуть світло і роутер не працює</b>, WLED сам знову вмикає свою мережу <b>WLED-AP</b>: телефон → WLED-AP → <code>4.3.2.1</code>, пульт працює без інтернету.</p>
+  <h3>6.2. Налаштувати панель у пульті</h3>
   <ol>
-    <li>Ноутбук або телефон: Wi-Fi → мережа <b>WLED-AP</b>, пароль <code>wled1234</code>. Браузер → адреса <code>4.3.2.1</code> — відкриється пульт. Інтернету в цій мережі немає, так і має бути; після налаштування поверніться до своєї мережі.</li>
     <li>Config → LED Preferences: тип виходу <b>Hub75Matrix 64x64</b>, кількість панелей (поле замість GPIO) — <b>1</b>. Save, потім RST на платі — до перезавантаження панель темна, так і має бути.</li>
     <li>Config → 2D Configuration: матриця 64 × 64.</li>
     <li>Яскравість для першого разу — не вище 30 %.</li>
