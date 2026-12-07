@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261207a">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261207d">
 </head>
 <body data-lesson="a1-2">
 <main class="wide">
@@ -28,30 +28,35 @@
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261207b"></script>
-<script src="../assets/efekty.js?v=20261207b"></script>
+<script src="../assets/efekt-vm.js?v=20261207c"></script>
+<script src="../assets/efekty.js?v=20261207e"></script>
 <script>
 const S = Efekty.S, H = Efekty.H;
 const BLUE = [0, 0, 255], YELLOW = [255, 255, 0], WHITE = [255, 255, 255], BLACK = [0, 0, 0], RED = [255, 0, 0];
 const TB = ['ifelse_set', 'x_lt', 'y_lt'];
 Efekty.start({lesson: 'a1-2', next: 'urok-a1-3.html', nextTitle: 'урок А1.3 «Оживляємо»', levels: [
-  {title: 'Дві половинки', text: 'Ліва половина синя, права — жовта.',
+  {title: 'Дві половинки', trick: {id: 'podil', name: 'Поділи навпіл', what: 'Пікселі зліва фарбуються одним кольором, справа — іншим.', how: 'якщо x &lt; 32 — один колір, інакше — інший.'}, words: [
+    {t: 'x', slov: 'x', d: 'Номер стовпчика: 0 зліва, 63 справа. Біла смужка біжить по стовпчиках — це x росте: 0, 1, 2… 63.', demo: (x, y, t) => x === Math.floor(t * 16) % 64 ? [255, 255, 255] : [x * 2, x * 2, x * 3]},
+    {t: 'якщо … інакше', slov: 'yakshcho', d: 'Розвилка: <b>якщо</b> умова правдива — один колір, <b>інакше</b> — інший. Тут «якщо x менше за число — синій, інакше — жовтий». Число змінюється — і межа їде.', demo: (x, y, t) => x < 8 + Math.floor(t * 8) % 50 ? [0, 0, 255] : [255, 255, 0]}], text: 'Ліва половина синя, права — жовта.',
    toolbox: TB, target: x => x < 32 ? BLUE : YELLOW,
    hints: ['Перетягни блок «якщо … інакше» у жовтий блок.', 'Ліва половина — це там, де x менше 32. Перетягни «x < 32» у шестикутне віконце біля «якщо».', 'Тепер обери кольори: у «виконати» — синій, в «інакше» — жовтий.'],
    solution: S.ifelse(S.cmp('LT', S.x(), S.n(32)), S.set(S.pick('#0000ff')), S.set(S.pick('#ffff00')))},
-  {title: 'Прапор України', text: 'Верх синій, низ жовтий.',
+  {title: 'Прапор України', trick: {id: 'prapor', name: 'Намалюй прапор', what: 'Пікселі вгорі фарбуються одним кольором, внизу — іншим.', how: 'якщо y &lt; 32 — один колір, інакше — інший.'}, words: [
+    {t: 'y', slov: 'y', d: 'Номер рядка: 0 згори, 63 знизу. Біла смужка біжить по рядках згори вниз — це y росте.', demo: (x, y, t) => y === Math.floor(t * 16) % 64 ? [255, 255, 255] : [y * 2, y * 2, y * 3]}], text: 'Верх синій, низ жовтий.',
    toolbox: TB, target: (x, y) => y < 32 ? BLUE : YELLOW,
    hints: ['Майже як минулого разу, але тепер ділимо не стовпчики, а рядки.', 'Верхня половина — це там, де y менше 32. Візьми умову «y < 32».'],
    solution: S.ifelse(S.cmp('LT', S.y(), S.n(32)), S.set(S.pick('#0000ff')), S.set(S.pick('#ffff00')))},
-  {title: 'Діагональ', text: 'Біла лінія з лівого верхнього кута в правий нижній, усе інше чорне.',
+  {title: 'Діагональ', trick: {id: 'diagonal', name: 'Проведи діагональ', what: 'Фарбуються тільки пікселі на лінії з кута в кут.', how: 'якщо x = y — колір лінії, інакше — тло.'}, words: [
+    {t: '=', slov: 'znaky', d: '«Дорівнює». x = y тільки там, де номер стовпчика такий самий, як номер рядка: (0, 0), (1, 1), (2, 2)… Це і є діагональ.', demo: (x, y, t) => { const k = Math.floor(t * 12) % 64; return x === y ? (x === k ? [255, 80, 160] : [255, 255, 255]) : [16, 16, 22]; }}], text: 'Біла лінія з лівого верхнього кута в правий нижній, усе інше чорне.',
    toolbox: ['ifelse_set', 'x_eq_y', 'x_lt', 'y_lt'], target: (x, y) => x === y ? WHITE : BLACK,
    hints: ['Подивись на пікселі лінії: (0, 0), (1, 1), (2, 2)… Що в них спільного?', 'У пікселів лінії x дорівнює y. Візьми умову «x = y».', 'Якщо x = y — білий, інакше — чорний.'],
    solution: S.ifelse(S.cmp('EQ', S.x(), S.y()), S.set(S.pick('#ffffff')), S.set(S.pick('#000000')))},
-  {title: 'Червона смужка', text: 'Червона смужка посередині — стовпчики від 28 до 35. Усе інше чорне.',
+  {title: 'Червона смужка', trick: {id: 'smuha', name: 'Намалюй смугу', what: 'Фарбуються тільки пікселі між двома стовпчиками.', how: 'якщо x &gt; 27 і x &lt; 36 — колір смуги, інакше — тло.'}, words: [
+    {t: 'і', slov: 'i', d: 'Дві умови <b>одночасно</b>. «x &gt; 27» — права частина (синя), «x &lt; 36» — ліва (жовта). Де правдиві обидві — тільки смужка посередині (червона).', demo: x => (x > 27 && x < 36) ? [255, 0, 0] : x > 27 ? [20, 40, 140] : [140, 120, 20]}], text: 'Червона смужка посередині — стовпчики від 28 до 35. Усе інше чорне.',
    toolbox: ['ifelse_set', 'and', 'x_gt', 'x_lt'], target: x => (x > 27 && x < 36) ? RED : BLACK,
    hints: ['Тут дві умови одночасно: x більше 27 і x менше 36.', 'Перетягни блок «і» у віконце «якщо». Потім у нього — «x > 27» і «x < 32», а 32 зміни на 36.'],
    solution: S.ifelse(S.and(S.cmp('GT', S.x(), S.n(27)), S.cmp('LT', S.x(), S.n(36))), S.set(S.pick('#ff0000')), S.set(S.pick('#000000')))},
-  {title: 'Моя картинка', text: 'Намалюй що хочеш: хрест, рамку, шахи, кілька смужок. Коли готово — натисни «Готово!».',
+  {title: 'Моя картинка', text: 'Склади картинку з прийомів, які ти вже знаєш: двічі «Намалюй смугу» — хрест; «Намалюй прапор» + «Поділи навпіл» — чотири кольори. Коли готово — натисни «Готово!».',
    toolbox: ['ifelse_set', 'k_set', 'and', 'x_lt', 'y_lt', 'x_gt', 'x_eq_y', 'lt', 'gt', 'eq', 'k_x', 'k_y', 'num', 'k_set_rgb'], free: true}
 ]});
 </script>

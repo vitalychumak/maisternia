@@ -27,3 +27,18 @@ main.wide{max-width:1240px}
 .pic{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 @media (max-width:900px){.work{grid-template-columns:1fr}.ws{height:440px}.mine{max-width:440px}}
 @media (max-width:520px){.task{grid-template-columns:1fr}.tgt canvas{width:128px;height:128px}}
+
+/* «Нове слово»: термін → результат на панелі */
+.newwords{display:grid;gap:8px}.newwords:empty{display:none}
+.nword{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:center;background:color-mix(in srgb,var(--signal) 10%,var(--paper));border:1px solid color-mix(in srgb,var(--signal) 40%,var(--line));border-radius:12px;padding:8px 10px}
+.nword canvas{width:88px;height:88px;image-rendering:pixelated;border-radius:8px;border:3px solid #1a1a1a;background:#050505}
+.nword p{font-size:1rem}
+.nw-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.nw-tag{font:700 .78rem var(--body);color:color-mix(in srgb,var(--signal) 70%,var(--ink));text-transform:none}
+.nw-blk{display:inline-block;font:600 .95rem var(--body);color:#fff;border-radius:8px;padding:2px 10px}
+.nw-link{font-size:.9rem;font-weight:600}
+
+/* Прийоми з назвами */
+.trick-badge{display:inline-block;font:600 .85rem var(--body);color:#fff;background:#d63c8a;border-radius:99px;padding:2px 10px;vertical-align:middle}
+.trick-card{display:grid;gap:4px;border:2px solid #d63c8a;border-radius:12px;padding:10px 12px;background:color-mix(in srgb,#d63c8a 8%,var(--paper))}
+.trick-card a{font-weight:600}

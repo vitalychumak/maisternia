@@ -11,6 +11,7 @@
 <style>
 .pic{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
 .pic img{max-width:220px;width:100%;border-radius:14px;border:1px solid var(--line)}
+.chain{background:#f7f8fa;border:1px solid var(--line);border-radius:12px;padding:8px}.chain svg{width:100%;height:auto;display:block}.chain text{font-family:"Golos Text",system-ui,sans-serif}
 .fakebtn{display:inline-block;font:600 1rem var(--body);border:1px solid var(--line);border-radius:10px;padding:12px 18px;background:var(--paper);color:var(--ink)}
 @media(max-width:560px){.pic{grid-template-columns:1fr;justify-items:start}}
 </style>
@@ -23,6 +24,26 @@
   <h1>Мій ефект на стіні</h1>
   <p>Ти вже вмієш складати ефекти з блоків. Сьогодні твій ефект засвітиться на справжній картині!</p>
 </header>
+
+<section class="card">
+  <h2>Що саме летить на картину</h2>
+  <p>Не картинка і не відео, а <b>твоє правило</b> з блоків. Картина отримує його і далі <b>сама</b> питає правило про кожен піксель — 30 разів за секунду. Тому ефект рухається на стіні так само, як в уроці, навіть коли планшет вимкнений.</p>
+  <div class="chain"><svg viewBox="0 0 640 170" role="img" aria-label="Блоки на планшеті → правило → картина питає кожен піксель → світиться на стіні">
+    <rect x="10" y="40" width="120" height="90" rx="10" fill="#2b2f35"/><rect x="20" y="50" width="100" height="70" rx="4" fill="#fff"/>
+    <rect x="28" y="58" width="84" height="20" rx="5" fill="#a8935a"/><rect x="36" y="82" width="70" height="14" rx="4" fill="#5b80a5"/><rect x="40" y="99" width="60" height="13" rx="4" fill="#a6567f"/>
+    <text x="70" y="150" text-anchor="middle" font-size="13" fill="#1b2430">блоки на планшеті</text>
+    <path d="M140 85 h46" stroke="#e0a100" stroke-width="5"/><path d="M180 76 l10 9 l-10 9" fill="none" stroke="#e0a100" stroke-width="5"/>
+    <rect x="200" y="50" width="120" height="70" rx="10" fill="#fff6d6" stroke="#e0a100" stroke-width="2"/><text x="260" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#1b2430">правило</text><text x="260" y="100" text-anchor="middle" font-size="11" fill="#5a6878">«якого я кольору?»</text>
+    <text x="260" y="150" text-anchor="middle" font-size="13" fill="#1b2430">летить на картину</text>
+    <path d="M330 85 h46" stroke="#e0a100" stroke-width="5"/><path d="M370 76 l10 9 l-10 9" fill="none" stroke="#e0a100" stroke-width="5"/>
+    <rect x="392" y="30" width="110" height="110" rx="8" fill="#0b0b10"/><g fill="#2f6bff"><circle cx="410" cy="48" r="6"/><circle cx="430" cy="48" r="6"/><circle cx="410" cy="68" r="6"/></g><rect x="420" y="58" width="20" height="20" fill="none" stroke="#ff4fa3" stroke-width="3"/><g fill="#26272f"><circle cx="450" cy="48" r="6"/><circle cx="470" cy="48" r="6"/><circle cx="490" cy="48" r="6"/><circle cx="450" cy="68" r="6"/><circle cx="470" cy="68" r="6"/></g>
+    <text x="447" y="160" text-anchor="middle" font-size="13" fill="#1b2430">питає кожен піксель</text>
+    <path d="M512 85 h40" stroke="#e0a100" stroke-width="5"/><path d="M546 76 l10 9 l-10 9" fill="none" stroke="#e0a100" stroke-width="5"/>
+    <defs><linearGradient id="cg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f00"/><stop offset=".5" stop-color="#0f0"/><stop offset="1" stop-color="#00f"/></linearGradient></defs>
+    <rect x="566" y="40" width="64" height="90" rx="4" fill="url(#cg)" stroke="#1a1a1a" stroke-width="4"/><text x="598" y="150" text-anchor="middle" font-size="13" fill="#1b2430">світиться</text>
+  </svg></div>
+  <p><b>Адреса картини</b> — це ім'я картини в домашній мережі, як адреса будинку для листоноші. Зазвичай <b>veselka.local</b>. Якщо дорослі скажуть іншу — впиши її, коли кнопка спитає.</p>
+</section>
 
 <div class="steps">
   <div class="step"><div class="num">1</div><div class="card">

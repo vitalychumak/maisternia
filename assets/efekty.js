@@ -156,7 +156,7 @@
       <nav class="lv" aria-label="Рівні"></nav>
       <section class="card task">
         <div class="tgt"><canvas width="64" height="64" aria-label="Картинка, яку треба повторити"></canvas><span>Повтори</span></div>
-        <div class="ttext"><h2></h2><p class="tdesc"></p>
+        <div class="ttext"><h2></h2><p class="tdesc"></p><div class="newwords"></div>
           <div class="tbtns"><button class="btn go" type="button" data-a="check">Перевірити</button><button class="btn ghost" type="button" data-a="hint">Підказка</button><button class="btn ghost" type="button" data-a="reset">Почати заново</button><button class="btn ghost" type="button" data-a="send">🖼 Надіслати на картину</button></div>
           <p class="hintbox" role="status"></p><p class="verdict" role="status"></p></div>
       </section>
@@ -179,7 +179,7 @@
       renderer: 'zelos', trashcan: true, zoom: {controls: true, startScale: 0.8, pinch: true},
       move: {scrollbars: true, drag: true, wheel: false}, grid: {spacing: 24, length: 2, colour: '#e4e8ee', snap: true}
     });
-    let fn = () => [0, 0, 0], hintStep = 0, loading = false;
+    let fn = () => [0, 0, 0], hintStep = 0, loading = false, wordCanvases = [];
 
     let prog = null;
     function compile() {
@@ -233,9 +233,13 @@
     function go(i) {
       cur = i; store.set(KEY + '-cur', cur); hintStep = 0;
       const lv = L[i];
-      h2.textContent = 'Рівень ' + (i + 1) + '. ' + lv.title;
+      h2.innerHTML = 'Рівень ' + (i + 1) + '. ' + esc(lv.title) + (lv.trick ? ` <span class="trick-badge">прийом «${esc(lv.trick.name)}»</span>` : '');
       desc.innerHTML = lv.text;
-      hintEl.textContent = ''; verdict.textContent = ''; verdict.className = 'verdict';
+      // «Нове слово»: термін → що він робить на панелі (жива міні-панель)
+      const nw = root.querySelector('.newwords');
+      nw.innerHTML = (lv.words || []).map((w, k) => `<div class="nword"><canvas width="64" height="64" data-w="${k}" aria-label="Що робить «${esc(w.t)}» на панелі"></canvas><div><div class="nw-top"><span class="nw-tag">Нове слово</span> <span class="nw-blk" style="background:${w.c || '#5b80a5'}">${esc(w.t)}</span></div><p>${w.d}</p></div></div>`).join('');
+      wordCanvases = [...nw.querySelectorAll('canvas')].map(cv => [cv.getContext('2d'), lv.words[+cv.dataset.w].demo]);
+      hintEl.textContent = ''; verdict.textContent = ''; verdict.className = 'verdict'; root.querySelectorAll('.trick-card').forEach(e => e.remove());
       tgtWrap.style.display = lv.target ? '' : 'none';
       root.querySelector('[data-a="check"]').textContent = lv.free ? 'Готово!' : 'Перевірити';
       root.querySelector('[data-a="hint"]').style.display = lv.hints && lv.hints.length ? '' : 'none';
@@ -250,7 +254,7 @@
     }
 
     root.querySelector('[data-a="check"]').onclick = () => {
-      compile();
+      compile(); root.querySelectorAll('.trick-card').forEach(e => e.remove());
       const lv = L[cur];
       if (ws.getTopBlocks(false).some(b => b.type !== 'k_root')) {
         verdict.className = 'verdict no';
@@ -261,9 +265,11 @@
       verdict.className = 'verdict ' + (ok ? 'yes' : 'no');
       if (ok) {
         stars[cur] = true; store.set(KEY + '-stars', stars); renderNav();
+        if (lv.trick) { const tr = store.get('efekty-tricks', {}); tr[lv.trick.id] = true; store.set('efekty-tricks', tr); }
         const last = cur === L.length - 1;
         verdict.innerHTML = '★ Вийшло! ' + (last ? (cfg.next ? `<a href="${cfg.next}">Далі: ${esc(cfg.nextTitle)} →</a>` : 'Урок пройдено!') : '<button type="button" class="btn go" data-a="next">Наступний рівень →</button>');
         const nb = verdict.querySelector('[data-a="next"]'); if (nb) nb.onclick = () => go(cur + 1);
+        if (lv.trick) verdict.insertAdjacentHTML('afterend', `<div class="trick-card" role="status"><b>★ Запам'ятай: це прийом «${esc(lv.trick.name)}»</b><span><b>Що станеться:</b> ${lv.trick.what}</span><span><b>Які блоки:</b> ${lv.trick.how}</span></div>`);
       } else verdict.textContent = lv.no || 'Поки не збігається з картинкою. Порівняй уважно — або натисни «Підказка».';
     };
     root.querySelector('[data-a="hint"]').onclick = () => {
@@ -300,6 +306,7 @@
       const t = (now - t0) / 1000, lv = L[cur];
       drawPanel(mctx, myCv.width, fn, t);
       if (lv.target) drawFlat(tctx, lv.target, t);
+      wordCanvases.forEach(([c, f]) => drawFlat(c, f, t));
       requestAnimationFrame(frame);
     })(t0);
     window.addEventListener('resize', () => Blockly.svgResize(ws));
