@@ -26,6 +26,14 @@ table.w input{width:22px;height:22px;accent-color:var(--go)}
 .pill{display:inline-block;font:600 .8rem var(--body);padding:1px 8px;border-radius:99px;background:#e7ecf2;color:#1b2430;white-space:nowrap}
 .pill.l{background:#ffe2ef}.pill.r{background:#dff5f4}
 .prog{font-weight:600}
+.ph{margin:0;display:grid;gap:6px;align-content:start}.ph img{width:100%;max-width:520px;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
+.gal .ph img{aspect-ratio:1;object-fit:contain;background:#1d2228;max-width:none}
+.ph figcaption{font-size:.9rem;color:var(--mut)}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.solder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.solder figure{margin:0;background:#f7f8fa;border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:6px}
+.solder svg{width:100%;height:auto;display:block}.solder figcaption{font-size:.88rem;color:#1b2430}
+@media(max-width:640px){.gal{grid-template-columns:repeat(2,minmax(0,1fr))}.solder{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.parts,.two{grid-template-columns:1fr}table.w{font-size:.85rem}table.w td,table.w th{padding:6px 4px}}
 </style>
 </head>
@@ -40,36 +48,39 @@ table.w input{width:22px;height:22px;accent-color:var(--go)}
 
 <section class="card">
   <h2>1. Що взяти</h2>
-  <div class="parts">
-    <div class="part"><b>Плата ESP32-S3 N16R8</b><span>Одна з двох. Чорна, 2 роз'єми USB-C знизу, на металевій кришці «S3-N16R8».</span></div>
-    <div class="part"><b>Дві жовті гребінки по 22 штирі</b><span>Лежать у пакеті з платою. Їх треба припаяти (крок 2).</span></div>
-    <div class="part"><b>Одна панель P4 64 × 64</b><span>Будь-яка з чотирьох.</span></div>
-    <div class="part"><b>Сірий плаский шлейф 16 жил</b><span>З комплекту панелей. На кінцях чорні роз'єми-гнізда.</span></div>
-    <div class="part"><b>16 дротів Dupont «тато–мама»</b><span>З набору RCS «Дюпон-лінії 120 шт»: стрічка, де з одного боку штирок, з іншого — гніздо.</span></div>
-    <div class="part"><b>Блок живлення LRS-100-5 (5 В)</b><span>Менший, сріблястий, у дрібну сітку-соти, <b>без вентилятора</b>. На наклейці «LRS-100-5, 5V 18A».</span></div>
-    <div class="part no"><b>НЕ брати LRS-350-24</b><span>Більший, з вентилятором, 24 В — це для фігури. Від нього панель згорить.</span></div>
-    <div class="part"><b>Жгут живлення панелі</b><span>З комплекту: червоні й чорні дроти, білі 4-контактні роз'єми, на кінцях вилки-«виделки».</span></div>
-    <div class="part"><b>Сітьовий шнур з вилкою</b><span>Одескабель 3 × 0,75 мм² (з Епіцентру).</span></div>
-    <div class="part"><b>Кабель USB-C і комп'ютер</b><span>Кабель саме з передачею даних (не лише зарядний). Браузер Chrome або Edge.</span></div>
-    <div class="part"><b>Інструмент</b><span>Паяльник, хрестова й пласка викрутки, ніж або стриппер.</span></div>
+  <div class="gal">
+    <figure class="ph"><img src="img/plata.jpg" alt="Плата ESP32-S3 і дві жовті гребінки поруч"><figcaption><b>Плата ESP32-S3</b> (одна з двох) і <b>2 гребінки по 22 штирі</b> з її пакета.</figcaption></figure>
+    <figure class="ph"><img src="img/zhgut.jpg" alt="Панель, сірі шлейфи і червоно-чорний жгут живлення"><figcaption><b>Одна панель</b>, <b>сірий шлейф</b> і <b>жгут живлення</b> — з комплекту панелей.</figcaption></figure>
+    <figure class="ph"><img src="img/dupont.jpg" alt="Дроти Dupont з набору"><figcaption><b>16 дротів Dupont «тато–мама»</b>: з одного боку штирок, з іншого — гніздо.</figcaption></figure>
+    <figure class="ph"><img src="img/maketna.jpg" alt="Біла макетна плата з дірочками"><figcaption><b>Макетна плата</b> — тільки як підставка для пайки.</figcaption></figure>
+    <figure class="ph"><img src="img/blok-5v.jpg" alt="Блок живлення LRS-100-5, позначка: цей"><figcaption><b>Блок LRS-100-5 (5 В)</b> — сітка-соти, без вентилятора.</figcaption></figure>
+    <figure class="ph"><img src="img/blok-24v.jpg" alt="Блок LRS-350-24 перекреслено: не брати"><figcaption><b>НЕ брати LRS-350-24</b>: він для фігури, 24 В спалять панель.</figcaption></figure>
   </div>
+  <p>Ще знадобиться: <b>сітьовий шнур</b> з Епіцентру, <b>кабель USB-C</b> з передачею даних (не лише зарядний), комп'ютер з Chrome або Edge, <b>паяльник</b> з набору, хрестова й пласка викрутки.</p>
 </section>
 
 <section class="card">
   <h2>2. Припаяти гребінки</h2>
+  <div class="solder">
+    <figure><svg viewBox="0 0 200 150"><rect x="10" y="100" width="180" height="40" rx="4" fill="#f1f1ec" stroke="#c9ced4"/><g fill="#9aa1aa"><rect x="30" y="40" width="3" height="70"/><rect x="30" y="40" width="3" height="70" transform="translate(110 0)"/><rect x="42" y="40" width="3" height="70"/><rect x="42" y="40" width="3" height="70" transform="translate(110 0)"/><rect x="54" y="40" width="3" height="70"/><rect x="54" y="40" width="3" height="70" transform="translate(110 0)"/><rect x="66" y="40" width="3" height="70"/><rect x="66" y="40" width="3" height="70" transform="translate(110 0)"/></g><rect x="24" y="80" width="46" height="10" fill="#e0a100"/><rect x="134" y="80" width="46" height="10" fill="#e0a100"/><text x="100" y="22" text-anchor="middle" font-size="13" fill="#1b2430">гребінки в макетну плату</text></svg><figcaption>1. Довгими кінцями вниз, у макетну плату. Відстань — як ширина ESP32.</figcaption></figure>
+    <figure><svg viewBox="0 0 200 150"><rect x="10" y="100" width="180" height="40" rx="4" fill="#f1f1ec" stroke="#c9ced4"/><g fill="#9aa1aa"><rect x="30" y="40" width="3" height="70"/><rect x="140" y="40" width="3" height="70"/><rect x="42" y="40" width="3" height="70"/><rect x="152" y="40" width="3" height="70"/><rect x="54" y="40" width="3" height="70"/><rect x="164" y="40" width="3" height="70"/><rect x="66" y="40" width="3" height="70"/><rect x="176" y="40" width="3" height="70"/></g><rect x="24" y="80" width="46" height="10" fill="#e0a100"/><rect x="134" y="80" width="46" height="10" fill="#e0a100"/><rect x="20" y="56" width="164" height="12" rx="2" fill="#1d2228"/><text x="100" y="22" text-anchor="middle" font-size="13" fill="#1b2430">плата зверху</text></svg><figcaption>2. Покладіть ESP32 зверху: короткі кінці штирів виходять крізь її отвори.</figcaption></figure>
+    <figure><svg viewBox="0 0 200 150"><rect x="20" y="86" width="160" height="14" rx="2" fill="#1d2228"/><rect x="96" y="60" width="6" height="40" fill="#9aa1aa"/><ellipse cx="99" cy="86" rx="12" ry="3" fill="#c88a3a"/><path d="M40 20 L92 76" stroke="#555" stroke-width="10" stroke-linecap="round"/><path d="M88 72 L97 82" stroke="#bbb" stroke-width="5" stroke-linecap="round"/><path d="M170 40 Q140 60 108 80" stroke="#c0c4ca" stroke-width="4" fill="none"/><text x="30" y="14" font-size="12" fill="#1b2430">паяльник</text><text x="150" y="34" font-size="12" fill="#1b2430">припій</text><text x="100" y="125" text-anchor="middle" font-size="12" fill="#1b2430">330 °C · 2–3 секунди</text></svg><figcaption>3. Жало торкається <b>і штиря, і мідного кільця</b>. Через секунду підносимо припій з іншого боку.</figcaption></figure>
+    <figure><svg viewBox="0 0 200 150"><rect x="10" y="96" width="180" height="12" rx="2" fill="#1d2228"/><g><rect x="37" y="56" width="5" height="44" fill="#9aa1aa"/><path d="M26 97 L39 70 L52 97 Z" fill="#d9dde2" stroke="#9aa1aa"/><text x="38" y="128" text-anchor="middle" font-size="11" fill="#1f8f50">✓ конус</text></g><g><rect x="97" y="56" width="5" height="44" fill="#9aa1aa"/><circle cx="100" cy="82" r="13" fill="#b9bdc2"/><text x="100" y="128" text-anchor="middle" font-size="11" fill="#cf3d3d">✗ кулька</text></g><g><rect x="157" y="56" width="5" height="44" fill="#9aa1aa"/><rect x="146" y="92" width="10" height="5" fill="#8a8f96"/><text x="164" y="128" text-anchor="middle" font-size="11" fill="#cf3d3d">✗ мало</text></g><text x="100" y="22" text-anchor="middle" font-size="13" fill="#1b2430">як має вийти</text></svg><figcaption>4. Добре — блискучий конус. Кулька або мало припою — прогрійте ще раз з краплею флюсу.</figcaption></figure>
+  </div>
   <ol>
     <li>Вставте обидві гребінки довгими штирями <b>в макетну плату</b> (білу, з дірочками) на відстані ширини ESP32.</li>
     <li>Покладіть плату ESP32 зверху так, щоб короткі кінці штирів пройшли в її отвори. Макетна плата тримає все рівно.</li>
-    <li>Пропаяйте всі 44 штирі зверху. Паяльник 320–350 °C, на кожен штир 2–3 секунди.</li>
+    <li>Пропаяйте всі 44 штирі зверху. Паяльник 330 °C, на кожен штир 2–3 секунди. Спершу потренуйтеся на макетній платці 7 × 9 см і зайвих штирях.</li>
     <li>Обережно витягніть ESP32 з макетної плати. Тепер штирі дивляться вниз.</li>
   </ol>
-  <p class="note">Немає паяльника — це роблять у будь-якому сервісі ремонту електроніки за кілька хвилин.</p>
+  <p class="note">Не виходить або страшно — це за кілька хвилин зроблять у будь-якому сервісі ремонту електроніки.</p>
 </section>
 
 <section class="card">
   <h2>3. Прошити — через правий роз'єм</h2>
+  <figure class="ph"><img src="img/usb.jpg" alt="Плата ESP32: правий роз'єм USB-C — COM, сюди кабель"><figcaption>Ваша плата: кабель — у <b>правий</b> роз'єм.</figcaption></figure>
   <div class="fig" id="usb"></div>
-  <p class="cap">Плата знизу. Праворуч біля роз'єму — чорна мікросхема-перехідник USB → UART: це роз'єм <b>COM</b>. Лівий роз'єм (USB) зараз не потрібен.</p>
+  <p class="cap">Схема: плата знизу. Праворуч біля роз'єму — чорна мікросхема-перехідник USB → UART: це роз'єм <b>COM</b>. Лівий роз'єм (USB) зараз не потрібен.</p>
   <ol>
     <li>Панель поки <b>не</b> підключайте. Кабель USB-C — у <b>правий</b> роз'єм плати й у комп'ютер.</li>
     <li>У Chrome відкрийте <a href="https://wled-install.github.io/" target="_blank" rel="noopener">wled-install.github.io</a> → оберіть <b>ESP32-S3 (16MB Flash, OPI FLASH, … HUB75 …)</b> → <b>Install</b> → оберіть порт (COM… / USB Serial) → дочекайтеся кінця.</li>
@@ -85,6 +96,7 @@ table.w input{width:22px;height:22px;accent-color:var(--go)}
     <li>Один кінець сірого шлейфу вставте в роз'єм <b>IN</b> на звороті панелі (біля нього стрілки й таблиця «DR1 DG1…»). Виступ-ключ входить у проріз.</li>
     <li>У гнізда <b>другого</b> кінця шлейфу вставляйте штирки дротів «тато», а гнізда «мама» надягайте на штирі ESP32 — за таблицею нижче. Нумерація гнізд на кінці шлейфу така сама, як на роз'ємі панелі.</li>
   </ol>
+  <figure class="ph"><img src="img/panel-in.jpg" alt="Зворот панелі: роз'єм IN обведено, сюди шлейф"><figcaption>Зворот панелі: роз'єм <b>IN</b> — у тій чверті, де під роз'ємом напис «IN» і поруч кілька маленьких мікросхем.</figcaption></figure>
   <div class="two">
     <div class="fig" id="hub"></div>
     <div class="fig" id="board"></div>
@@ -99,6 +111,10 @@ table.w input{width:22px;height:22px;accent-color:var(--go)}
 
 <section class="card">
   <h2>5. Живлення</h2>
+  <div class="two">
+    <figure class="ph"><img src="img/blok-5v.jpg" alt="Блок LRS-100-5, клеми знизу"><figcaption>Клеми — на вузькому боці блока, під кришкою.</figcaption></figure>
+    <figure class="ph"><img src="img/panel-power.jpg" alt="Зворот панелі: роз'єм POWER для жгута"><figcaption>Білий роз'єм жгута — у <b>POWER</b> на панелі.</figcaption></figure>
+  </div>
   <div class="fig" id="psu"></div>
   <ol>
     <li><b>Шнур вийнято з розетки.</b> Зніміть прозору кришку з клем блока LRS-100-5. Над клемами на наклейці надписи L, N, ⏚, −V, +V — звіряйтеся з ними.</li>
