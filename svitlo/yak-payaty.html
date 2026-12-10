@@ -151,7 +151,7 @@ main{max-width:900px}
   </ol>
 </section>
 
-<section class="card">
+<section class="card" id="poryadok">
   <h2>9. Порядок для гребінки ESP32</h2>
   <figure class="pic"><svg viewBox="0 0 520 200">
     <rect x="40" y="40" width="440" height="130" rx="10" fill="#1d2228"/>
@@ -159,11 +159,48 @@ main{max-width:900px}
   </svg><figcaption>Спершу 4 кутові штирі (1–4) — плата зафіксована. Потім ряд за рядом. Між рядами подивіться: всі конуси однакові?</figcaption></figure>
 </section>
 
+<section class="card" id="perevirka">
+  <h2>10. Перевірка мультиметром: чи всі штирі пропаяні</h2>
+  <p>Плата <b>без живлення</b> (USB-кабель вийнятий). Мультиметр — у режимі прозвонки. Кожен штир торкаємо щупом зверху, над пайкою.</p>
+  <div class="row r2">
+    <figure class="pic"><svg viewBox="0 0 300 300" role="img" aria-label="Мультиметр: режим прозвонки, чорний щуп у COM, червоний у VΩmA">
+      <rect x="40" y="10" width="220" height="280" rx="18" fill="#2b2f35"/>
+      <rect x="62" y="28" width="176" height="56" rx="6" fill="#b9c7a6"/><text x="150" y="66" text-anchor="middle" font-size="26" font-family="monospace" fill="#1b2430">0.52</text>
+      <circle cx="150" cy="150" r="52" fill="#1d2228" stroke="#555" stroke-width="3"/>
+      <path d="M150 150 L196 186" stroke="#e0a100" stroke-width="10" stroke-linecap="round"/>
+      <text x="200" y="176" font-size="15" fill="#ffd23f">→| •)))</text>
+      <text x="94" y="120" font-size="11" fill="#9aa1aa">V</text><text x="94" y="196" font-size="11" fill="#9aa1aa">Ω</text><text x="196" y="120" font-size="11" fill="#9aa1aa">A</text>
+      <circle cx="90" cy="250" r="12" fill="#111"/><circle cx="150" cy="250" r="12" fill="#111"/><circle cx="210" cy="250" r="12" fill="#111"/>
+      <text x="90" y="280" text-anchor="middle" font-size="10" fill="#9aa1aa">10A</text><text x="150" y="280" text-anchor="middle" font-size="10" fill="#fff">COM</text><text x="210" y="280" text-anchor="middle" font-size="10" fill="#fff">VΩmA</text>
+      <path d="M150 238 L150 205" stroke="#111" stroke-width="7"/><path d="M210 238 L232 205" stroke="#d0312d" stroke-width="7"/>
+      <text x="118" y="214" font-size="11" fill="#fff">чорний</text><text x="244" y="232" font-size="11" fill="#ff8a8a">червоний</text>
+    </svg><figcaption>Перемикач — на значок <b>діода з хвилями →| •)))</b> (між hFE і 200 Ω). <b>Чорний</b> щуп — у <b>COM</b>, <b>червоний</b> — у <b>VΩmA</b>. Перевірка: торкнути щупи один до одного — пищить, на екрані 000.</figcaption></figure>
+    <figure class="pic"><svg viewBox="0 0 300 300" role="img" aria-label="Як тримати щупи: червоний на корпусі USB, чорний на штирі">
+      <rect x="60" y="20" width="180" height="250" rx="10" fill="#1d2228"/>
+      <rect x="85" y="240" width="46" height="36" rx="8" fill="#c0c4ca"/><rect x="169" y="240" width="46" height="36" rx="8" fill="#c0c4ca"/>
+      <g fill="#9aa1aa"><circle cx="76" cy="40" r="5"/><circle cx="224" cy="40" r="5"/><circle cx="76" cy="60" r="5"/><circle cx="224" cy="60" r="5"/><circle cx="76" cy="80" r="5"/><circle cx="224" cy="80" r="5"/><circle cx="76" cy="100" r="5"/><circle cx="224" cy="100" r="5"/><circle cx="76" cy="120" r="5"/><circle cx="224" cy="120" r="5"/><circle cx="76" cy="140" r="5"/><circle cx="224" cy="140" r="5"/><circle cx="76" cy="160" r="5"/><circle cx="224" cy="160" r="5"/><circle cx="76" cy="180" r="5"/><circle cx="224" cy="180" r="5"/><circle cx="76" cy="200" r="5"/><circle cx="224" cy="200" r="5"/><circle cx="76" cy="220" r="5"/><circle cx="224" cy="220" r="5"/></g>
+      <path d="M192 236 L262 170" stroke="#d0312d" stroke-width="7" stroke-linecap="round"/><text x="292" y="160" text-anchor="end" font-size="12" fill="#d0312d">червоний</text>
+      <path d="M76 100 L18 40" stroke="#111" stroke-width="7" stroke-linecap="round"/><text x="10" y="30" font-size="12" fill="#1b2430">чорний</text>
+      <text x="150" y="140" text-anchor="middle" font-size="13" fill="#9aa1aa">плата зверху</text>
+    </svg><figcaption><b>Червоний</b> щуп тримайте на <b>металевому корпусі USB</b> (це GND). <b>Чорним</b> торкайтеся по черзі кожного штиря. Щупи навпаки — для звичайних штирів покаже «1», навіть якщо все пропаяно.</figcaption></figure>
+  </div>
+  <div class="fig" id="pinmap"></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Колір</th><th>Штирі</th><th>Що має показати, якщо пропаяно</th><th>Що означає інше</th></tr></thead>
+    <tbody>
+      <tr><td><b style="color:#2f6bff">● синій</b></td><td>GND (4 штирі)</td><td><b>пищить</b>, на екрані ≈ 000 (у будь-який бік щупів)</td><td>«1» — штир не пропаяний</td></tr>
+      <tr><td><b style="color:#1f8f50">● зелений</b></td><td>усі цифрові, TX, RX</td><td><b>0.3 … 0.8</b> (або 300 … 800), без писку</td><td>«1» — не пропаяний або «холодна» пайка; <b>писк / 000 — замкнений мостиком</b></td></tr>
+      <tr><td><b style="color:#c98a00">● жовтий</b></td><td>3V3, 5V, RST</td><td><b>будь-яке число</b>, тільки не 000 і без писку</td><td>писк / 000 — замикання, плату не вмикати</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Спершу виміряйте штир, який точно добре пропаяний (рівний блискучий конус), і запам'ятайте число. Інші пропаяні покажуть приблизно стільки ж. Точні числа на різних платах трохи різняться — головне правило: <b>GND пищить, решта показує число, «1» — не пропаяно, писк на не-GND — мостик</b>.</p>
+</section>
+
 <nav class="lnav"><a href="dorosli-panel.html">← Як підключити панель</a><a href="plan.html">Що ми будуємо →</a></nav>
 </main>
 <script>
 {
-const sec = [...document.querySelectorAll('section')].pop(), svg = sec.querySelector('svg');
+const sec = document.getElementById('poryadok'), svg = sec.querySelector('svg');
 let s = '';
 for (let i = 0; i < 22; i++) {
   const x = 60 + i * 19;
@@ -176,6 +213,19 @@ for (let i = 0; i < 22; i++) {
 }
 s += '<text x="260" y="14" text-anchor="middle" font-size="12" fill="#5a6878">потім ряд зліва направо →</text>';
 svg.insertAdjacentHTML('beforeend', s);
+}
+</script>
+<script>
+{
+const L=['3V3','3V3','RST','4','5','6','7','15','16','17','18','8','3','46','9','10','11','12','13','14','5V','GND'];
+const R=['GND','TX','RX','1','2','42','41','40','39','38','37','36','35','0','45','48','47','21','20','19','GND','GND'];
+const col=l=>l==='GND'?'#2f6bff':(['3V3','5V','RST'].includes(l)?'#e0a100':'#1f8f50');
+const val=l=>l==='GND'?'пищить':(['3V3','5V','RST'].includes(l)?'число':'0.3–0.8');
+const top=60,st=22,bx=210,bw=140;
+let s=`<svg viewBox="0 0 560 ${top+st*22+70}" role="img" aria-label="Карта штирів: що має показати мультиметр"><rect x="${bx}" y="20" width="${bw}" height="${top+st*22}" rx="10" fill="#1d2228"/><rect x="${bx+30}" y="4" width="${bw-60}" height="34" rx="4" fill="#b8bec6"/><text x="${bx+bw/2}" y="26" text-anchor="middle" font-size="11" fill="#333">антена</text><rect x="${bx+18}" y="${top+st*22-6}" width="40" height="24" rx="6" fill="#c0c4ca"/><rect x="${bx+bw-58}" y="${top+st*22-6}" width="40" height="24" rx="6" fill="#c0c4ca"/><text x="${bx+bw/2}" y="${top+st*22+44}" text-anchor="middle" font-size="12" fill="#5a6878">корпуси USB = GND (сюди червоний щуп)</text>`;
+L.forEach((l,i)=>{const y=top+i*st;s+=`<circle cx="${bx+14}" cy="${y}" r="7" fill="${col(l)}"/><text x="${bx+28}" y="${y+4}" font-size="11" fill="#dfe7ef">${l}</text><text x="${bx-10}" y="${y+4}" text-anchor="end" font-size="12" font-weight="600" fill="${col(l)}">${val(l)}</text>`;});
+R.forEach((l,i)=>{const y=top+i*st;s+=`<circle cx="${bx+bw-14}" cy="${y}" r="7" fill="${col(l)}"/><text x="${bx+bw-28}" y="${y+4}" text-anchor="end" font-size="11" fill="#dfe7ef">${l}</text><text x="${bx+bw+10}" y="${y+4}" font-size="12" font-weight="600" fill="${col(l)}">${val(l)}</text>`;});
+s+='</svg>';document.getElementById('pinmap').innerHTML=s;
 }
 </script>
 </body>
