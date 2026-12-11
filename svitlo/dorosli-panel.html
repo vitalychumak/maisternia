@@ -114,16 +114,17 @@ table.w input{width:22px;height:22px;accent-color:var(--go)}
   </div>
   <ol>
     <li>Один кінець сірого шлейфу вставте в роз'єм <b>IN</b> на звороті панелі (біля нього стрілки й таблиця «DR1 DG1…»). Виступ-ключ входить у проріз.</li>
-    <li>Візьміть <b>другий</b> (вільний) кінець шлейфу — сірий роз'єм. Тримайте його <b>отворами до себе, червона смужка шлейфу — ліворуч</b>. Стовпчики рахуємо зліва направо: 1…8.</li>
-    <li><b>Знайдіть «ряд GND» мультиметром</b> (усе знеструмлено, режим →| •))): червоний щуп — на штир <b>GND</b> роз'єму живлення панелі. Вставте в отвір <b>2-го стовпчика</b> (спочатку верхній, потім нижній) штирок вільного дроту «тато» й торкніться чорним щупом його другого кінця. Де <b>пищить</b> — це <b>ряд GND</b>. Для певності: у цьому ж ряду <b>8-й стовпчик</b> теж пищить.</li>
+    <li>Візьміть <b>другий</b> (вільний) кінець шлейфу — сірий роз'єм. Тримайте його <b>отворами до себе, червона смужка шлейфу — вгорі</b>. Місця рахуємо згори вниз: 1…8.</li>
+    <li><b>Знайдіть «ряд GND» мультиметром</b> (усе знеструмлено, режим →| •))): червоний щуп — на штир <b>GND</b> роз'єму живлення панелі. Вставте в отвір на <b>2-му місці згори</b> (спочатку лівий, потім правий) штирок вільного дроту «тато» й торкніться чорним щупом його другого кінця. Де <b>пищить</b> — це <b>ряд GND</b>. Для певності: у цьому ж ряду <b>8-ме місце</b> теж пищить.</li>
     <li>Вставляйте дроти за схемою нижче: гніздо «мама» — на штир ESP32 з цим написом, штирок «тато» — в отвір сірого роз'єму. По одному дроту.</li>
   </ol>
   <p class="note"><b>Увага:</b> кінець шлейфу — <b>дзеркальний</b> відносно роз'єму IN на панелі. Тому не орієнтуйтеся на нумерацію з панелі — тільки на «ряд GND», знайдений мультиметром.</p>
   <figure class="ph"><img src="img/panel-in.jpg" alt="Зворот панелі: роз'єм IN обведено, сюди шлейф"><figcaption>Зворот панелі: роз'єм <b>IN</b> — у тій чверті, де під роз'ємом напис «IN» і поруч кілька маленьких мікросхем.</figcaption></figure>
-  <div class="fig" id="hub"></div>
-  <p class="cap">Сірий роз'єм на вільному кінці шлейфу, вигляд з боку отворів. Велике число в отворі — <b>напис штиря ESP32</b>, куди йде цей дріт; під ним — назва сигналу.</p>
-  <div class="fig" id="board" style="max-width:460px"></div>
-  <p class="cap">ESP32 з боку деталей, антеною вгору: кольорові штирі — ті, що потрібні. Якщо плата лежить догори дном — орієнтуйтеся на <b>написи біля штирів</b>, а не на «ліворуч/праворуч».</p>
+  <div class="two">
+    <div class="fig" id="hub"></div>
+    <div class="fig" id="board"></div>
+  </div>
+  <p class="cap">Ліворуч — сірий роз'єм на вільному кінці шлейфу, вигляд з боку отворів, червона смужка вгорі. Велике число в отворі — <b>напис штиря ESP32</b>, куди йде цей дріт. Праворуч — ESP32 з боку деталей, антеною вгору: біля кожного потрібного штиря написано, куди йде його дріт. Якщо плата лежить догори дном — орієнтуйтеся на <b>написи біля штирів</b>.</p>
   <div class="table-wrap"><table class="w" id="wires">
     <thead><tr><th>✓</th><th>Сірий роз'єм</th><th>Сигнал</th><th>Штир ESP32</th><th>Напис</th></tr></thead><tbody></tbody>
   </table></div>
@@ -234,34 +235,38 @@ tb.innerHTML = ORDER.map(n => {
   const s = HUB[n - 1], lab = s === 'GND' ? 'GND' : String(GPIO[s]);
   const c = Math.ceil(n / 2), row = n % 2 === 0 ? 'ряд GND' : 'інший ряд';
   const [side, pos] = s === 'GND' ? (n === 4 ? ['ліворуч', 22] : ['праворуч', 1]) : where(lab);
-  return `<tr data-n="${n}"><td><input type="checkbox" aria-label="Дріт ${lab} підключено"></td><td>${row}, ${c}-й</td><td>${s}</td><td><span class="pill ${side === 'ліворуч' ? 'l' : 'r'}">${side}, ${pos}-й згори</span></td><td>${lab}</td></tr>`;
+  return `<tr data-n="${n}"><td><input type="checkbox" aria-label="Дріт ${lab} підключено"></td><td>${row}, ${c}-ме місце</td><td>${s}</td><td><span class="pill ${side === 'ліворуч' ? 'l' : 'r'}">${side}, ${pos}-й згори</span></td><td>${lab}</td></tr>`;
 }).join('');
 const prog = document.getElementById('prog');
 const upd = () => { let k = 0; tb.querySelectorAll('tr').forEach(tr => { const on = !!done[tr.dataset.n]; tr.querySelector('input').checked = on; tr.classList.toggle('done', on); if (on) k++; }); prog.textContent = `Підключено ${k} з 16`; };
 tb.addEventListener('change', e => { const tr = e.target.closest('tr'); done[tr.dataset.n] = e.target.checked; try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (x) {} upd(); });
 upd();
 
-// сірий роз'єм на вільному кінці шлейфу, вигляд з боку отворів
+// сірий роз'єм на вільному кінці шлейфу, вигляд з боку отворів, червона смужка вгорі
 {
-  const cw = 62, x0 = 96, yG = 92, yO = 176, W = 640;
-  let s = `<svg viewBox="0 0 ${W} 280" role="img" aria-label="Сірий роз'єм шлейфу: який штир ESP32 у який отвір">
-  <text x="${W / 2}" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#1b2430">Сірий роз'єм шлейфу — дивимось на отвори</text>
-  <rect x="${x0 - 16}" y="48" width="${cw * 8 + 32}" height="176" rx="8" fill="#d9dcd6" stroke="#9aa1a8"/>
-  <rect x="${x0 - 30}" y="58" width="10" height="156" fill="#d0312d"/>
-  <text x="${x0 - 36}" y="250" font-size="12" font-weight="600" fill="#d0312d">червона смужка — ліворуч</text>`;
+  const rh = 62, y0 = 96, xG = 110, xO = 190, W = 300;
+  let s = `<svg viewBox="0 0 ${W} ${y0 + rh * 8 + 70}" role="img" aria-label="Сірий роз'єм шлейфу: який штир ESP32 у який отвір">
+  <text x="${W / 2}" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#1b2430">Сірий роз'єм шлейфу</text>
+  <text x="${W / 2}" y="40" text-anchor="middle" font-size="12" fill="#5a6878">дивимось на отвори</text>
+  <rect x="${xG - 40}" y="56" width="${xO - xG + 80}" height="12" fill="#d0312d"/>
+  <text x="${W / 2}" y="${y0 - 34}" text-anchor="middle" font-size="0">.</text>
+  <rect x="${xG - 40}" y="${y0 - 26}" width="${xO - xG + 80}" height="${rh * 8 + 8}" rx="8" fill="#d9dcd6" stroke="#9aa1a8"/>
+  <text x="${xG}" y="${y0 + rh * 8 + 2}" text-anchor="middle" font-size="12" font-weight="700" fill="#1b2430">ряд GND</text>
+  <text x="${xO}" y="${y0 + rh * 8 + 2}" text-anchor="middle" font-size="12" fill="#1b2430">інший ряд</text>
+  <text x="${W / 2}" y="${y0 + rh * 8 + 26}" text-anchor="middle" font-size="11" fill="#d0312d" font-weight="600">червона смужка — вгорі</text>
+  <text x="${W / 2}" y="${y0 + rh * 8 + 44}" text-anchor="middle" font-size="11" fill="#5a6878">ряд GND пищить з GND панелі (місця 2 і 8);</text>
+  <text x="${W / 2}" y="${y0 + rh * 8 + 60}" text-anchor="middle" font-size="11" fill="#5a6878">він може бути і ліворуч, і праворуч</text>`;
   for (let c = 1; c <= 8; c++) {
-    const cx = x0 + (c - 1) * cw + cw / 2;
-    s += `<text x="${cx}" y="44" text-anchor="middle" font-size="12" fill="#5a6878">${c}</text>`;
-    [[2 * c, yG], [2 * c - 1, yO]].forEach(([n, cy]) => {
+    const cy = y0 + (c - 1) * rh;
+    s += `<text x="${xG - 52}" y="${cy + 5}" text-anchor="end" font-size="12" fill="#5a6878">${c}</text>`;
+    [[2 * c, xG], [2 * c - 1, xO]].forEach(([n, cx]) => {
       const sig = HUB[n - 1], gnd = sig === 'GND', lab = gnd ? 'GND' : String(GPIO[sig]);
-      s += `<circle cx="${cx}" cy="${cy}" r="24" fill="${gnd ? '#3b4148' : '#ffd23f'}" stroke="#1b2430" stroke-width="2"/>`;
-      s += `<text x="${cx}" y="${cy + (gnd ? 5 : 7)}" text-anchor="middle" font-size="${gnd ? 12 : 19}" font-weight="700" fill="${gnd ? '#fff' : '#111'}">${lab}</text>`;
-      s += `<text x="${cx}" y="${cy + 40}" text-anchor="middle" font-size="11" fill="#5a6878">${gnd ? '' : sig}</text>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="22" fill="${gnd ? '#3b4148' : '#ffd23f'}" stroke="#1b2430" stroke-width="2"/>`;
+      s += `<text x="${cx}" y="${cy + (gnd ? 4 : 7)}" text-anchor="middle" font-size="${gnd ? 11 : 18}" font-weight="700" fill="${gnd ? '#fff' : '#111'}">${lab}</text>`;
+      if (!gnd) s += `<text x="${cx}" y="${cy + 35}" text-anchor="middle" font-size="10" fill="#5a6878">${sig}</text>`;
     });
   }
-  s += `<text x="${x0 - 40}" y="${yG + 5}" text-anchor="end" font-size="12" font-weight="700" fill="#1b2430">ряд</text><text x="${x0 - 40}" y="${yG + 20}" text-anchor="end" font-size="12" font-weight="700" fill="#1b2430">GND</text>`;
-  s += `<text x="${x0 - 40}" y="${yO + 5}" text-anchor="end" font-size="12" fill="#1b2430">інший</text><text x="${x0 - 40}" y="${yO + 20}" text-anchor="end" font-size="12" fill="#1b2430">ряд</text>`;
-  s += `<text x="${W / 2}" y="272" text-anchor="middle" font-size="12" fill="#5a6878">Ряд GND — той, де мультиметр пищить з GND панелі (стовпчики 2 і 8). Він може бути і зверху, і знизу.</text></svg>`;
+  s += `</svg>`;
   document.getElementById('hub').innerHTML = s;
 }
 
@@ -282,7 +287,7 @@ upd();
     if (n) {
       const tx = right ? bx + bw + 22 : bx - 22;
       s += `<line x1="${right ? cx + 8 : cx - 8}" y1="${cy}" x2="${tx}" y2="${cy}" stroke="#e0a100" stroke-width="2"/>`;
-      s += `<text x="${right ? tx + 4 : tx - 4}" y="${cy + 5}" text-anchor="${right ? 'start' : 'end'}" font-size="13" font-weight="700" fill="#1b2430">${HUB[n - 1]} → ${n % 2 ? 'інш.' : 'GND'}-ряд, ${Math.ceil(n / 2)}</text>`;
+      s += `<text x="${right ? tx + 4 : tx - 4}" y="${cy + 5}" text-anchor="${right ? 'start' : 'end'}" font-size="13" font-weight="700" fill="#1b2430">${HUB[n - 1]} → ${n % 2 ? 'інш.' : 'GND'} ${Math.ceil(n / 2)}</text>`;
     }
   };
   L.forEach((lab, i) => pin(lab, i, false)); R.forEach((lab, i) => pin(lab, i, true));
