@@ -1,13 +1,18 @@
 {
   "name": "Веселка — прошивка картини",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 30,
   "builds": [
     {
       "chipFamily": "ESP32-S3",
       "improv": true,
-      "parts": [{ "path": "veselka-0.1.1.bin", "offset": 0 }]
+      "parts": [
+        { "path": "bootloader-0.1.2.bin", "offset": 0 },
+        { "path": "partitions-0.1.2.bin", "offset": 32768 },
+        { "path": "boot_app0.bin", "offset": 57344 },
+        { "path": "veselka-0.1.2.bin", "offset": 65536 }
+      ]
     }
   ]
 }
