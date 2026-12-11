@@ -42,7 +42,7 @@ esp-web-install-button button{font:600 1.05rem var(--body);border:0;border-radiu
   <h2>2. Натиснути кнопку</h2>
   <div class="install">
     <esp-web-install-button manifest="veselka-fw/manifest.json">
-      <button slot="activate">Встановити «Веселку» 0.1.0</button>
+      <button slot="activate">Встановити «Веселку» 0.1.1</button>
       <span slot="unsupported"><b>Цей браузер не вміє прошивати.</b> Відкрийте сторінку в Chrome або Edge на ноутбуці.</span>
       <span slot="not-allowed"><b>Потрібне безпечне з'єднання (https).</b> Відкрийте сторінку з сайту, а не з файлу.</span>
     </esp-web-install-button>
@@ -50,7 +50,9 @@ esp-web-install-button button{font:600 1.05rem var(--body);border:0;border-radiu
       <li>Оберіть порт (COM… або «USB Serial») → <b>Підключити</b>.</li>
       <li><b>Install Веселка</b> → на питання <b>«Erase device?»</b> поставте галочку (стерти WLED) → <b>Next</b> → <b>Install</b>.</li>
       <li>Зачекайте 1–2 хвилини, доки смужка дійде до кінця.</li>
+      <li>Одразу після цього з'явиться <b>Connect to Wi-Fi</b>: оберіть домашню мережу, введіть пароль → <b>Connect</b>. Пароль іде в плату по кабелю — ні ноутбук, ні телефон мережу не міняють. Якщо кнопки немає — Wi-Fi можна налаштувати пізніше (крок 4).</li>
     </ol>
+    <p class="note">Кабель — у <b>правий</b> роз'єм плати (COM): через нього і прошивка, і Wi-Fi.</p>
   </div>
   <p class="note ok"><b>Що має статися:</b> панель одразу засвічується веселкою, що повільно пливе. Wi-Fi для цього не потрібен.</p>
 </section>
@@ -75,6 +77,7 @@ esp-web-install-button button{font:600 1.05rem var(--body);border:0;border-radiu
 
 <section class="card">
   <h2>4. Підключити до домашнього Wi-Fi (щоб ноутбук не втрачав інтернет)</h2>
+  <p><b>Найпростіше — по кабелю:</b> на цій сторінці знову натисніть кнопку з кроку 2 → оберіть порт → <b>Connect to Wi-Fi</b> (перепрошивати не треба). Або через телефон:</p>
   <ol>
     <li>У пульті внизу: <b>Wi-Fi (для дорослих)</b> → <b>Знайти мережі</b> → оберіть свою → пароль → <b>Зберегти й перезавантажити</b>.</li>
     <li>Плата перезавантажиться й зайде в домашню мережу. Поверніть телефон у свою мережу.</li>
