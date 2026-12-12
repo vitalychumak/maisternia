@@ -62,6 +62,19 @@
           emit('x'); emit('t'); expr(IN('V')); emit('*'); emit('-'); expr(IN('L'), 64); emit('%');
           emit('n', 360); emit('*'); expr(IN('L'), 64); emit('/'); emit('sin');
           emit('*'); emit('+'); emit('round'); return;
+        // «туди-сюди» від A до B: B − |((час × швидкість) mod 2d) − d|, d = B − A. Модуль = корінь із квадрата (окремої команди немає).
+        // Числа-константи рахуємо тут, щоб плата не робила цього для кожного пікселя.
+        case 'k_pong': {
+          const a = lit(IN('A'), 0), b2 = lit(IN('B'), 63), v = lit(IN('V'), 20), fixed = a !== null && b2 !== null;
+          const lo = Math.min(a, b2), hi = Math.max(a, b2), d = hi - lo;
+          if (fixed && d === 0) { emit('n', lo); return; }
+          const D = () => { expr(IN('B'), 63); expr(IN('A')); emit('-'); };
+          if (fixed) emit('n', hi); else expr(IN('B'), 63);
+          emit('t'); if (v !== null) emit('n', Math.abs(v)); else expr(IN('V'), 20); emit('*');
+          if (fixed) emit('n', 2 * d); else { D(); emit('n', 2); emit('*'); } emit('%');
+          if (fixed) emit('n', d); else D(); emit('-');
+          emit('n', 2); emit('^'); emit('n', 0.5); emit('^'); emit('-'); emit('round'); return;
+        }
         case 'k_blink': expr(IN('P'), 1); emit('blink'); return;
         case 'k_stripe': expr(IN('S'), 20); emit('stripe'); return;
         case 'k_pick': { const h = F('C') || '#000000'; emit('col', parseInt(h.slice(1), 16)); return; }
@@ -70,6 +83,8 @@
         default: throw new Error('Невідомий блок: ' + T);
       }
     }
+    // число, вписане просто в блок (або порожнє віконце); null — там стоїть інший блок
+    function lit(b, dflt) { return !b ? dflt : b.type === 'math_number' ? num(b.getFieldValue('NUM')) : null; }
     function stmts(b) {
       for (; b; b = b.getNextBlock()) {
         if (b.type === 'k_set') { const c = b.getInputTargetBlock('COLOR'); if (c) { expr(c); emit('set'); } continue; }
@@ -79,6 +94,16 @@
           const side = (v, lo, hi) => { emit(v); expr(b.getInputTargetBlock(lo)); emit('ge'); emit(v); expr(b.getInputTargetBlock(hi), 63); emit('le'); emit('and'); };
           side('x', 'X1', 'X2'); side('y', 'Y1', 'Y2'); emit('and');
           const jz = emit('jz', 0); expr(c); emit('set'); code[jz][1] = code.length;
+          continue;
+        }
+        // «намалюй круг» = якщо (x − cx)² + (y − cy)² ≤ (радіус + 0,5)² — фарбуй. Пів пікселя — щоб край був круглий, без «носиків».
+        if (b.type === 'k_circle') {
+          const c = b.getInputTargetBlock('COLOR'); if (!c) continue;
+          const IN = n => b.getInputTargetBlock(n), r = lit(IN('R'), 5);
+          emit('x'); expr(IN('X'), 32); emit('-'); emit('n', 2); emit('^');
+          emit('y'); expr(IN('Y'), 32); emit('-'); emit('n', 2); emit('^'); emit('+');
+          if (r !== null) emit('n', (r + 0.5) * (r + 0.5)); else { expr(IN('R')); emit('n', 0.5); emit('+'); emit('n', 2); emit('^'); }
+          emit('le'); const jz = emit('jz', 0); expr(c); emit('set'); code[jz][1] = code.length;
           continue;
         }
         if (b.type === 'controls_if') {

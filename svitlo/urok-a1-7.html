@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261212h">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212i">
 </head>
 <body data-lesson="a1-7">
 <main class="wide">
@@ -20,14 +20,14 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a1-6.html">← Урок А1.6</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a1-6.html">← Урок А1.6</a><a href="urok-a1-8.html">Урок А1.8 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261212h"></script>
-<script src="../assets/efekty.js?v=20261212h"></script>
+<script src="../assets/efekt-vm.js?v=20261212i"></script>
+<script src="../assets/efekty.js?v=20261212i"></script>
 <script>
 const S = Efekty.S, H = Efekty.H;
 const WHITE = [255, 255, 255], BLACK = [0, 0, 0], BLUE = [0, 0, 255], CYAN = [0, 255, 255];
@@ -45,7 +45,7 @@ const exact = (target, times, part) => fn => {
   return bad / (times.length * 4096) <= part;
 };
 
-Efekty.start({lesson: 'a1-7', phoneScale: 0.64, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+Efekty.start({lesson: 'a1-7', phoneScale: 0.64, next: 'urok-a1-8.html', nextTitle: 'урок А1.8 «М\'ячик»', levels: [
   {title: 'Хвиля', trick: {id: 'khvylia', name: 'Налий море', what: 'Під хвилею — вода, над хвилею — небо.', how: 'якщо y &gt; хвиля — колір води, інакше — колір неба.'}, words: [
     {t: 'хвиля', d: 'Блок знає, де <b>верх води</b> в кожному стовпчику. Біла лінія — його відповіді. «Висота» — наскільки хвиля піднімається й опускається: тут по черзі 4, 8 і 16.', demo: (x, y, t) => line(x, y, 0, [4, 8, 16][Math.floor(t / 1.5) % 3], 64, 0)}],
    text: 'Синя вода з однією хвилею, а над нею чорне небо. Висота хвилі — <b>8</b>. Вода поки що стоїть.',

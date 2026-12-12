@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.8. М'ячик</title>
+<meta name="description" content="М'ячик на світловій панелі: літає, відбивається від країв і вчить шукати помилки.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212i">
+</head>
+<body data-lesson="a1-8">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.8</div>
+  <h1>М'ячик</h1>
+  <p>Сьогодні на панелі з'явиться м'яч: він літає й відбивається від країв, як у справжній грі. Рівні тепер <b>хитріші</b>: деякі числа доведеться знайти на картинці, а одну програму — полагодити.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-7.html">← Урок А1.7</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261212i"></script>
+<script src="../assets/efekty.js?v=20261212i"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], YELLOW = [255, 255, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 255], ORANGE = [255, 128, 0];
+const ball = (cx, cy, r, c, bg) => (x, y, t) => H.disk(x, y, typeof cx === 'number' ? cx : cx(t), typeof cy === 'number' ? cy : cy(t), r) ? c : bg || BLACK;
+const pong = (a, b, v) => t => H.pong(t, a, b, v);
+
+// М'яч маленький, тому дивимося окремо: чи закрито сам м'яч і чи немає зайвого навколо. Помилка на один піксель — не біда.
+const check = (target, color, times, part) => fn => {
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 160;
+  for (const t of times) {
+    let size = 0, miss = 0, extra = 0;
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const want = target(x, y, t), bad = far(fn(x, y, t), want); if (want === color) { size++; if (bad) miss++; } else if (bad) extra++; }
+    if (miss > size * part || extra > size * part) return false;
+  }
+  return true;
+};
+// рівень 1: середина й радіус можуть відрізнятися від зразка на один піксель
+const near1 = fn => { const d = [0, -1, 1]; return d.some(i => d.some(j => d.some(k => check(ball(40 + i, 24 + j, 10 + k, YELLOW), YELLOW, [0], 0.03)(fn)))); };
+const jump = ball(pong(8, 55, 30), 32, 8, ORANGE);
+const lawn = (x, y, t) => H.disk(x, y, 32, H.pong(t, 8, 43, 40), 8) ? YELLOW : y >= 52 ? GREEN : BLUE;
+const pool = ball(pong(6, 57, 40), pong(6, 57, 25), 6, WHITE, GREEN);
+
+Efekty.start({lesson: 'a1-8', phoneScale: 0.64, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+  {title: 'М\'яч', trick: {id: 'kruh', name: 'Постав м\'яч', what: 'На панелі з\'являється круг — там, де ти скажеш.', how: '«намалюй круг»: де середина і який радіус.'}, words: [
+    {t: 'радіус', c: '#a55b80', d: 'Скільки пікселів <b>від середини до краю</b>. Біла лінія — це і є радіус. Тут по черзі 5, 10 і 20.', demo: (x, y, t) => { const r = [5, 10, 20][Math.floor(t / 1.5) % 3]; return y === 32 && x >= 32 && x <= 32 + r ? WHITE : H.disk(x, y, 32, 32, r) ? [150, 60, 0] : BLACK; }}],
+   text: 'Жовтий м\'яч на чорному. Чисел я не скажу — <b>знайди їх на картинці</b>: води по ній мишкою або пальцем, і внизу з\'являться x та y.',
+   toolbox: ['k_circle'], target: ball(40, 24, 10, YELLOW), check: near1,
+   no: 'Поки не збігається. Порівняй: твій м\'яч там само? Він такий самий завбільшки? І жовтий?',
+   hints: ['Наведи на лівий край м\'яча й запам\'ятай x. Потім — на правий край. Середина — рівно між ними.', 'Лівий край: x = 30, правий: x = 50. Верх: y = 14, низ: y = 34.', 'Середина: x = 40, y = 24. Від 40 до правого краю 50 — це 10. Отже, радіус 10.'],
+   solution: S.circle(40, 24, 10, '#ffff00')},
+
+  {title: 'Від краю до краю', trick: {id: 'vidbyi', name: 'Відбий від краю', what: 'М\'яч летить, торкається краю й повертається.', how: 'постав «туди-сюди» замість числа в «середина x».'}, words: [
+    {t: 'туди-сюди', d: 'Число росте, росте… і назад. Тут «від 10 до 53»: сіра стежка — усі числа, біла риска — число <b>зараз</b>.', demo: (x, y, t) => x === H.pong(t, 10, 53, 25) ? WHITE : y >= 31 && y <= 33 && x >= 10 && x <= 53 ? [70, 70, 80] : BLACK}],
+   text: 'Помаранчевий м\'яч літає вліво-вправо. Середина y — <b>32</b>, радіус — <b>8</b>, швидкість — <b>30</b>. М\'яч торкається країв, але <b>не вилазить</b> за них. Від якого числа і до якого ходить його середина?',
+   toolbox: ['k_circle', 'k_pong'], target: jump, check: check(jump, ORANGE, [0, 0.7, 1.6, 2.2], 0.3),
+   no: 'Поки не збігається. Подивись на краї: м\'яч ховається за край? Тоді його середина підходить надто близько.',
+   hints: ['Постав блок «туди-сюди» у віконце «середина x», поверх сірого числа.', 'М\'яч торкається лівого краю, коли від середини до краю — рівно радіус. Тому почни від 8.', 'Праворуч так само, тільки рахуй від 63 назад: 63 − 8 = 55. Отже: від 8 до 55, швидкість 30.'],
+   solution: S.circle(S.pong(8, 55, 30), 32, 8, '#ff8000')},
+
+  {title: 'Знайди помилку', trick: {id: 'pomylka', name: 'Злови помилку', what: 'Зламана програма знову працює.', how: 'порівняй із картинкою → виправ <b>одне</b> → подивися, що змінилося → шукай далі.'}, words: [
+    {t: 'помилка в програмі', c: '#c08a00', d: 'Програмісти кажуть «баг». Вони бувають у всіх! Ось м\'яч, який провалюється крізь підлогу, — а ось уже полагоджений.', demo: (x, y, t) => { const bad = t % 6 < 3; return H.disk(x, y, 32, H.pong(t, 8, bad ? 63 : 43, 40), 8) ? (bad ? [255, 60, 60] : YELLOW) : y >= 52 ? [0, 110, 0] : BLACK; }}],
+   text: 'Жовтий м\'яч має стрибати на зеленій траві під синім небом. Але програма зламана: у ній <b>дві помилки</b>. Нові блоки не потрібні — знайди й виправ!',
+   toolbox: ['k_circle', 'k_rect', 'k_pong', 'k_set'], start: S.layers([S.rect(0, 63, 52, 63, '#00ff00'), S.circle(32, S.pong(8, 63, 40), 8, '#ffff00'), S.set(S.pick('#0000ff'))]),
+   target: lawn, check: fn => check(lawn, YELLOW, [0, 0.5, 0.9, 1.4], 0.3)(fn) && Efekty.compare(fn, lawn, [0, 0.9], 160),
+   no: 'Ще не полагоджено. Що не так із картинкою зараз? Одна помилка — у порядку шарів, друга — у числі.',
+   hints: ['Усе синє? Нижній блок малює поверх усього. Де має стояти небо?', 'Небо — найдалі, тому «фарбуй у синій» перенеси на самий верх. Тепер видно м\'яч і другу помилку.', 'М\'яч провалюється крізь траву. Трава починається з y = 52, а радіус м\'яча 8. Останній рядок над травою — 51, і 51 − 8 = 43. Отже, «туди-сюди» від 8 до 43.'],
+   solution: S.layers([S.set(S.pick('#0000ff')), S.rect(0, 63, 52, 63, '#00ff00'), S.circle(32, S.pong(8, 43, 40), 8, '#ffff00')])},
+
+  {title: 'Більярд', trick: {id: 'navskosy', name: 'Кинь навскоси', what: 'М\'яч літає по всьому полю й відбивається від чотирьох країв.', how: 'два «туди-сюди» з різною швидкістю: один у «середина x», другий у «середина y».'}, words: [
+    {t: 'два рухи разом', c: '#c08a00', d: 'По черзі: тільки x, тільки y, а тоді обидва. Разом вони дають рух <b>навскоси</b>.', demo: (x, y, t) => { const k = Math.floor(t / 3) % 3; return H.disk(x, y, k === 1 ? 32 : H.pong(t, 6, 57, 40), k === 0 ? 32 : H.pong(t, 6, 57, 25), 6) ? WHITE : [0, 70, 0]; }}],
+   text: 'Біла куля на зеленому столі. Радіус — <b>6</b>. Вона торкається всіх чотирьох країв і не вилазить за них. Є дві швидкості, <b>25</b> і <b>40</b>: яка для x, а яка для y — побачиш на картинці.',
+   toolbox: ['k_circle', 'k_pong', 'k_set'], target: pool, check: check(pool, WHITE, [0, 0.6, 1.1, 1.7, 2.5], 0.35),
+   no: 'Поки не збігається. Стіл зелений і він найвище? Куля не вилазить за край? Спробуй поміняти швидкості місцями.',
+   hints: ['Перший блок — «фарбуй у зелений», це стіл. Під ним — «намалюй круг».', 'Радіус 6, тому від краю до середини — 6. З іншого боку: 63 − 6. Це однаково для x та y.', 'Куля спершу долітає до правого краю, а вже потім донизу. Отже, по x вона швидша: для x від 6 до 57, швидкість 40; для y від 6 до 57, швидкість 25.'],
+   solution: S.layers([S.set(S.pick('#00ff00')), S.circle(S.pong(6, 57, 40), S.pong(6, 57, 25), 6, '#ffffff')])},
+
+  {title: 'Мій м\'яч', text: 'Збери свою сцену з прийомів, які вже знаєш! Ідеї:<br>• <b>м\'яч над морем</b>: круг стрибає, а під ним у програмі — «якщо y > хвиля»;<br>• <b>м\'яч, що дихає</b>: «туди-сюди» постав у радіус;<br>• <b>веселковий м\'яч</b>: у колір поклади «колір веселки №» з x або y;<br>• <b>два м\'ячі</b> з різними швидкостями — чи зустрінуться?<br>Готово — надішли на картину!',
+   toolbox: ['k_circle', 'k_pong', 'k_set', 'k_rect', 'when_set', 'y_gt_wave', 'k_star', 'k_rainbow', 'k_set_rainbow', 'k_rgb', 'rnd_lt', 'when_blink', 'add', 'k_x', 'k_y', 'k_t', 'num'], free: true}
+]});
+</script>
+</body>
+</html>

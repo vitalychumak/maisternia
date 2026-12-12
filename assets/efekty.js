@@ -15,6 +15,8 @@
     rainbow: n => hsv((((+n || 0) % N) + N) % N * 360 / N),
     blink: (t, p) => Math.floor(t / Math.max(0.1, +p || 1)) % 2 === 0,
     stripe: (x, t, s) => x === Math.round(t * (+s || 0)) % N,
+    pong: (t, a, b, v) => { const d = b - a, p = (t * v) % (2 * d); return Math.round(b - Math.abs(p - d)); },
+    disk: (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= (r + 0.5) ** 2,
     wave: (x, t, h, l, v) => Math.round(32 + h * Math.sin(((x - t * v) % l) / l * 2 * Math.PI))
   };
 
@@ -36,6 +38,10 @@
     {type: 'k_star', message0: 'зірка (один піксель із %1)', args0: [{type: 'input_value', name: 'N', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160, tooltip: 'Піксель один раз кинув кубик і запам\'ятав, чи він зірка. Більше число — менше зірок.'},
     {type: 'k_wave', message0: 'хвиля %1 висота %2 %3 довжина %4 %5 швидкість %6', args0: [{type: 'input_end_row'}, {type: 'input_value', name: 'H', check: 'Number'}, {type: 'input_end_row'},
       {type: 'input_value', name: 'L', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Називає рядок, де верх води в цьому стовпчику. Посередині — рядок 32.'},
+    {type: 'k_pong', message0: 'туди-сюди %1 від %2 до %3 %4 швидкість %5', args0: [{type: 'input_end_row'}, {type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Число росте від першого до другого, а тоді повертається назад. І так без кінця.'},
+    {type: 'k_circle', message0: 'намалюй круг %1 середина x %2 %3 середина y %4 %5 радіус %6 %7 колір %8', args0: [{type: 'input_end_row'},
+      {type: 'input_value', name: 'X', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'Y', check: 'Number'}, {type: 'input_end_row'},
+      {type: 'input_value', name: 'R', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'COLOR', check: 'Colour'}], inputsInline: true, previousStatement: null, nextStatement: null, colour: 330, tooltip: 'Радіус — скільки пікселів від середини до краю'},
     {type: 'k_x_btw', message0: 'x від %1 до %2', args0: [{type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 200, tooltip: 'Стовпчики від першого числа до другого'},
     {type: 'k_y_btw', message0: 'y від %1 до %2', args0: [{type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 200, tooltip: 'Рядки від першого числа до другого'},
     {type: 'k_rect', message0: 'намалюй квадрат %1 x від %2 до %3 %4 y від %5 до %6 %7 колір %8', args0: [{type: 'input_end_row'},
@@ -87,6 +93,8 @@
     rnd: (a, b) => blk(B('math_random_int', {inputs: {FROM: S.n(a), TO: S.n(b)}})),
     star: n => blk(B('k_star', {inputs: {N: S.n(n)}})),
     wave: (h, l, v) => blk(B('k_wave', {inputs: {H: S.n(h), L: S.n(l), V: S.n(v)}})),
+    pong: (a, b, v) => blk(B('k_pong', {inputs: {A: S.n(a), B: S.n(b), V: S.n(v)}})),
+    circle: (x, y, r, c) => B('k_circle', {inputs: {X: typeof x === 'number' ? S.n(x) : x, Y: typeof y === 'number' ? S.n(y) : y, R: typeof r === 'number' ? S.n(r) : r, COLOR: typeof c === 'string' ? S.pick(c) : c}}),
     or: (a, b) => blk(B('logic_operation', {fields: {OP: 'OR'}, inputs: {A: a, B: b}})),
     xb: (a, b) => blk(B('k_x_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
     yb: (a, b) => blk(B('k_y_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
@@ -133,6 +141,8 @@
     y_gt_wave: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}, inputs: {A: {block: {type: 'k_y'}}, B: {block: {type: 'k_wave', inputs: {H: num(4), L: num(64), V: num(0)}}}}},
     k_wave: {kind: 'block', type: 'k_wave', inputs: {H: num(8), L: num(64), V: num(20)}},
     k_set_wavy: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rainbow', inputs: {N: {block: {type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_y'}}, B: {block: {type: 'k_wave', inputs: {H: num(8), L: num(64), V: num(20)}}}}}}}}}}},
+    k_pong: {kind: 'block', type: 'k_pong', inputs: {A: num(0), B: num(63), V: num(20)}},
+    k_circle: {kind: 'block', type: 'k_circle', inputs: {X: num(32), Y: num(32), R: num(5), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ff0000'}}}}},
     add: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(1), B: num(1)}},
     mul: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: num(1), B: num(20)}},
     k_blink: {kind: 'block', type: 'k_blink', inputs: {P: num(1)}},
@@ -368,7 +378,7 @@
       if (tb.length < lv.toolbox.length) console.warn('Немає блоків:', lv.toolbox.filter(k => !TB[k]));
       try { ws.updateToolbox({kind: 'flyoutToolbox', contents: tb}); } catch (e) { console.warn(e); }
       loading = true; Blockly.Events.disable(); ws.clear();   // без подій: Ctrl+Z не має повертати блоки з іншого рівня
-      try { Blockly.serialization.workspaces.load(store.get(KEY + '-ws-' + i, null) || state(null), ws); }
+      try { Blockly.serialization.workspaces.load(store.get(KEY + '-ws-' + i, null) || state(lv.start || null), ws); }
       catch (e) { ws.clear(); Blockly.serialization.workspaces.load(state(null), ws); }
       oneRoot(true); Blockly.Events.enable(); ws.clearUndo();
       loading = false; compile();
@@ -399,8 +409,8 @@
       if (confirm('Показати готові блоки? Твої блоки зникнуть.')) { loading = true; Blockly.Events.disable(); ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution), ws); Blockly.Events.enable(); ws.clearUndo(); loading = false; compile(); verdict.textContent = ''; verdict.className = 'verdict'; hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
     };
     root.querySelector('[data-a="reset"]').onclick = () => {
-      if (!confirm('Прибрати всі блоки з цього рівня?')) return;
-      loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(null), ws); loading = false;
+      if (!confirm(L[cur].start ? 'Повернути програму, як вона була на початку рівня?' : 'Прибрати всі блоки з цього рівня?')) return;
+      loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(L[cur].start || null), ws); loading = false;
       hintStep = 0; hintEl.textContent = ''; verdict.textContent = ''; verdict.className = 'verdict'; compile();
     };
     // Надіслати ефект на картину: відкриваємо пульт плати з ефектом у адресі (#e=…).
