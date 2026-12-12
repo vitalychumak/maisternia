@@ -16,6 +16,7 @@
     blink: (t, p) => Math.floor(t / Math.max(0.1, +p || 1)) % 2 === 0,
     stripe: (x, t, s) => x === Math.round(t * (+s || 0)) % N,
     pong: (t, a, b, v) => { const d = b - a, p = (t * v) % (2 * d); return Math.round(b - Math.abs(p - d)); },
+    loop: (t, a, b, v) => Math.round(a + (t * v) % (b - a)),
     mix: (a, b, v, p, q) => { const u = Math.max(0, Math.min(1, (v - p) / (q - p))); return a.map((c, i) => Math.round(c + (b[i] - c) * u)); },
     fold: (v, n) => Math.min(v, n - 1 - v),
     disk: (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= (r + 0.5) ** 2,
@@ -36,9 +37,10 @@
   H.rgbOf = d => { const k = parseInt(d, 16); return k ? [0, 2, 4].map(i => parseInt(ARTP[k - 1].substr(i, 2), 16)) : null; };
   // колір малюнка в пікселі (x, y), якщо він стоїть у (px, py); null — прозоро
   H.art = (str, x, y, px, py, s, flip) => { let u = Math.floor((x - px) / s); const v = Math.floor((y - py) / s); if (u < 0 || v < 0 || u >= CELLS || v >= CELLS) return null; if (flip) u = CELLS - 1 - u; return H.rgbOf(str[v * CELLS + u]); };
-  Blockly.Blocks.k_hero = {init() {
-    this.jsonInit({message0: 'покажи малюнок %1 %2 праворуч на %3 %4 вниз на %5 %6 розмір %7 %8', args0: [{type: 'input_dummy', name: 'TOP'}, {type: 'input_dummy'}, {type: 'input_value', name: 'X', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'Y', check: 'Number'}, {type: 'input_end_row'},
-      {type: 'field_dropdown', name: 'S', options: [['×1', '1'], ['×2', '2'], ['×4', '4']]}, {type: 'field_dropdown', name: 'D', options: [['як намальовано', 'R'], ['навпаки', 'L']]}],
+  for (const type of ['k_hero', 'k_hero_f']) Blockly.Blocks[type] = {init() {      // k_hero_f — те саме, ще й з номером кадру
+    const f = type === 'k_hero_f';
+    this.jsonInit({message0: 'покажи малюнок %1 %2 праворуч на %3 %4 вниз на %5 %6 розмір %7 %8' + (f ? ' %9 кадр %10' : ''), args0: [{type: 'input_dummy', name: 'TOP'}, {type: 'input_dummy'}, {type: 'input_value', name: 'X', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'Y', check: 'Number'}, {type: 'input_end_row'},
+      {type: 'field_dropdown', name: 'S', options: [['×1', '1'], ['×2', '2'], ['×4', '4']]}, {type: 'field_dropdown', name: 'D', options: [['як намальовано', 'R'], ['навпаки', 'L']]}].concat(f ? [{type: 'input_end_row'}, {type: 'input_value', name: 'K', check: 'Number'}] : []),
       inputsInline: true, previousStatement: null, nextStatement: null, colour: 260, tooltip: 'Ставить твій малюнок на картину. Крізь прозорі клітинки видно те, що намальовано раніше.'});
     this.getInput('TOP').appendField(new Blockly.FieldDropdown(() => artNames.map(n => [n, n])), 'V');
   }};
@@ -65,6 +67,8 @@
     {type: 'k_wave', message0: 'хвиля %1 висота %2 %3 довжина %4 %5 швидкість %6', args0: [{type: 'input_end_row'}, {type: 'input_value', name: 'H', check: 'Number'}, {type: 'input_end_row'},
       {type: 'input_value', name: 'L', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Називає рядок, де верх води в цьому стовпчику. Посередині — рядок 32.'},
     {type: 'k_pong', message0: 'туди-сюди %1 від %2 до %3 %4 швидкість %5', args0: [{type: 'input_end_row'}, {type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Число росте від першого до другого, а тоді повертається назад. І так без кінця.'},
+    {type: 'k_loop', message0: 'знову й знову %1 від %2 до %3 %4 швидкість %5', args0: [{type: 'input_end_row'}, {type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Число росте від першого до другого, а тоді одразу починає спочатку.'},
+    {type: 'k_frames', message0: 'кадри по черзі %1 швидкість %2', args0: [{type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Показує кадр 1, 2, 3 … і знову 1. Швидкість — скільки кадрів за секунду.'},
     {type: 'k_circle', message0: 'намалюй круг %1 середина x %2 %3 середина y %4 %5 радіус %6 %7 колір %8', args0: [{type: 'input_end_row'},
       {type: 'input_value', name: 'X', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'Y', check: 'Number'}, {type: 'input_end_row'},
       {type: 'input_value', name: 'R', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'COLOR', check: 'Colour'}], inputsInline: true, previousStatement: null, nextStatement: null, colour: 330, tooltip: 'Радіус — скільки пікселів від середини до краю'},
@@ -119,6 +123,8 @@
     call: (name, x, y) => B('k_call', {fields: {V: name}, inputs: {X: typeof x === 'number' ? S.n(x) : x, Y: typeof y === 'number' ? S.n(y) : y}}),
     def: (name, body) => B('k_def', {fields: {V: name}, inputs: body ? {DO: {block: body}} : {}}),
     hero: (name, x, y, s, d) => B('k_hero', {fields: {V: name, S: String(s || 1), D: d || 'R'}, inputs: {X: typeof x === 'number' ? S.n(x) : x, Y: typeof y === 'number' ? S.n(y) : y}}),
+    heroF: (name, x, y, s, k, d) => { const h = S.hero(name, x, y, s, d); h.type = 'k_hero_f'; h.inputs.K = typeof k === 'number' ? {shadow: {type: 'math_number', fields: {NUM: k}}} : k; return h; },
+    frames: v => blk(B('k_frames', {inputs: {V: S.n(v)}})), loop: (a, b, v) => blk(B('k_loop', {inputs: {A: S.n(a), B: S.n(b), V: S.n(v)}})),
     prog: (body, ...defs) => ({body, defs}),   // програма разом зі своїми блоками
     let: (name, v) => B('k_let', {fields: {V: name}, inputs: {N: typeof v === 'number' ? S.n(v) : v}}),
     v: name => blk(B('k_var', {fields: {V: name}})),
@@ -157,6 +163,7 @@
     plus_look: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(18), B: {block: {type: 'k_var', fields: {V: 'погляд'}}}}},
     plus_place: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(10), B: {block: {type: 'k_var', fields: {V: 'місце'}}}}},
     k_hero: {kind: 'block', type: 'k_hero', inputs: {X: num(0), Y: num(0)}},
+    k_hero_f: {kind: 'block', type: 'k_hero_f', inputs: {X: num(0), Y: num(0), K: num(1)}}, k_frames: {kind: 'block', type: 'k_frames', inputs: {V: num(4)}}, k_loop: {kind: 'block', type: 'k_loop', inputs: {A: num(0), B: num(64), V: num(20)}},
     k_tile: {kind: 'block', type: 'k_tile'}, k_mirror: {kind: 'block', type: 'k_mirror'},
     x_plus_y: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_x'}}, B: {block: {type: 'k_y'}}}},
     plus_t: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(0), B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: {block: {type: 'k_t'}}, B: num(20)}}}}},
@@ -339,31 +346,40 @@
       move: {scrollbars: true, drag: true, wheel: false}, grid: {spacing: 24, length: 2, colour: '#e4e8ee', snap: true}
     });
     // ---------- малюнок по клітинках ----------
-    let arts = {};                             // назва → рядок із 256 знаків
+    let arts = {};                             // назва → кадри, кожен — рядок із 256 знаків
     const artEl = root.querySelector('.art');
     const artKey = i => L[i].art.share ? 'efekty-geroi' : KEY + '-art-' + i;      // герої вільного рівня живуть і в наступних уроках
-    const artProg = () => { const o = {}; for (const n of artNames) o[n] = {p: ARTP, f: [arts[n] || EMPTY]}; return o; };
+    const artProg = () => { const o = {}; for (const n of artNames) o[n] = {p: ARTP, f: arts[n] || [EMPTY]}; return o; };
     function artEditor(lv) {
       artEl.hidden = !lv.art; if (!lv.art) return;
-      let name = artNames[0], ink = 1, bucket = false, undo = [], down = false, cx = 0, cy = 0, focus = false;
+      const max = lv.art.frames || 1; let name = artNames[0], fr = 0, ink = 1, bucket = false, undo = [], down = false, cx = 0, cy = 0, focus = false;
       const inkName = k => k ? ART[k - 1][1] : 'прозоро';
       artEl.innerHTML = `<div class="art-grid"><canvas width="384" height="384" tabindex="0" aria-label="Малюнок: 16 на 16 клітинок. Стрілки — рух, пробіл — зафарбувати."></canvas></div>
         <div class="art-side"><div class="art-title">Малюнок <span class="art-tabs">${artNames.map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</span></div>
+        ${max > 1 ? '<div class="art-frames" role="group" aria-label="Кадри"></div>' : ''}
         <div class="art-inks" role="group" aria-label="Фарби"><button type="button" class="clear" data-k="0" title="прозоро" aria-label="прозоро"></button>${ART.map((c, i) => `<button type="button" data-k="${i + 1}" style="background:${c[0]}" title="${c[1]}" aria-label="${c[1]}"></button>`).join('')}</div>
         <div class="art-now" role="status"></div>
         <div class="art-tools"><button type="button" class="btn ghost" data-t="pen">✏️ Олівець</button><button type="button" class="btn ghost" data-t="fill">🪣 Відерце</button><button type="button" class="btn ghost" data-t="undo">↶ Назад</button>${lv.art.share ? '<button type="button" class="btn ghost" data-t="wipe">🗑 Стерти все</button>' : ''}</div></div>`;
       const cv = artEl.querySelector('canvas'), c = cv.getContext('2d'), Z = 24;
       const paint = () => {
-        const a = arts[name];
+        fr = Math.min(fr, arts[name].length - 1); const a = arts[name][fr], old = max > 1 && fr ? arts[name][fr - 1] : null;
         for (let i = 0; i < CELLS * CELLS; i++) {
           const x = i % CELLS * Z, y = (i / CELLS | 0) * Z, k = parseInt(a[i], 16);
           if (k) { c.fillStyle = ART[k - 1][0]; c.fillRect(x, y, Z, Z); }
-          else { c.fillStyle = '#e9edf2'; c.fillRect(x, y, Z, Z); c.fillStyle = '#cfd6df'; c.fillRect(x, y, Z / 2, Z / 2); c.fillRect(x + Z / 2, y + Z / 2, Z / 2, Z / 2); }   // шахівниця — прозоро
+          else { c.fillStyle = '#e9edf2'; c.fillRect(x, y, Z, Z); c.fillStyle = '#cfd6df'; c.fillRect(x, y, Z / 2, Z / 2); c.fillRect(x + Z / 2, y + Z / 2, Z / 2, Z / 2);   // шахівниця — прозоро
+            const g = old ? parseInt(old[i], 16) : 0; if (g) { c.globalAlpha = .28; c.fillStyle = ART[g - 1][0]; c.fillRect(x, y, Z, Z); c.globalAlpha = 1; } }   // калька: блідий попередній кадр
         }
         c.strokeStyle = 'rgba(120,130,145,.55)'; c.lineWidth = 1; c.beginPath();
         for (let i = 0; i <= CELLS; i++) { c.moveTo(i * Z + .5, 0); c.lineTo(i * Z + .5, 384); c.moveTo(0, i * Z + .5); c.lineTo(384, i * Z + .5); } c.stroke();
         c.strokeStyle = 'rgba(60,70,90,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(192, 0); c.lineTo(192, 384); c.moveTo(0, 192); c.lineTo(384, 192); c.stroke();      // середина
         if (focus) { c.strokeStyle = '#d63c8a'; c.lineWidth = 4; c.strokeRect(cx * Z + 2, cy * Z + 2, Z - 4, Z - 4); }
+        const strip = artEl.querySelector('.art-frames');
+        if (strip) {
+          const n = arts[name].length, few = lv.art.grow;
+          strip.innerHTML = arts[name].map((q, i) => `<button type="button" data-f="${i}" class="${i === fr ? 'on' : ''}" aria-label="Кадр ${i + 1}"><canvas width="16" height="16"></canvas><span>${i + 1}</span></button>`).join('')
+            + (few && n < max ? '<button type="button" class="add" data-t="add">+ кадр</button>' : '') + (few && n > 1 ? '<button type="button" class="add" data-t="drop" aria-label="Прибрати цей кадр">🗑 кадр</button>' : '');
+          strip.querySelectorAll('canvas').forEach((m, i) => { const z = m.getContext('2d'), q = arts[name][i]; for (let k = 0; k < 256; k++) { const d = parseInt(q[k], 16); if (d) { z.fillStyle = ART[d - 1][0]; z.fillRect(k % 16, k >> 4, 1, 1); } } });
+        }
         artEl.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', b.dataset.n === name));
         artEl.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === ink));
         artEl.querySelector('[data-t="pen"]').setAttribute('aria-pressed', !bucket); artEl.querySelector('[data-t="fill"]').setAttribute('aria-pressed', bucket);
@@ -371,28 +387,30 @@
         artEl.querySelector('.art-now').textContent = 'Фарба: ' + inkName(ink);
       };
       const save = () => { store.set(artKey(cur), arts); paint(); compile(); };
-      const keep = () => { undo.push([name, arts[name]]); if (undo.length > 60) undo.shift(); };
+      const keep = () => { undo.push([name, arts[name].slice(), fr]); if (undo.length > 60) undo.shift(); };
       const put = (x, y) => {
-        const a = arts[name].split(''), i = y * CELLS + x, d = ink.toString(16).toUpperCase(), was = a[i]; if (was === d) return;
+        const a = arts[name][fr].split(''), i = y * CELLS + x, d = ink.toString(16).toUpperCase(), was = a[i]; if (was === d) return;
         if (bucket) { const todo = [[x, y]]; while (todo.length) { const [u, v] = todo.pop(); if (u < 0 || v < 0 || u >= CELLS || v >= CELLS || a[v * CELLS + u] !== was) continue; a[v * CELLS + u] = d; todo.push([u + 1, v], [u - 1, v], [u, v + 1], [u, v - 1]); } }
         else a[i] = d;
-        arts[name] = a.join(''); save();
+        arts[name][fr] = a.join(''); save();
       };
       const cell = e => { const q = cv.getBoundingClientRect(), k = v => Math.max(0, Math.min(CELLS - 1, Math.floor(v * CELLS))); return [k((e.clientX - q.left) / q.width), k((e.clientY - q.top) / q.height)]; };
       cv.onpointerdown = e => { if (e.button) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} down = true; focus = false; keep(); [cx, cy] = cell(e); put(cx, cy); paint(); };
       cv.onpointermove = e => {                // швидкий рух пропускає клітинки — домальовуємо відрізок
         if (!down || bucket) return; const [x, y] = cell(e), n = Math.max(Math.abs(x - cx), Math.abs(y - cy));
         for (let i = 1; i <= n; i++) put(Math.round(cx + (x - cx) * i / n), Math.round(cy + (y - cy) * i / n)); cx = x; cy = y; };
-      cv.onpointerup = cv.onpointercancel = () => { if (!down) return; down = false; const u = undo[undo.length - 1]; if (u && arts[u[0]] === u[1]) undo.pop(); paint(); };
+      cv.onpointerup = cv.onpointercancel = () => { if (!down) return; down = false; const u = undo[undo.length - 1]; if (u && arts[u[0]].join() === u[1].join()) undo.pop(); paint(); };
       cv.onkeydown = e => { const m = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
         if (m) { cx = Math.max(0, Math.min(15, cx + m[0])); cy = Math.max(0, Math.min(15, cy + m[1])); } else if (e.key === ' ' || e.key === 'Enter') { keep(); put(cx, cy); } else return; e.preventDefault(); focus = true; paint(); };
       cv.onblur = () => { focus = false; paint(); };
       artEl.onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
-        if (b.dataset.n) name = b.dataset.n; else if (b.dataset.k) ink = +b.dataset.k;
+        if (b.dataset.n) { name = b.dataset.n; fr = 0; } else if (b.dataset.f) fr = +b.dataset.f; else if (b.dataset.k) ink = +b.dataset.k;
         else if (b.dataset.t === 'pen') bucket = false; else if (b.dataset.t === 'fill') bucket = true;
-        else if (b.dataset.t === 'undo') { const u = undo.pop(); if (u) { [name] = u; arts[name] = u[1]; save(); } }
-        else if (b.dataset.t === 'wipe' && arts[name] !== EMPTY) { keep(); arts[name] = EMPTY; save(); }
+        else if (b.dataset.t === 'undo') { const u = undo.pop(); if (u) { [name, , fr] = u; arts[name] = u[1]; save(); } }
+        else if (b.dataset.t === 'add') { keep(); arts[name].splice(fr + 1, 0, arts[name][fr]); fr++; save(); }      // новий кадр — копія цього
+        else if (b.dataset.t === 'drop') { keep(); arts[name].splice(fr, 1); fr = Math.max(0, fr - 1); save(); }
+        else if (b.dataset.t === 'wipe' && arts[name][fr] !== EMPTY) { keep(); arts[name][fr] = EMPTY; save(); }
         paint();
       };
       paint();
@@ -400,7 +418,7 @@
     function artLoad(lv, from) {               // from: null — збережене або початкове
       artNames = lv.art ? lv.art.names : ['герой']; arts = {}; if (!lv.art) return;
       const old = from || store.get(artKey(cur), null) || {}, first = lv.art.start || {};
-      for (const n of artNames) { const v = old[n] || first[n]; arts[n] = typeof v === 'string' && /^[0-9A-E]{256}$/.test(v) ? v : EMPTY; }
+      for (const n of artNames) { const v = old[n] || first[n], l = (Array.isArray(v) ? v : [v]).filter(q => typeof q === 'string' && /^[0-9A-E]{256}$/.test(q)).slice(0, 8); arts[n] = l.length ? l : [EMPTY]; }
       if (from) store.set(artKey(cur), arts);
     }
 
@@ -484,12 +502,12 @@
         }
         // Число (x, y, час чи вираз) відпустили поруч: ставимо в номер веселки або в «плавно», де поки стоїть сірий блок.
         if (b && !b.getParent() && b.type !== 'math_number' && b.outputConnection && b.outputConnection.getCheck() && b.outputConnection.getCheck().includes('Number')) {
-          const slot = ws.getAllBlocks(true).filter(x => ['k_rainbow', 'k_mix', 'k_let'].includes(x.type) && !x.isInFlyout && !b.getDescendants(false).includes(x))
-            .map(x => x.getInput(x.type === 'k_mix' ? 'V' : 'N').connection).find(c => !c.targetBlock() || c.targetBlock().isShadow());
+          const slot = ws.getAllBlocks(true).filter(x => (b.type === 'k_frames' ? ['k_hero_f'] : ['k_rainbow', 'k_mix', 'k_let']).includes(x.type) && !x.isInFlyout && !b.getDescendants(false).includes(x))
+            .map(x => x.getInput(x.type === 'k_mix' ? 'V' : x.type === 'k_hero_f' ? 'K' : 'N').connection).find(c => !c.targetBlock() || c.targetBlock().isShadow());
           if (slot) setTimeout(() => { try { slot.connect(b.outputConnection); } catch (x) {} }, 0);
         }
         // Блок став на місце числа: саме число більше не потрібне, не лишаємо його лежати на полі.
-        if (b && b.getParent()) ws.getTopBlocks(false).filter(x => x.type === 'math_number' && homes.get(x.id) === b.getParent().id).forEach(x => setTimeout(() => { try { x.dispose(false); } catch (y) {} }, 0));
+        if (b && b.getParent()) ws.getTopBlocks(false).filter(x => (x.type === 'math_number' || x.type === 'k_frames') && x !== b && homes.get(x.id) === b.getParent().id).forEach(x => setTimeout(() => { try { x.dispose(false); } catch (y) {} }, 0));
         // Блок кинули на суму «0 + …», а він її виштовхнув: повертаємо суму на місце, а блок ставимо замість нуля.
         if (b && b.getParent() && b.outputConnection && b.outputConnection.targetConnection) {
           const zero = x => { const i = x.getInput('A'), k = i && i.connection.targetBlock(); return k && k.isShadow() && k.type === 'math_number' && +k.getFieldValue('NUM') === 0 ? i.connection : null; };
@@ -520,7 +538,7 @@
       root.querySelector('[data-a="hint"]').style.display = lv.hints && lv.hints.length ? '' : 'none';
       renderNav();
       artLoad(lv, null);
-      const tb = lv.toolbox.map(k => k === 'k_hero' ? Object.assign({fields: {V: artNames[0]}}, TB[k]) : TB[k]).filter(Boolean);
+      const tb = lv.toolbox.map(k => k === 'k_hero' || k === 'k_hero_f' ? Object.assign({fields: {V: artNames[0]}}, TB[k]) : TB[k]).filter(Boolean);
       if (tb.length < lv.toolbox.length) console.warn('Немає блоків:', lv.toolbox.filter(k => !TB[k]));
       try { ws.updateToolbox({kind: 'flyoutToolbox', contents: tb}); } catch (e) { console.warn(e); }
       artEditor(lv);

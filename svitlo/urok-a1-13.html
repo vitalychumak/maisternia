@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261212o">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212p">
 </head>
 <body data-lesson="a1-13">
 <main class="wide">
@@ -20,14 +20,14 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a1-12.html">← Урок А1.12</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a1-12.html">← Урок А1.12</a><a href="urok-a1-14.html">Урок А1.14 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261212o"></script>
-<script src="../assets/efekty.js?v=20261212o"></script>
+<script src="../assets/efekt-vm.js?v=20261212p"></script>
+<script src="../assets/efekty.js?v=20261212p"></script>
 <script>
 const S = Efekty.S, H = Efekty.H, BLACK = [0, 0, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 255], VIOLET = [128, 0, 255];
 // Малюнок — 16 рядів по 16 знаків. Знак — фарба: 0 прозоро, 1 червоний, 2 помаранчевий, 3 жовтий, 4 зелений, 5 блакитний, 6 синій, 7 фіолетовий, 8 рожевий, 9 білий, A чорний, B тілесний, C коричневий, D сірий, E темно-зелений.
@@ -57,11 +57,11 @@ const catT = scene(() => BLACK, [CAT, 0, 0, 4]), ghostT = scene(sky(48), [GHOST,
 const duckT = scene(lake, [DUCK, 32, 14, 2], [DUCK, 16, 30, 1], [DUCK, 0, 30, 1, true]), robotT = scene(ground, [ROBOT, 16, 20, 2]);
 const water = S.rect(0, 63, 42, 63, '#0000ff'), field = S.rect(0, 63, 52, 63, '#8000ff');
 
-Efekty.start({lesson: 'a1-13', phoneScale: 0.6, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+Efekty.start({lesson: 'a1-13', phoneScale: 0.6, next: 'urok-a1-14.html', nextTitle: 'урок А1.14 «Герой оживає»', levels: [
   {title: 'Домалюй котика', trick: {id: 'klitynky', name: 'Малюй клітинками', what: 'З кольорових клітинок складається герой.', how: 'вибери фарбу й торкайся клітинок у «Малюнку». Помилка? Натисни «Назад».'},
    text: 'Котик загубив <b>вушко</b>, <b>око</b> й <b>лапку</b>! Вибери фарбу і домалюй їх. Права половина — така сама, як ліва, тільки навпаки.',
    art: {names: ['котик'], start: {'котик': CAT0}, solution: {'котик': CAT}}, toolbox: ['k_hero'], start: S.hero('котик', 0, 0, 4), target: catT, check: same(catT),
-   no: (fn, a) => { const n = cells(a['котик'], CAT); return n ? left(n) + '. Порівняй ліву половину з правою.' : 'Малюнок правильний! А в блоці мають бути: праворуч 0, вниз 0, розмір ×4.'; },
+   no: (fn, a) => { const n = cells(a['котик'][0], CAT); return n ? left(n) + '. Порівняй ліву половину з правою.' : 'Малюнок правильний! А в блоці мають бути: праворуч 0, вниз 0, розмір ×4.'; },
    hints: ['Товста лінія посередині ділить котика навпіл. Порахуй, скільки клітинок від неї до лівого вушка, і відрахуй стільки ж праворуч.', 'Вушко: помаранчева рамка, а всередині — тілесна фарба. Лапка: помаранчева, а шкарпетка біла.', 'Око: дві білі клітинки вгорі. Під ними одна чорна й одна біла, чорна — ближче до носика.'],
    solution: S.hero('котик', 0, 0, 4)},
 
@@ -69,21 +69,21 @@ Efekty.start({lesson: 'a1-13', phoneScale: 0.6, next: 'plan.html', nextTitle: '�
     {t: 'прозоро', c: '#5c5bd6', d: 'Чорна клітинка <b>закриває</b> тло. Прозора — <b>показує</b> його.', demo: (x, y, t) => H.art(Math.floor(t / 1.5) % 2 ? GHOST : GHOST0, x, y, 0, 0, 4) || sky(40)(x, y)}],
    text: 'Привид прилетів на галявину в чорній коробці. Зроби все чорне навколо нього <b>прозорим</b>. Але очі й ротик лиши чорними!',
    art: {names: ['привид'], start: {'привид': GHOST0}, solution: {'привид': GHOST}}, toolbox: ['k_hero'], start: S.layers([S.set(S.pick('#0000ff')), S.rect(0, 63, 48, 63, '#00ff00'), S.hero('привид', 16, 20, 2)]), target: ghostT, check: same(ghostT),
-   no: (fn, a) => { const g = a['привид'], eyes = [...GHOST].some((c, i) => c === 'A' && g[i] !== 'A'), n = cells(g, GHOST); return eyes ? 'Ой, а де очі та ротик? Натисни «Назад» — вони мають бути чорними.' : n ? left(n) + (n > 12 ? '. Навколо привида ще є чорне.' : '. Заглянь між ніжки!') : 'Малюнок правильний! Перевір блоки: праворуч 16, вниз 20, розмір ×2.'; },
+   no: (fn, a) => { const g = a['привид'][0], eyes = [...GHOST].some((c, i) => c === 'A' && g[i] !== 'A'), n = cells(g, GHOST); return eyes ? 'Ой, а де очі та ротик? Натисни «Назад» — вони мають бути чорними.' : n ? left(n) + (n > 12 ? '. Навколо привида ще є чорне.' : '. Заглянь між ніжки!') : 'Малюнок правильний! Перевір блоки: праворуч 16, вниз 20, розмір ×2.'; },
    hints: ['Прозора фарба — перша: сіра шахівниця. Вибери її.', 'Тепер натисни «Відерце» і торкнися чорного ліворуч від привида, а тоді праворуч: пляма зникає вся одразу.', 'Між ніжками лишилися окремі чорні плямки. Торкнися відерцем кожної.'],
    solution: S.layers([S.set(S.pick('#0000ff')), S.rect(0, 63, 48, 63, '#00ff00'), S.hero('привид', 16, 20, 2)])},
 
   {title: 'Мама-качка', trick: {id: 'rodyna', name: 'Один малюнок — ціла родина', what: 'Один малюнок стоїть на картині кілька разів: більший, менший, навпаки.', how: 'кілька блоків «покажи малюнок», а в них — різний розмір і «навпаки».'},
    text: 'Качка намальована один раз, а на озері їх <b>три</b>! Мама — <b>удвічі більша</b>. Одне каченя вже пливе за нею. Додай друге: праворуч на <b>0</b>, вниз на <b>30</b>. Воно дивиться <b>назад</b>.',
    art: {names: ['качка'], start: {'качка': DUCK}}, toolbox: ['k_hero'], start: S.layers([water, S.hero('качка', 32, 14, 1), S.hero('качка', 16, 30, 1)]), target: duckT, check: same(duckT),
-   no: (fn, a) => cells(a['качка'], DUCK) ? 'Малюнок качки змінився. Натисни «Назад» під фарбами.' : 'Поки не збігається. Мама велика? Каченят двоє? Одне дивиться назад?',
+   no: (fn, a) => cells(a['качка'][0], DUCK) ? 'Малюнок качки змінився. Натисни «Назад» під фарбами.' : 'Поки не збігається. Мама велика? Каченят двоє? Одне дивиться назад?',
    hints: ['Мама — перший блок «покажи малюнок». Зміни в ньому розмір на ×2.', 'Перетягни ще один «покажи малюнок» у самий низ жовтого блока. Праворуч 0, вниз 30, розмір ×1.', 'У новому блоці зміни «як намальовано» на «навпаки».'],
    solution: S.layers([water, S.hero('качка', 32, 14, 2), S.hero('качка', 16, 30, 1), S.hero('качка', 0, 30, 1, 'L')])},
 
   {title: 'Знайди помилку', trick: {id: 'de-pomylka', name: 'Малюнок чи блоки?', what: 'Ти швидко знаходиш, де ховається помилка.', how: 'не та <b>форма чи колір</b> — шукай у малюнку. Не те <b>місце чи розмір</b> — шукай у блоках.'},
    text: 'Робот зламався! Одне око згасло, однієї <b>руки</b> немає. Ще й <b>висить у повітрі</b>, а має стояти на землі. Де що лагодити — у малюнку чи в блоках?',
    art: {names: ['робот'], start: {'робот': ROBOT0}, solution: {'робот': ROBOT}}, toolbox: ['k_hero'], start: S.layers([field, S.hero('робот', 16, 6, 2)]), target: robotT, check: same(robotT),
-   no: (fn, a) => { const n = cells(a['робот'], ROBOT); return n ? 'Малюнок: ' + left(n).toLowerCase() + '.' : 'Малюнок уже правильний! Тепер шукай помилку в блоках: робот стоїть на землі?'; },
+   no: (fn, a) => { const n = cells(a['робот'][0], ROBOT); return n ? 'Малюнок: ' + left(n).toLowerCase() + '.' : 'Малюнок уже правильний! Тепер шукай помилку в блоках: робот стоїть на землі?'; },
    hints: ['Око й рука — це форма і колір. Їх лагодять у «Малюнку». Подивись, як зроблено з другого боку.', 'Друге око жовте, друга рука фіолетова. Від середини — стільки ж клітинок.', 'Земля починається з y = 52. Робот ×2 має зріст 32 пікселі: 52 − 32 = 20. Отже, вниз на 20.'],
    solution: S.layers([field, S.hero('робот', 16, 20, 2)])},
 

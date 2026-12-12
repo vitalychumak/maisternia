@@ -105,6 +105,15 @@
           if (fixed) emit('n', d); else D(); emit('-');
           emit('n', 2); emit('^'); emit('n', 0.5); emit('^'); emit('-'); emit('round'); return;
         }
+        // «знову й знову» від A до B: A + ((час × швидкість) mod (B − A)) — дійшов до кінця й одразу починає спочатку
+        case 'k_loop': {
+          const a = lit(IN('A'), 0), b2 = lit(IN('B'), 63), v = lit(IN('V'), 20);
+          const size = () => { if (a !== null && b2 !== null) emit('n', Math.max(1, Math.abs(b2 - a))); else { expr(IN('B'), 63); expr(IN('A')); emit('-'); } };
+          if (a !== null && b2 !== null && v !== null) { const back = (b2 < a) !== (v < 0); emit('n', back ? Math.max(a, b2) : Math.min(a, b2)); emit('t'); emit('n', Math.abs(v)); emit('*'); size(); emit('%'); emit(back ? '-' : '+'); emit('round'); return; }
+          expr(IN('A')); emit('t'); expr(IN('V'), 20); emit('*'); size(); emit('%'); emit('+'); emit('round'); return;
+        }
+        // «кадри по черзі»: номер кадру 1, 2, 3 … (по колу його замикає сам малюнок)
+        case 'k_frames': emit('t'); expr(IN('V'), 4); emit('*'); emit('floor'); emit('n', 1); emit('+'); return;
         case 'k_blink': expr(IN('P'), 1); emit('blink'); return;
         case 'k_stripe': expr(IN('S'), 20); emit('stripe'); return;
         case 'k_pick': { const h = F('C') || '#000000'; emit('col', parseInt(h.slice(1), 16)); return; }
@@ -167,7 +176,7 @@
           continue;
         }
         // «покажи малюнок»: де прозора клітинка — лишається те, що вже намальовано
-        if (b.type === 'k_hero') {
+        if (b.type === 'k_hero' || b.type === 'k_hero_f') {
           const name = b.getFieldValue('V'), art = arts && arts[name], IN = n => b.getInputTargetBlock(n), s = Number(b.getFieldValue('S')) || 1;
           if (!art || !art.f || !art.f.length) throw kid('Малюнка «' + name + '» ще немає. Спершу намалюй його по клітинках.');
           let i = spriteNames.indexOf(name);
@@ -176,7 +185,7 @@
             if (l !== null) { if (flip) { emit('n', c + l + at['o' + v]); at['r' + v](); } else { at['r' + v](); emit('n', l + at['o' + v]); } emit('-'); }
             else if (flip) { emit('n', c); expr(k); emit('+'); at[v](); emit('-'); } else { at[v](); expr(k); emit('-'); } };
           from('x', IN('X'), b.getFieldValue('D') === 'L'); from('y', IN('Y'), false);
-          if (art.f.length > 1) { const l = lit(IN('K'), 1); if (l !== null) emit('n', l - 1); else { expr(IN('K')); emit('n', 1); emit('-'); } } else emit('n', 0);   // для дитини кадри — з першого
+          if (art.f.length > 1) { const K = IN('K'), l = lit(K, 1); if (l !== null) emit('n', l - 1); else if (K.type === 'k_frames') { emit('t'); expr(K.getInputTargetBlock('V'), 4); emit('*'); } else { expr(IN('K')); emit('n', 1); emit('-'); } } else emit('n', 0);   // для дитини кадри — з першого
           emit('spr', i * 8 + s); emit('put'); continue;
         }
         // «мій блок»: вставляємо його малюнок сюди, зсунутий праворуч на X і вниз на Y

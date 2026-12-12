@@ -72,3 +72,8 @@ main.wide{max-width:1240px}
 @media (max-width:900px){.work:has(.art:not([hidden])) .mine{position:static}}
 .work:has(.art:not([hidden])) .ws{height:640px}
 @media (max-width:900px){.work:has(.art:not([hidden])) .ws{height:500px}}
+.art-frames{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.art-frames button{display:grid;justify-items:center;gap:2px;min-width:56px;min-height:72px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:600 .95rem var(--body);padding:4px;cursor:pointer}
+.art-frames canvas{width:44px;height:44px;image-rendering:pixelated;background:#050505;border-radius:5px}
+.art-frames button.on{border-color:#5c5bd6;box-shadow:0 0 0 2px #5c5bd6}
+.art-frames .add{align-content:center;padding:4px 12px;border-style:dashed}
