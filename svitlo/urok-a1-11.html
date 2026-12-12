@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.11. Чарівне число</title>
+<meta name="description" content="Чарівне число: дай числу ім'я, зміни його один раз — і зміниться вся картинка.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212l">
+</head>
+<body data-lesson="a1-11">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.11</div>
+  <h1>Чарівне число</h1>
+  <p>Сьогодні ти даси числу <b>ім'я</b>. Зміниш його один раз нагорі — і зміниться вся картинка! У Scratch це називається <b>змінна</b>.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-10.html">← Урок А1.10</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261212l"></script>
+<script src="../assets/efekty.js?v=20261212l"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], RED = [255, 0, 0], YELLOW = [255, 255, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 255], CYAN = [0, 255, 255];
+const at = (x, y, x1, x2, y1, y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
+
+// Кожен колір перевіряємо окремо, а тло впритул до фігур — ще окремо: так видно, коли фігура завелика або лишився слід.
+const check = (target, times, part, tol) => fn => {
+  const sum = {};
+  for (const t of times) {
+    const g = []; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) g.push(target(x, y, t));
+    const dark = (x, y) => x < 0 || y < 0 || x > 63 || y > 63 || g[y * 64 + x].join() === '0,0,0';
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const a = fn(x, y, t), b = g[y * 64 + x];
+      const k = !dark(x, y) ? b.join() : dark(x + 3, y) && dark(x - 3, y) && dark(x, y + 3) && dark(x, y - 3) ? 'far' : 'near';
+      const z = sum[k] || (sum[k] = [0, 0]); z[0]++; if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > tol) z[1]++;
+    }
+  }
+  return Object.entries(sum).every(([k, z]) => z[1] <= z[0] * (k === 'near' ? 0.4 : k === 'far' ? 0.03 : part));
+};
+const beads = r => (x, y, t) => { const n = typeof r === 'number' ? r : r(t); return H.disk(x, y, 12, 32, n) ? RED : H.disk(x, y, 32, 32, n) ? YELLOW : H.disk(x, y, 52, 32, n) ? GREEN : BLACK; };
+const eyes = (x, y, t) => { const p = H.pong(t, -5, 5, 8); return H.disk(x, y, 18 + p, 32, 4) || H.disk(x, y, 45 + p, 32, 4) ? BLUE : H.disk(x, y, 18, 32, 11) || H.disk(x, y, 45, 32, 11) ? WHITE : BLACK; };
+const car = (x, y, t) => { const m = H.pong(t, 0, 42, 14); return H.disk(x, y, m + 5, 42, 3) || H.disk(x, y, m + 16, 42, 3) ? YELLOW : at(x, y, m + 5, m + 16, 22, 29) ? CYAN : at(x, y, m, m + 21, 30, 40) ? RED : y >= 46 ? GREEN : BLACK; };
+const bead = (r1, r2, r3) => [S.circle(12, 32, r1, '#ff0000'), S.circle(32, 32, r2, '#ffff00'), S.circle(52, 32, r3, '#00ff00')];
+const white = [S.circle(18, 32, 11, '#ffffff'), S.circle(45, 32, 11, '#ffffff')];
+const P = n => S.add(n, S.v('місце')), G = n => S.add(n, S.v('погляд'));
+const auto = (w1, w2) => [S.rect(0, 63, 46, 63, '#00ff00'), S.rect(S.v('місце'), P(21), 30, 40, '#ff0000'), S.rect(P(5), P(16), 22, 29, '#00ffff'), S.circle(w1, 42, 3, '#ffff00'), S.circle(w2, 42, 3, '#ffff00')];
+
+Efekty.start({lesson: 'a1-11', phoneScale: 0.64, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+  {title: 'Одне на всіх', trick: {id: 'odne', name: 'Зміни одне число', what: 'Змінюється одразу все, де стоїть ця назва.', how: '«чарівне число розмір = …» нагорі, а в колах замість числа — «розмір».'}, words: [
+    {t: 'чарівне число', c: '#a5745b', d: 'Це коробочка з іменем, а в ній лежить число. Поклади в коробочку інше число — і зміняться <b>всі</b> фігури, де написано її ім\'я.', demo: (x, y, t) => { const r = [3, 6, 9][Math.floor(t / 1.2) % 3]; return [12, 32, 52].some(c => H.disk(x, y, c, 32, r)) ? [255, 128, 0] : BLACK; }}],
+   text: 'Три намистинки готові, але замалі. Знайди на картинці, який у них <b>радіус</b>, і зроби такі самі. Міняти можна <b>лише одне число</b>!',
+   toolbox: ['size'], start: S.layers([S.let('розмір', 4), ...bead(S.v('розмір'), S.v('розмір'), S.v('розмір'))]),
+   target: beads(9), check: check(beads(9), [0], 0.15, 160),
+   no: 'Поки не збігається. Намистинки такі самі завбільшки, як на картинці?',
+   hints: ['У колах написано «розмір». А саме число лежить нагорі, в блоці «чарівне число».', 'Подивись на жовту намистинку: її середина x = 32, а правий край — x = 41.', '41 − 32 = 9. Отже, «чарівне число розмір = 9».'],
+   solution: S.layers([S.let('розмір', 9), ...bead(S.v('розмір'), S.v('розмір'), S.v('розмір'))])},
+
+  {title: 'Дихай разом', trick: {id: 'dyhai', name: 'Дихай разом', what: 'Багато фігур ростуть і зменшуються одночасно.', how: '«чарівне число розмір = туди-сюди», а «розмір» — у кожному радіусі.'},
+   text: 'Тепер намистинки <b>дихають</b>: радіус ходить <b>від 4 до 9</b> і назад, швидкість — <b>6</b>. Усі три — разом. Програма готова лише наполовину: у колах ще стоять звичайні числа.',
+   toolbox: ['size', 'k_pong'], start: S.layers([S.let('розмір', 5), ...bead(6, 6, 6)]),
+   target: beads(t => H.pong(t, 4, 9, 6)), check: check(beads(t => H.pong(t, 4, 9, 6)), [0, 0.45, 0.8, 1.2, 1.7], 0.2, 160),
+   no: 'Поки не збігається. Дихають усі три намистинки? Радіус — від 4 до 9, швидкість — 6?',
+   hints: ['Поклади «розмір» у віконце «радіус» кожного кола, поверх числа 6.', 'Тепер усі радіуси слухаються одного числа нагорі. Постав туди «туди-сюди» замість 5.', '«чарівне число розмір = туди-сюди від 4 до 9, швидкість 6».'],
+   solution: S.layers([S.let('розмір', S.pong(4, 9, 6)), ...bead(S.v('розмір'), S.v('розмір'), S.v('розмір'))])},
+
+  {title: 'Очі', trick: {id: 'razom', name: 'Рухай разом', what: 'Кілька фігур їдуть разом і не розбігаються.', how: 'у кожної своє число + спільне чарівне: 18 + погляд, 45 + погляд.'}, words: [
+    {t: '18 + погляд', c: '#5b67a5', d: 'Сіра риска — це 18. Коли «погляд» = 0, зіниця стоїть рівно на ній. Коли 5 — на п\'ять пікселів правіше, коли −5 — лівіше.', demo: (x, y, t) => H.disk(x, y, 32 + [0, 5, 0, -5][Math.floor(t / 1) % 4], 32, 4) ? BLUE : x === 32 ? [110, 110, 120] : H.disk(x, y, 32, 32, 14) ? [225, 225, 225] : BLACK}],
+   text: 'Очі дивляться то вліво, то вправо. Білки вже на місці й не рухаються. Сині зіниці мають їздити <b>разом</b>: «погляд» ходить від <b>−5</b> до <b>5</b>, швидкість — <b>8</b>.',
+   toolbox: ['plus_look', 'k_pong'], start: S.layers([S.let('погляд', 0), ...white, S.circle(18, 32, 4, '#0000ff'), S.circle(45, 32, 4, '#0000ff')]),
+   target: eyes, check: check(eyes, [0, 0.6, 1.25, 2.5], 0.2, 160),
+   no: 'Поки не збігається. Рухаються обидві зіниці? І вони не виїжджають з очей?',
+   hints: ['Спершу рух: постав «туди-сюди» замість 0 в «чарівне число погляд». Від −5 до 5, швидкість 8.', 'Тепер зіниці мають слухатися погляду. Поклади «18 + погляд» у «середина x» першого синього кола.', 'Для другого ока — те саме, тільки 45 + погляд. Бо середина правого ока — 45.'],
+   solution: S.layers([S.let('погляд', S.pong(-5, 5, 8)), ...white, S.circle(G(18), 32, 4, '#0000ff'), S.circle(G(45), 32, 4, '#0000ff')])},
+
+  {title: 'Знайди помилку', trick: {id: 'mashyna', name: 'Збери в одне ціле', what: 'Фігура з багатьох частин їде, і нічого не відвалюється.', how: 'у кожній частині x — це число + «місце».'},
+   text: 'Машинка їздить дорогою, але <b>розвалюється</b>: одне колесо стоїть на дорозі, а друге їде не там. Дві помилки — по одній у кожному колесі. Кузов і кабіна правильні — підглянь, як зроблено в них!',
+   toolbox: ['plus_place', 'place'], start: S.layers([S.let('місце', S.pong(0, 42, 14)), ...auto(16, P(25))]),
+   target: car, check: check(car, [0, 1, 1.9, 2.8], 0.25, 160),
+   no: 'Ще не полагоджено. Дивись на колеса: обидва їдуть разом із машинкою? Обидва під кузовом?',
+   hints: ['Знайди в програмі два жовті круги — це колеса. У якому з них немає слова «місце»?', 'Постав туди «… + місце». На картинці, коли машинка зліва, середина заднього колеса — x = 5, а переднього — x = 16.', 'Одне колесо: 16 + місце. Друге: не 25, а 5 + місце.'],
+   solution: S.layers([S.let('місце', S.pong(0, 42, 14)), ...auto(P(16), P(5))])},
+
+  {title: 'Моє чарівне число', text: 'Придумай свою картинку, у якій одне число керує всім! Ідеї:<br>• <b>сніговик росте</b>: три кола, і в кожному «розмір»;<br>• <b>сова кліпає</b>: розмір очей — «туди-сюди»;<br>• <b>човен на хвилях</b>: усі частини їдуть разом, «число + місце»;<br>• <b>два чарівні числа</b>: «розмір» і «місце» одночасно.<br>Готово — надішли на картину!',
+   toolbox: ['let_size', 'size', 'let_place', 'place', 'plus_place', 'k_circle', 'k_rect', 'k_set', 'k_pong', 'k_set_mix', 'k_mirror', 'k_tile', 'when_set', 'k_star', 'y_gt_wave', 'k_rainbow', 'add', 'k_x', 'k_y', 'k_t', 'num'], free: true}
+]});
+</script>
+</body>
+</html>

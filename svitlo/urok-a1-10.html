@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261212k">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212l">
 </head>
 <body data-lesson="a1-10">
 <main class="wide">
@@ -20,14 +20,14 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a1-9.html">← Урок А1.9</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a1-9.html">← Урок А1.9</a><a href="urok-a1-11.html">Урок А1.11 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261212k"></script>
-<script src="../assets/efekty.js?v=20261212k"></script>
+<script src="../assets/efekt-vm.js?v=20261212l"></script>
+<script src="../assets/efekty.js?v=20261212l"></script>
 <script>
 const S = Efekty.S, H = Efekty.H;
 const WHITE = [255, 255, 255], BLACK = [0, 0, 0], RED = [255, 0, 0], YELLOW = [255, 255, 0], ORANGE = [255, 128, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 255], PINK = [255, 0, 255], PURPLE = [128, 0, 255];
@@ -48,7 +48,7 @@ const fly = (x, y) => wing(H.fold(x, 64), y);
 const kal = (x, y, t) => H.rainbow(H.fold(x, 64) + H.fold(y, 64) + t * 20);
 const rug = (x, y) => { const u = x % 32, v = y % 32; return H.disk(H.fold(u, 32), H.fold(v, 32), 4, 4, 3) ? YELLOW : H.disk(u, v, 16, 16, 9) ? RED : BLUE; };
 
-Efekty.start({lesson: 'a1-10', phoneScale: 0.64, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+Efekty.start({lesson: 'a1-10', phoneScale: 0.64, next: 'urok-a1-11.html', nextTitle: 'урок А1.11 «Чарівне число»', levels: [
   {title: 'Плитка', trick: {id: 'plytka', name: 'Виклади плиткою', what: 'Одна маленька картинка повторюється по всій панелі.', how: '«повтори плиткою» і розмір, а всередині — малюнок однієї плитки.'}, words: [
     {t: 'повтори плиткою', c: '#5ba55b', d: 'Малюєш <b>одну плитку</b>, а вона повторюється, як на стіні у ванній. Спершу видно одну, потім — усі. У кожній плитці x та y починаються з 0.', demo: (x, y, t) => { const on = t % 4 > 1.6 || (x < 21 && y < 21), u = x % 21, v = y % 21; return !on ? BLACK : u === 20 || v === 20 ? [70, 70, 80] : H.disk(u, v, 10, 10, 5) ? RED : BLACK; }}],
    text: 'Жовті кружечки на синьому — аж шістнадцять! Але намалювати треба лише <b>один</b>. Якого розміру плитка? Де в ній середина кружечка і який радіус? <b>Знайди на картинці.</b>',

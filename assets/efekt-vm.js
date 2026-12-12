@@ -31,6 +31,13 @@
     // Що зараз означають x та y. Усередині «повтори плиткою» і «дзеркало» це адреса в одній плитці, а не на всій панелі. w, h — розмір плитки.
     let at = {x: () => emit('x'), y: () => emit('y'), w: N, h: N};
     function inside(next, body) { const old = at; at = Object.assign({}, old, next); try { stmts(body); } finally { at = old; } }
+    // «чарівне число»: назва → вираз. Пам'яті у виконавця немає, тому вираз просто підставляємо щоразу, коли назва трапляється.
+    let vars = {};
+    const kid = t => Object.assign(new Error(t), {kid: true});
+    function withVar(name, fn) {
+      const d = vars[name]; if (!d) throw kid('Число «' + name + '» ще нічого не знає. Постав «чарівне число ' + name + ' = …» на самий верх, над блоками, де воно потрібне.');
+      const v0 = vars, a0 = at; vars = d.vars; at = d.at; try { return fn(d.block); } finally { vars = v0; at = a0; }
+    }
     // дзеркало: c − |v − c|, c — середина. Модуль — корінь із квадрата: для половинок і цілих він точний.
     const fold = (v, size) => () => { const c = (size - 1) / 2; emit('n', c); v(); emit('n', c); emit('-'); emit('n', 2); emit('^'); emit('n', 0.5); emit('^'); emit('-'); };
     function expr(b, dflt) {
@@ -38,6 +45,7 @@
       const T = b.type, F = n => b.getFieldValue(n), IN = n => b.getInputTargetBlock(n);
       switch (T) {
         case 'math_number': emit('n', num(F('NUM'))); return;
+        case 'k_var': withVar(F('V'), d => expr(d)); return;
         case 'k_x': at.x(); return;
         case 'k_y': at.y(); return;
         case 'k_t': emit('t'); return;
@@ -108,9 +116,14 @@
       }
     }
     // число, вписане просто в блок (або порожнє віконце); null — там стоїть інший блок
-    function lit(b, dflt) { return !b ? dflt : b.type === 'math_number' ? num(b.getFieldValue('NUM')) : null; }
-    function stmts(b) {
+    function lit(b, dflt) { return !b ? dflt : b.type === 'math_number' ? num(b.getFieldValue('NUM')) : b.type === 'k_var' ? withVar(b.getFieldValue('V'), d => lit(d, 0)) : null; }
+    function stmts(b, top) {
       for (; b; b = b.getNextBlock()) {
+        if (b.type === 'k_let') {
+          if (!top) throw kid('Блок «чарівне число» має стояти просто в жовтому «Кожен піксель», на самому верху, а не всередині іншого блока.');
+          vars = Object.assign({}, vars, {[b.getFieldValue('V')]: {block: b.getInputTargetBlock('N'), vars, at}});
+          continue;
+        }
         if (b.type === 'k_set') { const c = b.getInputTargetBlock('COLOR'); if (c) { expr(c); emit('set'); } continue; }
         // «намалюй квадрат» = якщо (x від … до …) і (y від … до …) — фарбуй
         if (b.type === 'k_rect') {
@@ -162,7 +175,7 @@
         throw new Error('Невідомий блок-команда: ' + b.type);
       }
     }
-    stmts(rootBlock ? rootBlock.getInputTargetBlock('DO') : null);
+    stmts(rootBlock ? rootBlock.getInputTargetBlock('DO') : null, true);
     emit('end');
     if (code.length > MAX_OPS) throw new Error('Програма задовга: ' + code.length + ' команд (можна до ' + MAX_OPS + ')');
     return {v: VERSION, code};
