@@ -18,6 +18,7 @@
   };
 
   // ---------- блоки ----------
+  Object.assign(Blockly.Msg, {LOGIC_OPERATION_AND: 'і', LOGIC_OPERATION_OR: 'або'});   // на блоці те саме слово, що й в уроці
   const PAL = ['#ff0000', '#ff8000', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#8000ff', '#ff00ff', '#ffffff', '#000000'];
   const PALT = ['червоний', 'помаранчевий', 'жовтий', 'зелений', 'блакитний', 'синій', 'фіолетовий', 'рожевий', 'білий', 'чорний'];
   Blockly.common.defineBlocksWithJsonArray([
@@ -30,7 +31,13 @@
     {type: 'k_y', message0: 'y', output: 'Number', colour: 200, tooltip: 'Рядок: 0 згори … 63 знизу'},
     {type: 'k_t', message0: 'час', output: 'Number', colour: 200, tooltip: 'Скільки секунд іде ефект'},
     {type: 'k_blink', message0: 'світло ввімкнене (блимає раз на %1 с)', args0: [{type: 'input_value', name: 'P', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160},
-    {type: 'k_stripe', message0: 'піксель на бігучій смужці (швидкість %1)', args0: [{type: 'input_value', name: 'S', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160}
+    {type: 'k_stripe', message0: 'піксель на бігучій смужці (швидкість %1)', args0: [{type: 'input_value', name: 'S', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160},
+    {type: 'k_x_btw', message0: 'x від %1 до %2', args0: [{type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 200, tooltip: 'Стовпчики від першого числа до другого'},
+    {type: 'k_y_btw', message0: 'y від %1 до %2', args0: [{type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 200, tooltip: 'Рядки від першого числа до другого'},
+    {type: 'k_rect', message0: 'намалюй квадрат %1 x від %2 до %3 %4 y від %5 до %6 %7 колір %8', args0: [{type: 'input_end_row'},
+      {type: 'input_value', name: 'X1', check: 'Number'}, {type: 'input_value', name: 'X2', check: 'Number'}, {type: 'input_end_row'},
+      {type: 'input_value', name: 'Y1', check: 'Number'}, {type: 'input_value', name: 'Y2', check: 'Number'}, {type: 'input_end_row'},
+      {type: 'input_value', name: 'COLOR', check: 'Colour'}], inputsInline: true, previousStatement: null, nextStatement: null, colour: 330, tooltip: 'Те саме, що «якщо x від … до … і y від … до … — фарбуй»'}
   ]);
   // У лівій смузі (flyout) поля не редагуються: де б не схопив блок — він тягнеться.
   const showEd = Blockly.Field.prototype.showEditor;
@@ -53,6 +60,9 @@
   gen.forBlock.k_t = () => ['t', O.ATOMIC];
   gen.forBlock.k_blink = (b, g) => ['H.blink(t, ' + (g.valueToCode(b, 'P', O.COMMA) || '1') + ')', O.FUNCTION_CALL];
   gen.forBlock.k_stripe = (b, g) => ['H.stripe(x, t, ' + (g.valueToCode(b, 'S', O.COMMA) || '20') + ')', O.FUNCTION_CALL];
+  gen.forBlock.k_rect = (b, g) => { const v = (n, d) => '(' + (g.valueToCode(b, n, O.NONE) || d) + ')';
+    return 'if (x >= ' + v('X1', 0) + ' && x <= ' + v('X2', 63) + ' && y >= ' + v('Y1', 0) + ' && y <= ' + v('Y2', 63) + ') { c = ' + v('COLOR', '[0,0,0]') + '; }\n'; };
+  for (const v of ['x', 'y']) gen.forBlock['k_' + v + '_btw'] = (b, g) => ['(' + v + ' >= (' + (g.valueToCode(b, 'A', O.NONE) || '0') + ') && ' + v + ' <= (' + (g.valueToCode(b, 'B', O.NONE) || '63') + '))', O.ATOMIC];
 
   // ---------- конструктор блоків для розв'язків ----------
   const B = (type, extra) => Object.assign({type}, extra || {});
@@ -69,7 +79,14 @@
     ar: (op, a, b) => blk(B('math_arithmetic', {fields: {OP: op}, inputs: {A: a, B: b}})),
     blink: p => blk(B('k_blink', {inputs: {P: S.n(p)}})),
     stripe: s => blk(B('k_stripe', {inputs: {S: S.n(s)}})),
-    ifelse: (c, a, b) => B('controls_if', {extraState: {hasElse: true}, inputs: {IF0: c, DO0: {block: a}, ELSE: {block: b}}})
+    ifelse: (c, a, b) => B('controls_if', {extraState: {hasElse: true}, inputs: {IF0: c, DO0: {block: a}, ELSE: {block: b}}}),
+    or: (a, b) => blk(B('logic_operation', {fields: {OP: 'OR'}, inputs: {A: a, B: b}})),
+    xb: (a, b) => blk(B('k_x_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
+    yb: (a, b) => blk(B('k_y_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
+    rect: (x1, x2, y1, y2, hex) => B('k_rect', {inputs: {X1: S.n(x1), X2: S.n(x2), Y1: S.n(y1), Y2: S.n(y2), COLOR: S.pick(hex)}}),
+    when: (c, a) => B('controls_if', {inputs: {IF0: c, DO0: {block: a}}}),
+    // шари: кожна наступна команда малює поверх попередньої
+    layers: list => list.reduceRight((next, b) => next ? Object.assign({}, b, {next: {block: next}}) : b, null)
   };
   const state = body => ({blocks: {languageVersion: 0, blocks: [B('k_root', {x: 24, y: 24, deletable: false, inputs: body ? {DO: {block: body}} : {}})]}});
 
@@ -96,6 +113,12 @@
     gt: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}},
     eq: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}},
     and: {kind: 'block', type: 'logic_operation', fields: {OP: 'AND'}},
+    or: {kind: 'block', type: 'logic_operation', fields: {OP: 'OR'}},
+    x_btw: {kind: 'block', type: 'k_x_btw', inputs: {A: num(0), B: num(63)}},
+    y_btw: {kind: 'block', type: 'k_y_btw', inputs: {A: num(0), B: num(63)}},
+    when_set: {kind: 'block', type: 'controls_if', inputs: {DO0: {block: {type: 'k_set', inputs: {COLOR: {shadow: {type: 'k_pick', fields: {C: '#ff0000'}}}}}}}},
+    when_blink: {kind: 'block', type: 'controls_if', inputs: {IF0: {block: {type: 'k_blink', inputs: {P: num(1)}}}}},
+    k_rect: {kind: 'block', type: 'k_rect', inputs: {X1: num(0), X2: num(63), Y1: num(0), Y2: num(63), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffff00'}}}}},
     add: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(1), B: num(1)}},
     mul: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: num(1), B: num(20)}},
     k_blink: {kind: 'block', type: 'k_blink', inputs: {P: num(1)}},
@@ -155,7 +178,7 @@
     root.innerHTML = `
       <nav class="lv" aria-label="Рівні"></nav>
       <section class="card task">
-        <div class="tgt"><canvas width="64" height="64" aria-label="Картинка, яку треба повторити"></canvas><span>Повтори</span></div>
+        <div class="tgt"><canvas width="64" height="64" aria-label="Картинка, яку треба повторити"></canvas><span class="tcap">Повтори</span></div>
         <div class="ttext"><h2></h2><p class="tdesc"></p><div class="newwords"></div>
           <div class="tbtns"><button class="btn go" type="button" data-a="check">Перевірити</button><button class="btn ghost" type="button" data-a="hint">Підказка</button><button class="btn ghost" type="button" data-a="reset">Почати заново</button><button class="btn ghost" type="button" data-a="send">🖼 Надіслати на картину</button></div>
           <p class="hintbox" role="status"></p><p class="verdict" role="status"></p></div>
@@ -177,6 +200,7 @@
 
     const ws = Blockly.inject(root.querySelector('.ws'), {
       toolbox: {kind: 'flyoutToolbox', contents: []}, media: 'https://unpkg.com/blockly@10.4.3/media/',
+      horizontalLayout: root.clientWidth <= 560, toolboxPosition: 'start',   // телефон: блоки смужкою згори, поле на всю ширину
       renderer: 'zelos', trashcan: true, zoom: {controls: true, startScale: 0.8, pinch: true},
       move: {scrollbars: true, drag: true, wheel: false}, grid: {spacing: 24, length: 2, colour: '#e4e8ee', snap: true}
     });
@@ -211,10 +235,11 @@
           const target = last ? last.nextConnection : inp;
           if (target && !target.targetBlock()) setTimeout(() => { try { target.connect(b.previousConnection); } catch (x) {} }, 0);
         }
-        // Умову відпустили поруч: вставляємо її в перше порожнє віконце «якщо».
+        // Умову відпустили поруч: вставляємо її в перше порожнє віконце «якщо», а коли такого немає — в порожнє віконце «і» / «або».
         if (b && !b.getParent() && b.outputConnection && b.outputConnection.getCheck() && b.outputConnection.getCheck().includes('Boolean')) {
-          const slot = ws.getAllBlocks(true).filter(x => x.type === 'controls_if' && !x.isInFlyout)
-            .map(x => x.getInput('IF0').connection).find(c => !c.targetBlock());
+          const own = b.getDescendants(false), other = ws.getAllBlocks(true).filter(x => !x.isInFlyout && !own.includes(x));
+          const free = (type, names) => other.filter(x => x.type === type).flatMap(x => names.map(n => x.getInput(n).connection)).find(c => !c.targetBlock());
+          const slot = free('controls_if', ['IF0']) || free('logic_operation', ['A', 'B']);
           if (slot) setTimeout(() => { try { slot.connect(b.outputConnection); } catch (x) {} }, 0);
         }
         // Число (x, y, час чи вираз) відпустили поруч: ставимо в номер веселки, де поки стоїть сіре число.
@@ -240,7 +265,7 @@
       const nw = root.querySelector('.newwords');
       nw.innerHTML = (lv.words || []).map((w, k) => `<div class="nword"><canvas width="64" height="64" data-w="${k}" aria-label="Що робить «${esc(w.t)}» на панелі"></canvas><div><div class="nw-top"><span class="nw-tag">Нове слово</span> <span class="nw-blk" style="background:${w.c || '#5b80a5'}">${esc(w.t)}</span></div><p>${w.d}</p></div></div>`).join('');
       wordCanvases = [...nw.querySelectorAll('canvas')].map(cv => [cv.getContext('2d'), lv.words[+cv.dataset.w].demo]);
-      hintEl.textContent = ''; verdict.textContent = ''; verdict.className = 'verdict'; root.querySelectorAll('.trick-card').forEach(e => e.remove());
+      root.querySelector('.tcap').textContent = 'Повтори'; hintEl.textContent = ''; verdict.textContent = ''; verdict.className = 'verdict'; root.querySelectorAll('.trick-card').forEach(e => e.remove());
       tgtWrap.style.display = lv.target ? '' : 'none';
       root.querySelector('[data-a="check"]').textContent = lv.free ? 'Готово!' : 'Перевірити';
       root.querySelector('[data-a="hint"]').style.display = lv.hints && lv.hints.length ? '' : 'none';
@@ -276,7 +301,7 @@
     root.querySelector('[data-a="hint"]').onclick = () => {
       const lv = L[cur];
       if (hintStep < lv.hints.length) { hintEl.textContent = '💡 ' + lv.hints[hintStep++]; return; }
-      if (confirm('Показати готові блоки? Твої блоки зникнуть.')) { loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution), ws); loading = false; compile(); hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
+      if (confirm('Показати готові блоки? Твої блоки зникнуть.')) { loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution), ws); loading = false; compile(); verdict.textContent = ''; verdict.className = 'verdict'; hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
     };
     root.querySelector('[data-a="reset"]').onclick = () => {
       if (!confirm('Прибрати всі блоки з цього рівня?')) return;
@@ -297,10 +322,14 @@
       hintEl.textContent = 'Відкрився пульт картини. Натисни там «Так, показати на картині». Не відкрився? Телефон має бути в тій самій мережі, що й картина.';
     };
     const coords = root.querySelector('.coords');
-    const showXY = e => { const r = myCv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e;
-      const x = Math.floor((p.clientX - r.left) / r.width * N), y = Math.floor((p.clientY - r.top) / r.height * N);
-      if (x >= 0 && x < N && y >= 0 && y < N) coords.textContent = 'x = ' + x + ', y = ' + y; };
-    myCv.addEventListener('mousemove', showXY); myCv.addEventListener('touchstart', showXY, {passive: true}); myCv.addEventListener('touchmove', showXY, {passive: true});
+    // Адреса пікселя під пальцем — і на своїй панелі, і на картинці-зразку.
+    const watchXY = (cv, out) => {
+      const show = e => { const r = cv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e;
+        const x = Math.floor((p.clientX - r.left - cv.clientLeft) / cv.clientWidth * N), y = Math.floor((p.clientY - r.top - cv.clientTop) / cv.clientHeight * N);
+        if (x >= 0 && x < N && y >= 0 && y < N) out.textContent = 'x = ' + x + ', y = ' + y; };
+      cv.addEventListener('mousemove', show); cv.addEventListener('touchstart', show, {passive: true}); cv.addEventListener('touchmove', show, {passive: true});
+    };
+    watchXY(myCv, coords); watchXY(tgtCv, root.querySelector('.tcap'));
 
     const t0 = performance.now();
     (function frame(now) {

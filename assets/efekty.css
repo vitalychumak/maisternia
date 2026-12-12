@@ -25,7 +25,7 @@ main.wide{max-width:1240px}
 .coords{font:600 .95rem var(--mono);color:var(--mut);min-height:1.5em;padding-left:28px}
 .err{color:var(--stop);font-weight:600;min-height:1.4em}
 .pic{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-@media (max-width:900px){.work{grid-template-columns:1fr}.ws{height:440px}.mine{max-width:440px}}
+@media (max-width:900px){.work{grid-template-columns:1fr}.ws{height:540px}.mine{max-width:440px}}
 @media (max-width:520px){.task{grid-template-columns:1fr}.tgt canvas{width:128px;height:128px}}
 
 /* «Нове слово»: термін → результат на панелі */
@@ -44,3 +44,7 @@ main.wide{max-width:1240px}
 .trick-card a{font-weight:600}
 
 .mine-title{font:700 1rem var(--display);padding-left:28px}
+
+/* Прозоре тло смуги прокрутки Blockly лежить поверх блоків і ловить палець: чіплятися має лише сам бігунок */
+.blocklyFlyoutScrollbar,.blocklyFlyoutScrollbar *{pointer-events:none}
+.blocklyFlyoutScrollbar .blocklyScrollbarHandle{pointer-events:auto}

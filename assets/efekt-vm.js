@@ -45,6 +45,8 @@
         case 'logic_operation': expr(IN('A')); expr(IN('B')); emit(F('OP') === 'OR' ? 'or' : 'and'); return;
         case 'logic_negate': expr(IN('BOOL')); emit('not'); return;
         case 'logic_boolean': emit('n', F('BOOL') === 'TRUE' ? 1 : 0); return;
+        // «x від A до B»: прошивка нічого нового не вчить — це звичайні ge, le, and
+        case 'k_x_btw': case 'k_y_btw': { const v = T === 'k_x_btw' ? 'x' : 'y'; emit(v); expr(IN('A')); emit('ge'); emit(v); expr(IN('B'), 63); emit('le'); emit('and'); return; }
         case 'k_blink': expr(IN('P'), 1); emit('blink'); return;
         case 'k_stripe': expr(IN('S'), 20); emit('stripe'); return;
         case 'k_pick': { const h = F('C') || '#000000'; emit('col', parseInt(h.slice(1), 16)); return; }
@@ -56,6 +58,14 @@
     function stmts(b) {
       for (; b; b = b.getNextBlock()) {
         if (b.type === 'k_set') { const c = b.getInputTargetBlock('COLOR'); if (c) { expr(c); emit('set'); } continue; }
+        // «намалюй квадрат» = якщо (x від … до …) і (y від … до …) — фарбуй
+        if (b.type === 'k_rect') {
+          const c = b.getInputTargetBlock('COLOR'); if (!c) continue;
+          const side = (v, lo, hi) => { emit(v); expr(b.getInputTargetBlock(lo)); emit('ge'); emit(v); expr(b.getInputTargetBlock(hi), 63); emit('le'); emit('and'); };
+          side('x', 'X1', 'X2'); side('y', 'Y1', 'Y2'); emit('and');
+          const jz = emit('jz', 0); expr(c); emit('set'); code[jz][1] = code.length;
+          continue;
+        }
         if (b.type === 'controls_if') {
           const ends = [];
           let i = 0;
