@@ -177,6 +177,65 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
 
+  // Ефект по кабелю USB: Chrome або Edge на комп'ютері, правий роз'єм плати, «Веселка» від 0.1.11.
+  // Запит — рядок «@VES <сума байтів> <JSON>», відповідь — «@VES <JSON>».
+  const Kabel = (() => {
+    let port = null, q = 0; const waits = new Map(), fail = t => Object.assign(new Error(t), {kid: true});
+    const can = () => 'serial' in navigator;
+    async function read(p) {
+      const dec = new TextDecoder(); let buf = '';
+      try {
+        const r = p.readable.getReader();
+        for (;;) {
+          const {value, done} = await r.read(); if (done) break;
+          buf += dec.decode(value, {stream: true});
+          let i; while ((i = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, i), k = line.indexOf('@VES '); buf = buf.slice(i + 1);
+            if (k < 0) continue;
+            try { const a = JSON.parse(line.slice(k + 5)), w = waits.get(a.q); if (w) w(a); } catch (e) {}
+          }
+          if (buf.length > 20000) buf = '';
+        }
+      } catch (e) {}
+      if (port === p) port = null;   // кабель висмикнули
+    }
+    async function send(o) {
+      const json = JSON.stringify(o), bytes = new TextEncoder().encode(json), sum = bytes.reduce((a, b) => a + b, 0) & 0xFFFF;
+      const w = port.writable.getWriter();
+      try { await w.write(new TextEncoder().encode(`\n@VES ${sum} ${json}\n`)); } finally { w.releaseLock(); }
+    }
+    async function ask(o, ms) {
+      const id = ++q; let timer;
+      const got = new Promise(ok => { waits.set(id, ok); timer = setTimeout(() => ok(null), ms); });
+      try { await send(Object.assign({q: id}, o)); return await got; } finally { clearTimeout(timer); waits.delete(id); }
+    }
+    async function drop(forget) {
+      const p = port; port = null; if (!p) return;
+      try { if (forget && p.forget) await p.forget(); else await p.close(); } catch (e) {}
+    }
+    // Відкрити порт і дочекатися відповіді. Плата може саме запускатися й шукати Wi-Fi, тому питаємо до 25 с.
+    async function connect() {
+      if (port) return;
+      const known = await navigator.serial.getPorts(); let p;
+      try { p = known.length === 1 ? known[0] : await navigator.serial.requestPort(); }
+      catch (e) { throw fail('Порт не вибрано. Натисни кнопку ще раз і вибери «USB Serial».'); }
+      try { await p.open({baudRate: 115200, bufferSize: 16384}); }
+      catch (e) { throw fail('Порт зайнятий. Закрий інші вкладки з уроками та сторінку прошивки, перевір кабель і спробуй ще раз.'); }
+      port = p; read(p);
+    }
+    async function hello() {
+      for (let i = 0; i < 25 && port; i++) if (await ask({}, 1000)) return;
+      await drop(true);
+      throw fail('Картина не відповідає по кабелю. Поклич дорослих: кабель — у правий роз\'єм плати, прошивка — 0.1.11 або новіша.');
+    }
+    async function effect(prog, name) {
+      const a = await ask({n: name, c: prog.code}, 15000);
+      if (!a) throw fail('Картина не відповіла. Подивись на панель: якщо ефекту немає, надішли ще раз.');
+      if (!a.ok) throw fail('Не вийшло: ' + (a.error || 'невідома помилка') + '.');
+    }
+    return {can, connect, hello, effect};
+  })();
+
   function start(cfg) {
     const L = cfg.levels, KEY = 'efekty-' + cfg.lesson;
     const stars = store.get(KEY + '-stars', L.map(() => false));
@@ -187,7 +246,7 @@
       <section class="card task">
         <div class="tgt"><canvas width="64" height="64" aria-label="Картинка, яку треба повторити"></canvas><span class="tcap">Повтори</span></div>
         <div class="ttext"><h2></h2><p class="tdesc"></p><div class="newwords"></div>
-          <div class="tbtns"><button class="btn go" type="button" data-a="check">Перевірити</button><button class="btn ghost" type="button" data-a="hint">Підказка</button><button class="btn ghost" type="button" data-a="reset">Почати заново</button><button class="btn ghost" type="button" data-a="send">🖼 Надіслати на картину</button></div>
+          <div class="tbtns"><button class="btn go" type="button" data-a="check">Перевірити</button><button class="btn ghost" type="button" data-a="hint">Підказка</button><button class="btn ghost" type="button" data-a="reset">Почати заново</button><button class="btn ghost" type="button" data-a="send">🖼 Надіслати на картину</button><button class="btn ghost" type="button" data-a="cable" hidden>🔌 Надіслати кабелем</button></div>
           <p class="hintbox" role="status"></p><p class="verdict" role="status"></p></div>
       </section>
       <section class="work">
@@ -327,6 +386,23 @@
       addr = a.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); store.set('efekty-addr', addr);
       window.open('http://' + addr + '/#e=' + EfektVM.encode(prog, name), '_blank');
       hintEl.textContent = 'Відкрився пульт картини. Натисни там «Так, показати на картині». Не відкрився? Телефон має бути в тій самій мережі, що й картина.';
+    };
+    const cableBtn = root.querySelector('[data-a="cable"]');
+    cableBtn.hidden = !Kabel.can();
+    cableBtn.onclick = async () => {
+      compile();
+      if (!prog || !window.EfektVM || prog.code.length <= 1) { hintEl.textContent = 'Спершу склади ефект із блоків — тоді його можна надіслати на картину.'; return; }
+      const sent = prog, title = L[cur].title;
+      cableBtn.disabled = true;
+      try {
+        await Kabel.connect();          // спершу порт: вікно вибору браузер показує лише одразу після натискання
+        const name = (prompt('Як назвеш свій ефект?', title) || '').trim();
+        if (!name) return;
+        hintEl.textContent = 'З\'єднуюся з картиною по кабелю…';
+        await Kabel.hello(); await Kabel.effect(sent, name);
+        hintEl.textContent = `Готово! «${name}» уже на картині. Подивись на панель!`;
+      } catch (e) { hintEl.textContent = e.kid ? e.message : 'Зв\'язок по кабелю обірвався. Перевір кабель і спробуй ще раз.'; }
+      finally { cableBtn.disabled = false; }
     };
     const coords = root.querySelector('.coords');
     // Адреса пікселя під пальцем — і на своїй панелі, і на картинці-зразку.

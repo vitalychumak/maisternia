@@ -41,8 +41,8 @@ esp-web-install-button button{font:600 1.05rem var(--body);border:0;border-radiu
 <section class="card">
   <h2>2. Натиснути кнопку</h2>
   <div class="install">
-    <esp-web-install-button manifest="veselka-fw/manifest.json?v=0.1.10">
-      <button slot="activate">Встановити «Веселку» 0.1.10</button>
+    <esp-web-install-button manifest="veselka-fw/manifest.json?v=0.1.11">
+      <button slot="activate">Встановити «Веселку» 0.1.11</button>
       <span slot="unsupported"><b>Цей браузер не вміє прошивати.</b> Відкрийте сторінку в Chrome або Edge на ноутбуці.</span>
       <span slot="not-allowed"><b>Потрібне безпечне з'єднання (https).</b> Відкрийте сторінку з сайту, а не з файлу.</span>
     </esp-web-install-button>
@@ -89,6 +89,8 @@ esp-web-install-button button{font:600 1.05rem var(--body);border:0;border-radiu
 <section class="card">
   <h2>5. Ефекти дитини</h2>
   <p>В уроках є кнопка <b>«Надіслати на картину»</b>. Вона відкриває пульт з готовим ефектом — лишається натиснути <b>«Так, показати на картині»</b>. Телефон або планшет має бути в тій самій мережі, що й картина. Детально для дитини — <a href="urok-a1-4.html">урок А1.4 «Мій ефект на стіні»</a>.</p>
+  <p><b>По кабелю, без Wi-Fi</b> (від версії 0.1.11). Плата з'єднана з комп'ютером через <b>правий</b> роз'єм → в уроці кнопка <b>«Надіслати кабелем»</b> → перший раз оберіть порт «USB Serial» → назва ефекту. Ефект одразу показується і зберігається на платі. Працює в Chrome та Edge на комп'ютері; телефон і планшет — через Wi-Fi.</p>
+  <p class="note">Порт одночасно тримає лише одна вкладка. Перед оновленням прошивки закрийте вкладки з уроками, а перед уроком — цю сторінку.</p>
 </section>
 
 <section class="card">
