@@ -26,6 +26,7 @@
   Object.assign(Blockly.Msg, {LOGIC_OPERATION_AND: 'і', LOGIC_OPERATION_OR: 'або', MATH_RANDOM_INT_TITLE: 'випадкове число від %1 до %2'});   // на блоці те саме слово, що й в уроці
   const PAL = ['#ff0000', '#ff8000', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#8000ff', '#ff00ff', '#ffffff', '#000000'];
   const PALT = ['червоний', 'помаранчевий', 'жовтий', 'зелений', 'блакитний', 'синій', 'фіолетовий', 'рожевий', 'білий', 'чорний'];
+  const MINE = ['квітка', 'дерево', 'рибка', 'будинок', 'ракета'].map(n => [n, n]);
   const NAMES = ['розмір', 'погляд', 'місце', 'швидкість', 'число'].map(n => [n, n]);
   Blockly.common.defineBlocksWithJsonArray([
     {type: 'k_root', message0: 'Кожен піксель: %1 %2', args0: [{type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], colour: 45, tooltip: 'Тут живе твоє правило. Його виконує кожен піксель.'},
@@ -37,6 +38,8 @@
       {type: 'input_value', name: 'V', check: 'Number'}, {type: 'input_end_row'}, {type: 'field_number', name: 'P', value: 0, precision: 1}, {type: 'field_number', name: 'Q', value: 63, precision: 1}], inputsInline: true, output: 'Colour', colour: 330, tooltip: 'На першому числі — чистий перший колір, на другому — чистий другий. А між ними вони змішуються.'},
     {type: 'k_tile', message0: 'повтори плиткою %1 розмір %2 %3 %4', args0: [{type: 'input_dummy'}, {type: 'field_number', name: 'N', value: 32, min: 2, max: 64, precision: 1}, {type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], previousStatement: null, nextStatement: null, colour: 120, tooltip: 'Намалюй одну плитку — і вона повториться по всій панелі. У кожній плитці x та y починаються з 0.'},
     {type: 'k_mirror', message0: 'дзеркало %1 %2 %3', args0: [{type: 'field_dropdown', name: 'M', options: [['зліва направо', 'X'], ['згори вниз', 'Y'], ['на всі 4 боки', 'XY']]}, {type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], previousStatement: null, nextStatement: null, colour: 120, tooltip: 'Малюй зліва (або згори) — дзеркало домалює другу половину.'},
+    {type: 'k_def', message0: 'мій блок %1 %2 %3', args0: [{type: 'field_dropdown', name: 'V', options: MINE}, {type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], colour: 290, tooltip: 'Намалюй тут фігуру один раз. Як у плитці, x та y починаються з 0.'},
+    {type: 'k_call', message0: '%1 %2 праворуч на %3 %4 вниз на %5', args0: [{type: 'field_dropdown', name: 'V', options: MINE}, {type: 'input_end_row'}, {type: 'input_value', name: 'X', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'Y', check: 'Number'}], inputsInline: true, previousStatement: null, nextStatement: null, colour: 290, tooltip: 'Малює твій блок, зсунутий праворуч і вниз'},
     {type: 'k_let', message0: 'чарівне число %1 = %2', args0: [{type: 'field_dropdown', name: 'V', options: NAMES}, {type: 'input_value', name: 'N', check: 'Number'}], inputsInline: true, previousStatement: null, nextStatement: null, colour: 25, tooltip: 'Запам\'ятовує число під цією назвою. Далі в програмі замість числа став назву.'},
     {type: 'k_var', message0: '%1', args0: [{type: 'field_dropdown', name: 'V', options: NAMES}], output: 'Number', colour: 25, tooltip: 'Тут стоїть те число, яке записано нагорі в «чарівне число»'},
     {type: 'k_x', message0: 'x', output: 'Number', colour: 200, tooltip: 'Стовпчик: 0 зліва … 63 справа'},
@@ -99,6 +102,9 @@
     ar: (op, a, b) => blk(B('math_arithmetic', {fields: {OP: op}, inputs: {A: a, B: b}})),
     blink: p => blk(B('k_blink', {inputs: {P: S.n(p)}})),
     stripe: s => blk(B('k_stripe', {inputs: {S: S.n(s)}})),
+    call: (name, x, y) => B('k_call', {fields: {V: name}, inputs: {X: typeof x === 'number' ? S.n(x) : x, Y: typeof y === 'number' ? S.n(y) : y}}),
+    def: (name, body) => B('k_def', {fields: {V: name}, inputs: body ? {DO: {block: body}} : {}}),
+    prog: (body, ...defs) => ({body, defs}),   // програма разом зі своїми блоками
     let: (name, v) => B('k_let', {fields: {V: name}, inputs: {N: typeof v === 'number' ? S.n(v) : v}}),
     v: name => blk(B('k_var', {fields: {V: name}})),
     add: (a, b) => S.ar('ADD', typeof a === 'number' ? S.n(a) : a, typeof b === 'number' ? S.n(b) : b),
@@ -118,7 +124,8 @@
     // шари: кожна наступна команда малює поверх попередньої
     layers: list => list.reduceRight((next, b) => next ? Object.assign({}, b, {next: {block: next}}) : b, null)
   };
-  const state = body => ({blocks: {languageVersion: 0, blocks: [B('k_root', {x: 24, y: 24, deletable: false, inputs: body ? {DO: {block: body}} : {}})]}});
+  const state = p => { const body = p && p.defs ? p.body : p, defs = p && p.defs || [];
+    return {blocks: {languageVersion: 0, blocks: [B('k_root', {x: 24, y: 24, deletable: false, inputs: body ? {DO: {block: body}} : {}})].concat(defs.map((d, i) => Object.assign({x: 264, y: 24 + i * 320, deletable: false}, d)))}}; };
 
   const num = v => ({shadow: {type: 'math_number', fields: {NUM: v}}});
   const TB = {
@@ -128,6 +135,8 @@
     k_set_rgb: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rgb', inputs: {R: num(255), G: num(0), B: num(0)}}}}},
     k_set_rainbow: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rainbow', inputs: {N: num(0)}}}}},
     x_plus_t: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_x'}}, B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: {block: {type: 'k_t'}}, B: num(20)}}}}},
+    k_def: {kind: 'block', type: 'k_def'}, k_call: {kind: 'block', type: 'k_call', inputs: {X: num(0), Y: num(0)}},
+    call_tree: {kind: 'block', type: 'k_call', fields: {V: 'дерево'}, inputs: {X: num(0), Y: num(0)}}, call_fish: {kind: 'block', type: 'k_call', fields: {V: 'рибка'}, inputs: {X: num(0), Y: num(0)}}, call_house: {kind: 'block', type: 'k_call', fields: {V: 'будинок'}, inputs: {X: num(0), Y: num(0)}},
     let_size: {kind: 'block', type: 'k_let', fields: {V: 'розмір'}, inputs: {N: num(5)}}, size: {kind: 'block', type: 'k_var', fields: {V: 'розмір'}},
     let_place: {kind: 'block', type: 'k_let', fields: {V: 'місце'}, inputs: {N: num(0)}}, place: {kind: 'block', type: 'k_var', fields: {V: 'місце'}},
     plus_look: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(18), B: {block: {type: 'k_var', fields: {V: 'погляд'}}}}},
@@ -334,8 +343,22 @@
         if (home) { const at = keep.getRelativeToSurfaceXY(); keep.moveBy(24 - at.x, 24 - at.y); }
       } finally { Blockly.Events.setGroup(false); }
     }
+    // Програма виросла й залізла на «мій блок»? Відсуваємо «мій блок» праворуч, щоб усе було видно.
+    function apart() {
+      if (ws.isDragging()) return;
+      const rootB = ws.getTopBlocks(false).find(b => b.type === 'k_root'); if (!rootB) return;
+      const r = rootB.getBoundingRectangle(), undo = Blockly.Events.getRecordUndo();
+      Blockly.Events.setRecordUndo(false);
+      try {
+        for (const d of ws.getTopBlocks(false)) {
+          if (d.type !== 'k_def') continue;
+          const q = d.getBoundingRectangle();
+          if (q.left < r.right + 12 && q.right > r.left && q.top < r.bottom && q.bottom > r.top) d.moveBy(Math.ceil((r.right + 24 - q.left) / 24) * 24, 0);
+        }
+      } finally { Blockly.Events.setRecordUndo(undo); }
+    }
     function compile() {
-      oneRoot(false);
+      oneRoot(false); apart();
       const rootB = ws.getTopBlocks(false).find(b => b.type === 'k_root');
       // Малюємо тим самим виконавцем, що й прошивка картини: що бачиш тут — те буде на стіні.
       try {
@@ -348,7 +371,7 @@
         }
         fn(0, 0, 0); errEl.textContent = '';
       } catch (e) { prog = null; fn = () => [0, 0, 0]; errEl.textContent = e.kid ? e.message : /задовга/.test(e.message) ? 'Програма вже завелика для картини. Прибери якийсь блок — і вона запрацює.' : 'Щось не складається. Перевір, чи всі віконця блоків заповнені.'; }
-      if (!errEl.textContent && ws.getTopBlocks(false).some(b => b.type !== 'k_root')) errEl.textContent = 'Деякі блоки лежать окремо. Працюють тільки ті, що всередині жовтого «Кожен піксель».';
+      if (!errEl.textContent && ws.getTopBlocks(false).some(b => b.type !== 'k_root' && b.type !== 'k_def')) errEl.textContent = 'Деякі блоки лежать окремо. Працюють тільки ті, що всередині «Кожен піксель» або «мій блок».';
       if (!loading) store.set(KEY + '-ws-' + cur, Blockly.serialization.workspaces.save(ws));
     }
     let tmr = 0;
@@ -358,7 +381,10 @@
       if (e.type === Blockly.Events.BLOCK_DRAG && !e.isStart && !loading) {
         const b = ws.getBlockById(e.blockId), rootB = ws.getTopBlocks(false).find(x => x.type === 'k_root');
         if (b && rootB && !b.getParent() && b.previousConnection) {
-          const inp = rootB.getInput('DO').connection;
+          // найближча «шапка»: жовтий «Кожен піксель» або фіолетовий «мій блок»
+          const p0 = b.getRelativeToSurfaceXY(), far = h => { const r = h.getBoundingRectangle(); return Math.hypot(Math.max(r.left - p0.x, 0, p0.x - r.right), Math.max(r.top - p0.y, 0, p0.y - r.bottom)); };
+          const hats = b.type === 'k_let' ? [rootB] : [rootB, ...ws.getTopBlocks(false).filter(x => x.type === 'k_def')];
+          const inp = hats.reduce((m, h) => far(h) < far(m) ? h : m).getInput('DO').connection;
           if (b.type === 'k_let') { setTimeout(() => { try { inp.connect(b.previousConnection); } catch (x) {} }, 0); return; }   // чарівне число — завжди нагору
           let last = inp.targetBlock();
           while (last && last.getNextBlock()) last = last.getNextBlock();
@@ -422,7 +448,7 @@
     root.querySelector('[data-a="check"]').onclick = () => {
       compile(); root.querySelectorAll('.trick-card').forEach(e => e.remove());
       const lv = L[cur];
-      if (ws.getTopBlocks(false).some(b => b.type !== 'k_root')) {
+      if (ws.getTopBlocks(false).some(b => b.type !== 'k_root' && b.type !== 'k_def')) {
         verdict.className = 'verdict no';
         verdict.textContent = 'Якийсь блок лежить окремо. Підсунь його у виїмку жовтого блока «Кожен піксель» (або в кружечок рожевого блока), щоб він клацнув на місце.';
         return;

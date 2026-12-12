@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261212l">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212m">
 </head>
 <body data-lesson="a1-11">
 <main class="wide">
@@ -20,14 +20,14 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a1-10.html">← Урок А1.10</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a1-10.html">← Урок А1.10</a><a href="urok-a1-12.html">Урок А1.12 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261212l"></script>
-<script src="../assets/efekty.js?v=20261212l"></script>
+<script src="../assets/efekt-vm.js?v=20261212m"></script>
+<script src="../assets/efekty.js?v=20261212m"></script>
 <script>
 const S = Efekty.S, H = Efekty.H;
 const WHITE = [255, 255, 255], BLACK = [0, 0, 0], RED = [255, 0, 0], YELLOW = [255, 255, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 255], CYAN = [0, 255, 255];
@@ -55,7 +55,7 @@ const white = [S.circle(18, 32, 11, '#ffffff'), S.circle(45, 32, 11, '#ffffff')]
 const P = n => S.add(n, S.v('місце')), G = n => S.add(n, S.v('погляд'));
 const auto = (w1, w2) => [S.rect(0, 63, 46, 63, '#00ff00'), S.rect(S.v('місце'), P(21), 30, 40, '#ff0000'), S.rect(P(5), P(16), 22, 29, '#00ffff'), S.circle(w1, 42, 3, '#ffff00'), S.circle(w2, 42, 3, '#ffff00')];
 
-Efekty.start({lesson: 'a1-11', phoneScale: 0.64, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+Efekty.start({lesson: 'a1-11', phoneScale: 0.64, next: 'urok-a1-12.html', nextTitle: 'урок А1.12 «Мій блок»', levels: [
   {title: 'Одне на всіх', trick: {id: 'odne', name: 'Зміни одне число', what: 'Змінюється одразу все, де стоїть ця назва.', how: '«чарівне число розмір = …» нагорі, а в колах замість числа — «розмір».'}, words: [
     {t: 'чарівне число', c: '#a5745b', d: 'Це коробочка з іменем, а в ній лежить число. Поклади в коробочку інше число — і зміняться <b>всі</b> фігури, де написано її ім\'я.', demo: (x, y, t) => { const r = [3, 6, 9][Math.floor(t / 1.2) % 3]; return [12, 32, 52].some(c => H.disk(x, y, c, 32, r)) ? [255, 128, 0] : BLACK; }}],
    text: 'Три намистинки готові, але замалі. Знайди на картинці, який у них <b>радіус</b>, і зроби такі самі. Міняти можна <b>лише одне число</b>!',

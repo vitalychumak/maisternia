@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.12. Мій блок</title>
+<meta name="description" content="Мій блок: навчи програму нового слова — і з одного дерева виросте ліс.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212m">
+</head>
+<body data-lesson="a1-12">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.12</div>
+  <h1>Мій блок</h1>
+  <p>Пам'ятаєш у Scratch розділ <b>«Мої блоки»</b>? Тут так само: намалюєш квітку один раз, даси їй назву — і далі вистачить одного блока, щоб посадити ще одну.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-11.html">← Урок А1.11</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261212m"></script>
+<script src="../assets/efekty.js?v=20261212m"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], RED = [255, 0, 0], YELLOW = [255, 255, 0], ORANGE = [255, 128, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 255], PINK = [255, 0, 255];
+const at = (x, y, x1, x2, y1, y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
+
+// Кожен колір перевіряємо окремо, а тло впритул до фігур — ще окремо: так видно, коли фігура завелика або лишився слід.
+const check = (target, times, part, tol) => fn => {
+  const sum = {};
+  for (const t of times) {
+    const g = []; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) g.push(target(x, y, t));
+    const dark = (x, y) => x < 0 || y < 0 || x > 63 || y > 63 || g[y * 64 + x].join() === '0,0,0';
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const a = fn(x, y, t), b = g[y * 64 + x];
+      const k = !dark(x, y) ? b.join() : dark(x + 3, y) && dark(x - 3, y) && dark(x, y + 3) && dark(x, y - 3) ? 'far' : 'near';
+      const z = sum[k] || (sum[k] = [0, 0]); z[0]++; if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > tol) z[1]++;
+    }
+  }
+  return Object.entries(sum).every(([k, z]) => z[1] <= z[0] * (k === 'near' ? 0.4 : k === 'far' ? 0.03 : part));
+};
+// фігури, як вони намальовані у «мій блок»: null — порожньо
+const flower = (x, y) => H.disk(x, y, 7, 7, 3) ? YELLOW : H.disk(x, y, 7, 7, 7) ? PINK : at(x, y, 5, 9, 15, 30) ? GREEN : null;
+const tree = (x, y) => H.disk(x, y, 8, 8, 8) ? GREEN : at(x, y, 7, 9, 17, 25) ? ORANGE : null;
+const fish = (x, y) => H.disk(x, y, 10, 6, 6) ? ORANGE : at(x, y, 0, 3, 2, 10) ? YELLOW : null;
+const house = (x, y) => at(x, y, 6, 11, 13, 19) ? YELLOW : at(x, y, 0, 17, 8, 24) ? RED : at(x, y, 3, 14, 3, 7) ? WHITE : null;
+// список [фігура, праворуч, вниз]: наступна лежить поверх попередньої
+const scene = list => (x, y, t) => { for (let i = list.length; i--;) { const [f, dx, dy] = list[i], c = f(x - (typeof dx === 'number' ? dx : dx(t)), y - dy); if (c) return c; } return BLACK; };
+const pong = v => t => H.pong(t, 0, 47, v);
+
+const myFlower = S.def('квітка', S.layers([S.rect(5, 9, 15, 30, '#00ff00'), S.circle(7, 7, 7, '#ff00ff'), S.circle(7, 7, 3, '#ffff00')]));
+const myTree = S.def('дерево', S.layers([S.rect(7, 9, 17, 25, '#ff8000'), S.circle(8, 8, 8, '#00ff00')]));
+const myFish = S.def('рибка', S.layers([S.rect(0, 3, 2, 10, '#ffff00'), S.circle(10, 6, 6, '#ff8000')]));
+const wall = S.rect(0, 17, 8, 24, '#ff0000'), roof = S.rect(3, 14, 3, 7, '#ffffff'), glass = S.rect(6, 11, 13, 19, '#ffff00');
+const F = (x, y) => S.call('квітка', x, y), D = (x, y) => S.call('дерево', x, y), R = (x, y) => S.call('рибка', x, y), B = (x, y) => S.call('будинок', x, y);
+const garden = scene([[flower, 2, 20], [flower, 24, 20], [flower, 46, 20]]);
+const wood = scene([[tree, 0, 0], [tree, 40, 4], [tree, 20, 34]]);
+const sea = scene([[fish, pong(10), 4], [fish, pong(30), 25], [fish, pong(20), 46]]);
+const town = scene([[house, 2, 30], [house, 23, 30], [house, 44, 30]]);
+
+Efekty.start({lesson: 'a1-12', phoneScale: 0.6, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+  {title: 'Клумба', trick: {id: 'vyklyk', name: 'Поклич свій блок', what: 'Ціла фігура з\'являється ще раз — в іншому місці.', how: 'блок «квітка» в жовтому «Кожен піксель»: скільки праворуч і скільки вниз.'}, words: [
+    {t: 'мій блок', c: '#995ba5', d: 'Фігуру намальовано один раз, у лівому верхньому куті. А блок «квітка» каже, <b>на скільки її посунути</b>: 0, 22, 44 праворуч.', demo: (x, y, t) => { const k = Math.floor(t / 1.2) % 3; return flower(x - k * 22 - 2, y - 16) || (flower(x - 2, y - 16) ? [60, 60, 70] : BLACK); }}],
+   text: 'Квітка вже готова — вона живе у фіолетовому «мій блок». Одна вже росте на клумбі. Посади ще <b>дві</b> такі самі! На скільки їх посунути праворуч — <b>знайди на картинці</b>.',
+   toolbox: ['k_call'], start: S.prog(F(2, 20), myFlower), target: garden, check: check(garden, [0], 0.3, 160),
+   no: 'Поки не збігається. Квіток три? Вони стоять на одній висоті?',
+   hints: ['Перетягни блок «квітка» в жовтий «Кожен піксель», під перший. Вниз — так само, 20.', 'Знайди на картинці середини квіток. У першої x = 9, у другої — 31, у третьої — 53.', 'Кожна наступна стоїть на 22 далі. Перша: 2. Друга: 2 + 22 = 24. Третя: 24 + 22 = 46.'],
+   solution: S.prog(S.layers([F(2, 20), F(24, 20), F(46, 20)]), myFlower)},
+
+  {title: 'Ліс', trick: {id: 'navchy', name: 'Навчи новий блок', what: 'Програма дізнається нове слово: «дерево».', how: 'фіолетовий «мій блок дерево», а всередині — малюнок одного дерева.'},
+   text: 'Блоки «дерево» вже розставлені, але лісу не видно: програма ще <b>не знає</b>, що таке дерево. Намалюй його у фіолетовому «мій блок»! Перше дерево стоїть у самому куті (праворуч 0, вниз 0) — числа бери з нього.',
+   toolbox: ['k_circle', 'k_rect'], start: S.prog(S.layers([D(0, 0), D(40, 4), D(20, 34)]), S.def('дерево')), target: wood, check: check(wood, [0], 0.2, 160),
+   no: 'Поки не збігається. Подивись на дерево в лівому верхньому куті: крона й стовбур такі самі?',
+   hints: ['Дереву треба дві фігури: зелений круг — крона, помаранчевий квадрат — стовбур. Обидві — у фіолетовий блок.', 'Крона тягнеться від x = 0 до x = 16. Отже, середина x = 8, середина y = 8, радіус 8.', 'Стовбур: x від 7 до 9, y від 17 до 25. Одне дерево намальовано — а виріс цілий ліс!'],
+   solution: S.prog(S.layers([D(0, 0), D(40, 4), D(20, 34)]), myTree)},
+
+  {title: 'Акваріум', trick: {id: 'gulyaty', name: 'Пусти блок гуляти', what: 'Ціла фігура пливе, і жодна частинка не відстає.', how: '«туди-сюди» у віконце «праворуч на».'},
+   text: 'Три рибки плавають <b>від 0 до 47</b> і назад, кожна зі своєю швидкістю: <b>10</b>, <b>20</b> і <b>30</b>. Яка де — побачиш на картинці.',
+   toolbox: ['k_pong', 'call_fish'], start: S.prog(S.layers([R(0, 4), R(0, 25), R(0, 46)]), myFish), target: sea, check: check(sea, [0, 0.8, 1.5, 2.3, 3.4], 0.3, 160),
+   no: 'Поки не збігається. Пливуть усі три рибки? Яка з них найшвидша?',
+   hints: ['Постав «туди-сюди» у віконце «праворуч на», поверх 0. Так — для кожної рибки.', 'У кожному «туди-сюди» — від 0 до 47. Відрізняється тільки швидкість.', 'Верхня рибка найповільніша — 10. Середня найшвидша — 30. Нижня — 20.'],
+   solution: S.prog(S.layers([R(S.pong(0, 47, 10), 4), R(S.pong(0, 47, 30), 25), R(S.pong(0, 47, 20), 46)]), myFish)},
+
+  {title: 'Знайди помилку', trick: {id: 'odyn-raz', name: 'Полагодь один раз', what: 'Виправляєш «мій блок» — і полагоджено всюди, де він стоїть.', how: 'шукай помилку спершу всередині фіолетового блока, а тоді — в числах зсуву.'},
+   text: 'На вулиці три будиночки. Але в <b>жодному</b> немає вікна, а один узагалі <b>злетів у повітря</b>. Дві помилки: одна у фіолетовому блоці, друга — в жовтому.',
+   toolbox: ['k_rect', 'call_house'], start: S.prog(S.layers([B(2, 30), B(23, 12), B(44, 30)]), S.def('будинок', S.layers([glass, wall, roof]))), target: town, check: check(town, [0], 0.2, 160),
+   no: 'Ще не полагоджено. Вікна світяться? Усі три будиночки стоять рівно?',
+   hints: ['Почни з того, що злетів. Перевір «вниз на» в трьох блоках «будинок»: одне число не таке, як інші.', 'Має бути 30 у кожного. Тепер вікно: воно є в програмі! Але його закриває стіна, бо вона намальована пізніше.', 'Вікно має бути останнім. Візьми червону стіну (за нею поїде й дах) і підсунь на самий верх фіолетового блока, над вікно.'],
+   solution: S.prog(S.layers([B(2, 30), B(23, 30), B(44, 30)]), S.def('будинок', S.layers([wall, roof, glass])))},
+
+  {title: 'Мій світ', text: 'Придумай свій блок і збудуй із нього цілу картинку! Ідеї:<br>• <b>космос</b>: блок «ракета», дві ракети літають угору-вниз з різною швидкістю;<br>• <b>вулиця</b>: блоки «будинок» і «дерево» разом;<br>• <b>килим</b>: блок «квітка» всередині «повтори плиткою»;<br>• <b>букет</b>: блок «квітка» в «дзеркалі».<br>Програма завелика? Плитка й дзеркало розмножують фігури майже задарма!<br>Готово — надішли на картину!',
+   toolbox: ['k_def', 'k_call', 'k_circle', 'k_rect', 'k_pong', 'k_set', 'k_set_mix', 'k_tile', 'k_mirror', 'let_size', 'size', 'when_set', 'k_star', 'y_gt_wave', 'k_rainbow', 'add', 'k_x', 'k_y', 'k_t', 'num'], free: true}
+]});
+</script>
+</body>
+</html>

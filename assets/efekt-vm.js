@@ -29,10 +29,17 @@
     const emit = (op, a) => { code.push(a === undefined ? [op] : [op, a]); return code.length - 1; };
     const num = v => { v = Number(v); return isFinite(v) ? v : 0; };
     // Що зараз означають x та y. Усередині «повтори плиткою» і «дзеркало» це адреса в одній плитці, а не на всій панелі. w, h — розмір плитки.
-    let at = {x: () => emit('x'), y: () => emit('y'), w: N, h: N};
-    function inside(next, body) { const old = at; at = Object.assign({}, old, next); try { stmts(body); } finally { at = old; } }
+    // rx, ry — сама адреса; ox, oy — сталий зсув «мого блока»: фігури з числами враховують його одразу, без зайвих команд.
+    const frame = f => { const g = Object.assign({rx: () => emit('x'), ry: () => emit('y'), ox: 0, oy: 0, hx: 0, hy: 0, w: N, h: N}, f);
+      g.x = () => { g.rx(); if (g.ox) { emit('n', g.ox); emit('-'); } }; g.y = () => { g.ry(); if (g.oy) { emit('n', g.oy); emit('-'); } }; return g; };
+    let at = frame({});
+    const base = o => ({rx: o.rx, ry: o.ry, ox: o.ox, oy: o.oy, hx: o.hx, hy: o.hy, w: o.w, h: o.h});
+    function inside(next, body) { const old = at; at = frame(Object.assign(base(old), next)); try { stmts(body); } finally { at = old; } }
+    // виконати f так, ніби ми ще зовні: у координатах і з числами того, хто викликав
+    const outside = (a, v, f) => { const a0 = at, v0 = vars; at = a; vars = v; try { f(); } finally { at = a0; vars = v0; } };
     // «чарівне число»: назва → вираз. Пам'яті у виконавця немає, тому вираз просто підставляємо щоразу, коли назва трапляється.
     let vars = {};
+    const defs = rootBlock && rootBlock.workspace ? rootBlock.workspace.getTopBlocks(false).filter(b => b.type === 'k_def') : [], calls = [];
     const kid = t => Object.assign(new Error(t), {kid: true});
     function withVar(name, fn) {
       const d = vars[name]; if (!d) throw kid('Число «' + name + '» ще нічого не знає. Постав «чарівне число ' + name + ' = …» на самий верх, над блоками, де воно потрібне.');
@@ -128,7 +135,13 @@
         // «намалюй квадрат» = якщо (x від … до …) і (y від … до …) — фарбуй
         if (b.type === 'k_rect') {
           const c = b.getInputTargetBlock('COLOR'); if (!c) continue;
-          const side = (v, lo, hi) => { at[v](); expr(b.getInputTargetBlock(lo)); emit('ge'); at[v](); expr(b.getInputTargetBlock(hi), 63); emit('le'); emit('and'); };
+          const edge = (v, name, dflt, op) => { const k = b.getInputTargetBlock(name), l = lit(k, dflt);
+            if (l !== null) { at['r' + v](); emit('n', l + at['o' + v]); } else { at[v](); expr(k); } emit(op); };
+          const side = (v, lo, hi) => {
+            const a = lit(b.getInputTargetBlock(lo), 0), z = lit(b.getInputTargetBlock(hi), 63);
+            // Адреса рухається (довгий вираз) — беремо її один раз: від a до z — це (v − середина)² ≤ (половина)².
+            if (a !== null && z !== null && a <= z && at['h' + v]) { at['r' + v](); emit('n', (a + z) / 2 + at['o' + v]); emit('-'); emit('n', 2); emit('^'); emit('n', (z - a) * (z - a) / 4); emit('le'); return; }
+            edge(v, lo, 0, 'ge'); edge(v, hi, 63, 'le'); emit('and'); };
           side('x', 'X1', 'X2'); side('y', 'Y1', 'Y2'); emit('and');
           const jz = emit('jz', 0); expr(c); emit('set'); code[jz][1] = code.length;
           continue;
@@ -137,23 +150,35 @@
         if (b.type === 'k_circle') {
           const c = b.getInputTargetBlock('COLOR'); if (!c) continue;
           const IN = n => b.getInputTargetBlock(n), r = lit(IN('R'), 5);
-          at.x(); expr(IN('X'), 32); emit('-'); emit('n', 2); emit('^');
-          at.y(); expr(IN('Y'), 32); emit('-'); emit('n', 2); emit('^'); emit('+');
+          const from = (v, k) => { const l = lit(k, 32); if (l !== null) { at['r' + v](); emit('n', l + at['o' + v]); } else { at[v](); expr(k); } emit('-'); emit('n', 2); emit('^'); };
+          from('x', IN('X')); from('y', IN('Y')); emit('+');
           if (r !== null) emit('n', (r + 0.5) * (r + 0.5)); else { expr(IN('R')); emit('n', 0.5); emit('+'); emit('n', 2); emit('^'); }
           emit('le'); const jz = emit('jz', 0); expr(c); emit('set'); code[jz][1] = code.length;
+          continue;
+        }
+        // «мій блок»: вставляємо його малюнок сюди, зсунутий праворуч на X і вниз на Y
+        if (b.type === 'k_call') {
+          const name = b.getFieldValue('V'), d = defs.filter(x => x.getFieldValue('V') === name), o = at, v = vars, next = {};
+          if (!d.length) throw kid('Програма ще не знає блока «' + name + '». Постав поруч «мій блок ' + name + '» і намалюй щось усередині.');
+          if (d.length > 1) throw kid('Є два «мій блок ' + name + '». Залиш один або дай другому іншу назву.');
+          if (calls.includes(name)) throw kid('Блок «' + name + '» кличе сам себе — так він малювався б без кінця. Прибери його зсередини.');
+          const X = b.getInputTargetBlock('X'), Y = b.getInputTargetBlock('Y'), lx = lit(X, 0), ly = lit(Y, 0);
+          if (lx !== null) next.ox = o.ox + lx; else { next.rx = () => outside(o, v, () => { at.x(); expr(X); emit('-'); }); next.ox = 0; next.hx = 1; }
+          if (ly !== null) next.oy = o.oy + ly; else { next.ry = () => outside(o, v, () => { at.y(); expr(Y); emit('-'); }); next.oy = 0; next.hy = 1; }
+          calls.push(name); try { inside(next, d[0].getInputTargetBlock('DO')); } finally { calls.pop(); }
           continue;
         }
         // «повтори плиткою»: x та y починаються з нуля в кожній плитці
         if (b.type === 'k_tile') {
           const n = Math.max(2, Math.round(num(b.getFieldValue('N')))), o = at;
-          inside({x: () => { o.x(); emit('n', n); emit('%'); }, y: () => { o.y(); emit('n', n); emit('%'); }, w: n, h: n}, b.getInputTargetBlock('DO'));
+          inside({rx: () => { o.x(); emit('n', n); emit('%'); }, ry: () => { o.y(); emit('n', n); emit('%'); }, ox: 0, oy: 0, w: n, h: n}, b.getInputTargetBlock('DO'));
           continue;
         }
         // «дзеркало»: права половина повторює ліву, нижня — верхню
         if (b.type === 'k_mirror') {
           const m = b.getFieldValue('M'), o = at, next = {};
-          if (m !== 'Y') { next.x = fold(o.x, o.w); next.w = Math.ceil(o.w / 2); }
-          if (m !== 'X') { next.y = fold(o.y, o.h); next.h = Math.ceil(o.h / 2); }
+          if (m !== 'Y') { next.rx = fold(o.x, o.w); next.ox = 0; next.w = Math.ceil(o.w / 2); }
+          if (m !== 'X') { next.ry = fold(o.y, o.h); next.oy = 0; next.h = Math.ceil(o.h / 2); }
           inside(next, b.getInputTargetBlock('DO'));
           continue;
         }
