@@ -14,7 +14,8 @@
     rgb: (r, g, b) => [clamp(r), clamp(g), clamp(b)],
     rainbow: n => hsv((((+n || 0) % N) + N) % N * 360 / N),
     blink: (t, p) => Math.floor(t / Math.max(0.1, +p || 1)) % 2 === 0,
-    stripe: (x, t, s) => x === Math.round(t * (+s || 0)) % N
+    stripe: (x, t, s) => x === Math.round(t * (+s || 0)) % N,
+    wave: (x, t, h, l, v) => Math.round(32 + h * Math.sin(((x - t * v) % l) / l * 2 * Math.PI))
   };
 
   // ---------- блоки ----------
@@ -33,6 +34,8 @@
     {type: 'k_blink', message0: 'світло ввімкнене (блимає раз на %1 с)', args0: [{type: 'input_value', name: 'P', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160},
     {type: 'k_stripe', message0: 'піксель на бігучій смужці (швидкість %1)', args0: [{type: 'input_value', name: 'S', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160},
     {type: 'k_star', message0: 'зірка (один піксель із %1)', args0: [{type: 'input_value', name: 'N', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160, tooltip: 'Піксель один раз кинув кубик і запам\'ятав, чи він зірка. Більше число — менше зірок.'},
+    {type: 'k_wave', message0: 'хвиля %1 висота %2 %3 довжина %4 %5 швидкість %6', args0: [{type: 'input_end_row'}, {type: 'input_value', name: 'H', check: 'Number'}, {type: 'input_end_row'},
+      {type: 'input_value', name: 'L', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Називає рядок, де верх води в цьому стовпчику. Посередині — рядок 32.'},
     {type: 'k_x_btw', message0: 'x від %1 до %2', args0: [{type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 200, tooltip: 'Стовпчики від першого числа до другого'},
     {type: 'k_y_btw', message0: 'y від %1 до %2', args0: [{type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 200, tooltip: 'Рядки від першого числа до другого'},
     {type: 'k_rect', message0: 'намалюй квадрат %1 x від %2 до %3 %4 y від %5 до %6 %7 колір %8', args0: [{type: 'input_end_row'},
@@ -83,6 +86,7 @@
     ifelse: (c, a, b) => B('controls_if', {extraState: {hasElse: true}, inputs: {IF0: c, DO0: {block: a}, ELSE: {block: b}}}),
     rnd: (a, b) => blk(B('math_random_int', {inputs: {FROM: S.n(a), TO: S.n(b)}})),
     star: n => blk(B('k_star', {inputs: {N: S.n(n)}})),
+    wave: (h, l, v) => blk(B('k_wave', {inputs: {H: S.n(h), L: S.n(l), V: S.n(v)}})),
     or: (a, b) => blk(B('logic_operation', {fields: {OP: 'OR'}, inputs: {A: a, B: b}})),
     xb: (a, b) => blk(B('k_x_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
     yb: (a, b) => blk(B('k_y_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
@@ -126,6 +130,9 @@
     when_set: {kind: 'block', type: 'controls_if', inputs: {DO0: {block: {type: 'k_set', inputs: {COLOR: {shadow: {type: 'k_pick', fields: {C: '#ff0000'}}}}}}}},
     when_blink: {kind: 'block', type: 'controls_if', inputs: {IF0: {block: {type: 'k_blink', inputs: {P: num(1)}}}}},
     k_rect: {kind: 'block', type: 'k_rect', inputs: {X1: num(0), X2: num(63), Y1: num(0), Y2: num(63), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffff00'}}}}},
+    y_gt_wave: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}, inputs: {A: {block: {type: 'k_y'}}, B: {block: {type: 'k_wave', inputs: {H: num(4), L: num(64), V: num(0)}}}}},
+    k_wave: {kind: 'block', type: 'k_wave', inputs: {H: num(8), L: num(64), V: num(20)}},
+    k_set_wavy: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rainbow', inputs: {N: {block: {type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_y'}}, B: {block: {type: 'k_wave', inputs: {H: num(8), L: num(64), V: num(20)}}}}}}}}}}},
     add: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(1), B: num(1)}},
     mul: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: num(1), B: num(20)}},
     k_blink: {kind: 'block', type: 'k_blink', inputs: {P: num(1)}},
@@ -267,7 +274,7 @@
     const ws = Blockly.inject(root.querySelector('.ws'), {
       toolbox: {kind: 'flyoutToolbox', contents: []}, media: 'https://unpkg.com/blockly@10.4.3/media/',
       horizontalLayout: root.clientWidth <= 560, toolboxPosition: 'start',   // телефон: блоки смужкою згори, поле на всю ширину
-      renderer: 'zelos', trashcan: true, zoom: {controls: true, startScale: 0.8, pinch: true},
+      renderer: 'zelos', trashcan: true, zoom: {controls: true, startScale: root.clientWidth <= 560 && cfg.phoneScale || 0.8, pinch: true},
       move: {scrollbars: true, drag: true, wheel: false}, grid: {spacing: 24, length: 2, colour: '#e4e8ee', snap: true}
     });
     let fn = () => [0, 0, 0], hintStep = 0, loading = false, wordCanvases = [];

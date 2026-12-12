@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.7. Хвиля</title>
+<meta name="description" content="Хвилі на світловій панелі: море, шторм і дві хвилі одна за одною.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212g">
+</head>
+<body data-lesson="a1-7">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.7</div>
+  <h1>Хвиля</h1>
+  <p>Досі в нас були рівні лінії. А море <b>вигинається</b>: то гірка, то ямка, і знову гірка. Сьогодні на панелі буде справжнє море — спершу тихе, потім шторм.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-6.html">← Урок А1.6</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261212g"></script>
+<script src="../assets/efekty.js?v=20261212g"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], BLUE = [0, 0, 255], CYAN = [0, 255, 255];
+const sea = (h, l, v) => (x, y, t) => y > H.wave(x, t, h, l, v) ? BLUE : BLACK;
+// для «нових слів»: біла лінія там, де верх води, під нею — темна вода
+const line = (x, y, t, h, l, v) => { const w = H.wave(x, t, h, l, v); return Math.abs(y - w) <= 1 ? WHITE : y > w ? [0, 0, 90] : BLACK; };
+const twoSeas = (x, y, t) => y > H.wave(x, t, 6, 32, 20) ? BLUE : y > H.wave(x, t, 14, 64, 10) ? CYAN : BLACK;
+const water = (h, l, v) => S.cmp('GT', S.y(), S.wave(h, l, v));
+
+// Хвиля нижча чи вища лише на кілька рядків — це вже інше число. Тому крім звичайної перевірки рахуємо частку чужих пікселів.
+const exact = (target, times, part) => fn => {
+  if (!Efekty.compare(fn, target, times, 160)) return false;
+  let bad = 0;
+  for (const t of times) for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const a = fn(x, y, t), b = target(x, y, t); if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 160) bad++; }
+  return bad / (times.length * 4096) <= part;
+};
+
+Efekty.start({lesson: 'a1-7', phoneScale: 0.64, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+  {title: 'Хвиля', trick: {id: 'khvylia', name: 'Налий море', what: 'Під хвилею — вода, над хвилею — небо.', how: 'якщо y &gt; хвиля — колір води, інакше — колір неба.'}, words: [
+    {t: 'хвиля', d: 'Блок знає, де <b>верх води</b> в кожному стовпчику. Біла лінія — його відповіді. «Висота» — наскільки хвиля піднімається й опускається: тут по черзі 4, 8 і 16.', demo: (x, y, t) => line(x, y, 0, [4, 8, 16][Math.floor(t / 1.5) % 3], 64, 0)}],
+   text: 'Синя вода з однією хвилею, а над нею чорне небо. Висота хвилі — <b>8</b>. Вода поки що стоїть.',
+   toolbox: ['ifelse_set', 'y_gt_wave'], target: sea(8, 64, 0), check: exact(sea(8, 64, 0), [0, 1.3], 0.022),
+   no: 'Поки не збігається. Вода синя, небо чорне? У блоці «хвиля» висота — 8, довжина — 64, швидкість — 0.',
+   hints: ['Перетягни «якщо … інакше» у жовтий блок, а «y > хвиля» — у віконце біля «якщо».', 'y росте вниз. Тому «y > хвиля» — це все, що під хвилею, тобто вода.', 'Воду пофарбуй у синій. Висоту хвилі зміни з 4 на 8.'],
+   solution: S.ifelse(water(8, 64, 0), S.set(S.pick('#0000ff')), S.set(S.pick('#000000')))},
+
+  {title: 'Море пливе', trick: {id: 'more', name: 'Пусти хвилю', what: 'Хвиля біжить управо, ніби справжня.', how: 'у блоці «хвиля» постав швидкість, більшу за 0.'}, words: [
+    {t: 'швидкість', d: 'Скільки стовпчиків хвиля пробігає <b>за одну секунду</b>. Тут швидкість 20. А якщо поставити 0 — хвиля завмре.', demo: (x, y, t) => line(x, y, t, 8, 64, 20)}],
+   text: 'Та сама хвиля, але тепер вона біжить управо. За секунду пробігає <b>20</b> стовпчиків.',
+   toolbox: ['ifelse_set', 'y_gt_wave'], target: sea(8, 64, 20), check: exact(sea(8, 64, 20), [0, 1, 2.3], 0.022),
+   no: 'Поки не збігається. Перевір три числа в блоці «хвиля»: висота 8, довжина 64, швидкість 20.',
+   hints: ['Склади море так само, як на рівні 1.', 'Хвиля стоїть? Подивись на останнє число — швидкість.', 'Висота 8, довжина 64, швидкість 20.'],
+   solution: S.ifelse(water(8, 64, 20), S.set(S.pick('#0000ff')), S.set(S.pick('#000000')))},
+
+  {title: 'Шторм', trick: {id: 'shtorm', name: 'Зроби шторм', what: 'Хвилі вищі, стоять тісніше й біжать швидше.', how: 'у блоці «хвиля»: висота більша, довжина менша, швидкість більша.'}, words: [
+    {t: 'довжина', d: 'Скільки стовпчиків займає <b>одна</b> хвиля. На панелі 64 стовпчики. Тут по черзі: 64 — одна хвиля, 32 — дві, 16 — чотири.', demo: (x, y, t) => line(x, y, 0, 8, [64, 32, 16][Math.floor(t / 1.5) % 3], 0)}],
+   text: 'Почався шторм! Хвиль на панелі вже <b>дві</b>. Вони <b>вдвічі вищі</b> і біжать <b>удвічі швидше</b>, ніж у «Море пливе». Які тепер три числа?',
+   toolbox: ['ifelse_set', 'y_gt_wave'], target: sea(16, 32, 40), check: exact(sea(16, 32, 40), [0, 0.3, 1.1], 0.022),
+   no: 'Поки не збігається. Порівняй із картинкою: хвиль дві? Вони такі ж високі? Біжать так само швидко?',
+   hints: ['Було: висота 8, довжина 64, швидкість 20.', 'Удвічі вища: 8 і ще 8. Удвічі швидша: 20 і ще 20.', 'Дві хвилі на 64 стовпчики — кожній по 32. Отже: висота 16, довжина 32, швидкість 40.'],
+   solution: S.ifelse(water(16, 32, 40), S.set(S.pick('#0000ff')), S.set(S.pick('#000000')))},
+
+  {title: 'Дві хвилі', trick: {id: 'dvi-khvyli', name: 'Хвиля за хвилею', what: 'Далека хвиля виглядає з-за ближньої — море стає глибоким.', how: 'два шари: спершу далека хвиля, під нею в програмі — ближня, з іншими числами.'}, words: [
+    {t: 'далека і ближня', c: '#c08a00', d: 'По черзі: сама далека хвиля, сама ближня, а тоді обидві разом. Ближня намальована <b>поверх</b> далекої.', demo: (x, y, t) => { const k = Math.floor(t / 1.5) % 3; return k === 2 ? twoSeas(x, y, t) : k ? sea(6, 32, 20)(x, y, t) : y > H.wave(x, t, 14, 64, 10) ? CYAN : BLACK; }}],
+   text: '<b>Далека</b> хвиля блакитна: висота 14, довжина 64, швидкість 10.<br><b>Ближня</b> хвиля синя: висота 6, довжина 32, швидкість 20.<br>Малюй шарами, як нічне небо.',
+   toolbox: ['when_set', 'y_gt_wave'], target: twoSeas, check: exact(twoSeas, [0, 1, 2.6], 0.032),
+   no: 'Поки не збігається. Блакитної хвилі не видно або вона закрила синю? Блакитна має бути першим блоком, синя — під нею.',
+   hints: ['Тобі потрібні два блоки «якщо», один під одним. У кожному — своя «y > хвиля».', 'Перший — далека: колір блакитний, числа 14, 64, 10.', 'Другий, під ним, — ближня: колір синій, числа 6, 32, 20.'],
+   solution: S.layers([S.when(water(14, 64, 10), S.set(S.pick('#00ffff'))), S.when(water(6, 32, 20), S.set(S.pick('#0000ff')))])},
+
+  {title: 'Моє море', text: 'Створи своє море! Ідеї:<br>• <b>море вночі</b>: спершу «зірка», потім жовтий квадрат-місяць, а найнижче — хвиля;<br>• <b>хвиляста веселка</b>: блок «колір веселки № y + хвиля» постав сам — і вся панель попливе;<br>• <b>хвиля навпаки</b>: швидкість −20.<br>Готово — надішли на картину!',
+   toolbox: ['when_set', 'y_gt_wave', 'k_set_wavy', 'k_wave', 'k_star', 'k_rect', 'k_set_rgb', 'k_set_rainbow', 'k_set', 'ifelse_set', 'rnd_lt', 'when_blink', 'add', 'k_x', 'k_y', 'k_t', 'num'], free: true}
+]});
+</script>
+</body>
+</html>

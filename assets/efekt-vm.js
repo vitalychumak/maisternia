@@ -55,6 +55,13 @@
           emit('n', 0); mix(73, 151, 17, 251); sq(); mix(57, 31, 5, 509); sq(); mix(11, 83, 3, 1009);
           expr(IN('N'), 50); emit('%'); emit('n', 1); emit('lt'); return;
         }
+        // «хвиля»: рядок, де верх води в стовпчику x = round(32 + висота × sin(360° × ((x − час × швидкість) mod довжина) / довжина)).
+        // Остачу беремо до множення на 360: ефект може йти добами, а float тримає лише ~7 цифр.
+        case 'k_wave':
+          emit('n', 32); expr(IN('H'), 8);
+          emit('x'); emit('t'); expr(IN('V')); emit('*'); emit('-'); expr(IN('L'), 64); emit('%');
+          emit('n', 360); emit('*'); expr(IN('L'), 64); emit('/'); emit('sin');
+          emit('*'); emit('+'); emit('round'); return;
         case 'k_blink': expr(IN('P'), 1); emit('blink'); return;
         case 'k_stripe': expr(IN('S'), 20); emit('stripe'); return;
         case 'k_pick': { const h = F('C') || '#000000'; emit('col', parseInt(h.slice(1), 16)); return; }
