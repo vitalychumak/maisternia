@@ -78,6 +78,25 @@
         case 'k_blink': expr(IN('P'), 1); emit('blink'); return;
         case 'k_stripe': expr(IN('S'), 20); emit('stripe'); return;
         case 'k_pick': { const h = F('C') || '#000000'; emit('col', parseInt(h.slice(1), 16)); return; }
+        // «плавно з A у B, де v іде від p до q»: кожна лампочка = a + (v − p) × (b − a) / (q − p), до p — чистий A, після q — чистий B.
+        // Коли край кольору 0 або 255, зайве відріже сам rgb; для 128 додаємо порівняння. Окремої команди в прошивці не треба.
+        case 'k_mix': {
+          let c1 = parseInt((F('A') || '#000000').slice(1), 16), c2 = parseInt((F('B') || '#000000').slice(1), 16), p = num(F('P')), q = num(F('Q'));
+          if (p > q) { [p, q] = [q, p]; [c1, c2] = [c2, c1]; }
+          const v = IN('V'), cut = (op, k) => { expr(v); emit('n', k); emit(op); emit('*'); };
+          if (c1 === c2) { emit('col', c1); return; }
+          for (const sh of [16, 8, 0]) {
+            const a = (c1 >> sh) & 255, b2 = (c2 >> sh) & 255, d = b2 - a;
+            emit('n', a); if (!d) continue;
+            if (p === q) { emit('n', d); cut('ge', p); emit('+'); continue; }
+            const lo = a === (d > 0 ? 0 : 255), hi = b2 === (d > 0 ? 255 : 0);
+            expr(v); emit('n', p); emit('-'); emit('n', d); emit('*'); emit('n', q - p); emit('/');
+            if (!lo) cut('gt', p);
+            if (!hi) { cut('lt', q); emit('n', d); cut('ge', q); emit('+'); }
+            emit('+');
+          }
+          emit('rgb'); return;
+        }
         case 'k_rgb': expr(IN('R')); expr(IN('G')); expr(IN('B')); emit('rgb'); return;
         case 'k_rainbow': expr(IN('N')); emit('rbw'); return;
         default: throw new Error('Невідомий блок: ' + T);

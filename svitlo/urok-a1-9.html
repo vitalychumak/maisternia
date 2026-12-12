@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.9. Захід сонця</title>
+<meta name="description" content="Захід сонця на світловій панелі: кольори плавно переходять один в один.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212j">
+</head>
+<body data-lesson="a1-9">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.9</div>
+  <h1>Захід сонця</h1>
+  <p>Досі кольори на панелі стояли окремо, як олівці в коробці. Сьогодні вони навчаться <b>плавно переходити</b> один в один — і в тебе вийде справжній захід сонця.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-8.html">← Урок А1.8</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261212j"></script>
+<script src="../assets/efekty.js?v=20261212j"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], RED = [255, 0, 0], YELLOW = [255, 255, 0], ORANGE = [255, 128, 0], BLUE = [0, 0, 255], CYAN = [0, 255, 255], PURPLE = [128, 0, 255];
+
+// Дивимося на кожну частину картинки окремо: маленьке сонце важить стільки ж, скільки велике небо.
+const check = (target, zone, times, part, tol) => fn => {
+  const sum = {};
+  for (const t of times) for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const a = fn(x, y, t), b = target(x, y, t), z = sum[zone(x, y, t)] || (sum[zone(x, y, t)] = [0, 0]);
+    z[0]++; if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > tol) z[1]++;
+  }
+  return Object.values(sum).every(z => z[1] <= z[0] * part);
+};
+const sky = y => H.mix(BLUE, ORANGE, y, 0, 63);
+const evening = (x, y) => y >= 46 ? BLUE : H.disk(x, y, 32, 46, 10) ? YELLOW : H.mix(PURPLE, ORANGE, y, 0, 45);
+const night = (x, y, t) => H.mix(CYAN, BLUE, H.pong(t, 0, 63, 20), 0, 63);
+const sunY = t => H.pong(t, 12, 55, 15);
+const sunset = (x, y, t) => y >= 46 ? BLUE : H.disk(x, y, 32, sunY(t), 8) ? YELLOW : H.mix(RED, ORANGE, y, 0, 45);
+
+Efekty.start({lesson: 'a1-9', phoneScale: 0.64, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+  {title: 'Плавне небо', trick: {id: 'plavno', name: 'Налий плавно', what: 'Один колір потроху стає іншим, без різкої межі.', how: '«фарбуй у» + «плавно з … у …»: два кольори й від якого числа до якого вони змішуються.'}, words: [
+    {t: 'плавно з … у …', c: '#a55b80', d: 'Смужка знизу — <b>плавно з червоного в жовтий</b>, де <b>x</b> іде від 0 до 63. Білий піксель біжить по x: що далі він праворуч, то більше жовтого.', demo: (x, y, t) => { const p = H.pong(t, 0, 63, 16); return y < 26 ? (Math.abs(x - p) < 8 && y > 6 ? H.mix(RED, YELLOW, p, 0, 63) : BLACK) : y === 30 && x === p ? WHITE : y > 34 ? H.mix(RED, YELLOW, x, 0, 63) : BLACK; }}],
+   text: 'Вечірнє небо: згори <b>синє</b>, а донизу стає <b>помаранчевим</b>. Жодної різкої межі! Постав блок і вибери кольори.',
+   toolbox: ['k_set_mix'], target: (x, y) => sky(y), check: check((x, y) => sky(y), (x, y) => y >> 4, [0], 0.05, 45),
+   no: 'Поки не збігається. Подивись: який колір угорі, а який унизу?',
+   hints: ['Перетягни рожевий блок у жовтий «Кожен піксель».', 'y = 0 — це верх. Тому перший колір — той, що вгорі. Натисни на кольоровий кружечок, щоб його змінити.', 'Плавно з синього в помаранчевий, де y іде від 0 до 63.'],
+   solution: S.set(S.mix('#0000ff', '#ff8000', S.y(), 0, 63))},
+
+  {title: 'Сонце й море', trick: {id: 'pivkolo', name: 'Сховай за краєм', what: 'Від круглого сонця видно тільки половинку.', how: 'шари по черзі: небо → круг → море поверх круга.'},
+   text: 'Фіолетове небо плавно стає помаранчевим <b>біля самої води</b>. Сонце наполовину сховалося в синє море. Чисел я не скажу — <b>знайди їх на картинці</b>: де починається море? Де середина сонця і який у нього радіус?',
+   toolbox: ['k_set_mix', 'k_circle', 'k_rect'], target: evening, check: check(evening, (x, y) => y >= 46 ? (H.disk(x, y, 32, 46, 8) ? 'under' : 'sea') : H.disk(x, y, 32, 46, 10) ? 'sun' : H.disk(x, y, 32, 46, 15) ? 'halo' : 'sky' + (y >> 4), [0], 0.2, 70),
+   no: 'Поки не збігається. Перевір по черзі: небо, сонце, море. Що лежить поверх чого?',
+   hints: ['Програма малює зверху вниз: кожен блок лягає поверх попереднього. Найдалі — небо, потім сонце, а море найближче.', 'Наведи на картинку: перший синій рядок — y = 46. Отже, море — квадрат: x від 0 до 63, y від 46 до 63. А небо змінюється, поки y іде від 0 до 45.', 'Сонце біля води тягнеться від x = 22 до x = 42. Середина — 32, радіус — 10. Видно рівно половину, тому середина y — на краю води: 46.'],
+   solution: S.layers([S.set(S.mix('#8000ff', '#ff8000', S.y(), 0, 45)), S.circle(32, 46, 10, '#ffff00'), S.rect(0, 63, 46, 63, '#0000ff')])},
+
+  {title: 'День і ніч', trick: {id: 'zmina', name: 'Зміни з часом', what: 'Уся панель поволі змінює колір — і повертається назад.', how: 'у «плавно» замість y постав «туди-сюди».'}, words: [
+    {t: 'замість y — число, що рухається', c: '#5b80a5', d: 'Зліва «плавно» дивиться на <b>y</b>: у кожного рядка свій колір. Справа — на <b>«туди-сюди»</b>: колір один на всіх, але весь час інший.', demo: (x, y, t) => x < 30 ? H.mix(RED, YELLOW, y, 0, 63) : x > 33 ? H.mix(RED, YELLOW, H.pong(t, 0, 63, 25), 0, 63) : BLACK}],
+   text: 'Удень небо <b>блакитне</b>, уночі — <b>синє</b>, а потім знову день. Усі пікселі змінюються разом. Швидкість — <b>20</b>.',
+   toolbox: ['k_set_mix', 'k_pong'], target: night, check: check(night, (x, y, t) => t, [0, 0.8, 1.6, 2.4, 3.2, 4.4, 5.6], 0.05, 60),
+   no: 'Поки не збігається. Уся панель має бути одного кольору й змінюватися з часом. Починаємо з блакитного.',
+   hints: ['Постав «фарбуй у плавно…». Зараз там y, тому кожен рядок має свій колір. А нам треба, щоб усі були однакові.', 'Візьми «туди-сюди» і поклади поверх блока y.', 'Плавно з блакитного в синій, де «туди-сюди від 0 до 63, швидкість 20» іде від 0 до 63.'],
+   solution: S.set(S.mix('#00ffff', '#0000ff', S.pong(0, 63, 20), 0, 63))},
+
+  {title: 'Знайди помилку', trick: {id: 'zahid', name: 'Опусти сонце', what: 'Сонце сідає за море, а потім сходить.', how: '«туди-сюди» в «середина y» круга, а море — останнім шаром.'},
+   text: 'Сонце має <b>повністю</b> сідати в море, а потім знову сходити. Небо вгорі червоне, біля води помаранчеве. Але в програмі <b>дві помилки</b>: одна — в небі, друга — в сонці.',
+   toolbox: ['k_x', 'k_y', 'k_set_mix', 'k_circle', 'k_pong', 'k_rect'],
+   start: S.layers([S.set(S.mix('#ff0000', '#ff8000', S.x(), 0, 45)), S.circle(32, S.pong(12, 40, 15), 8, '#ffff00'), S.rect(0, 63, 46, 63, '#0000ff')]),
+   target: sunset, check: check(sunset, (x, y, t) => y >= 46 ? 'sea' : H.disk(x, y, 32, sunY(t), 8) ? 'sun' : t > 2.8 && H.disk(x, y, 32, 42, 8) ? 'gone' : t > 2.8 && Math.abs(x - 32) <= 8 ? 'way' : 'sky' + (y >> 3), [0, 1, 2, 2.87], 0.2, 40),
+   no: 'Ще не полагоджено. Подивись на небо: куди змінюється колір — убік чи донизу? А сонце ховається повністю?',
+   hints: ['Небо міняє колір зліва направо, а треба згори вниз. За стовпчики відповідає x, а за рядки — …', 'Заміни x на y. Тепер сонце: воно торкається води й тікає назад, бо «туди-сюди» закінчується зарано.', 'Море починається з y = 46, радіус сонця — 8. Щоб сховався і його верхній край, середина має опуститися нижче за 46 + 8 = 54. Отже, від 12 до 55.'],
+   solution: S.layers([S.set(S.mix('#ff0000', '#ff8000', S.y(), 0, 45)), S.circle(32, S.pong(12, 55, 15), 8, '#ffff00'), S.rect(0, 63, 46, 63, '#0000ff')])},
+
+  {title: 'Мій захід сонця', text: 'Намалюй своє небо з прийомів, які вже знаєш! Ідеї:<br>• <b>зорі ввечері</b>: «якщо зірка — фарбуй у» і «плавно з чорного в білий» з «туди-сюди»;<br>• <b>живе море</b>: «якщо y > хвиля» замість квадрата;<br>• <b>сонце, що червоніє</b>: «плавно» постав у колір круга;<br>• <b>місяць</b>: білий круг, а поверх нього трохи збоку чорний.<br>Готово — надішли на картину!',
+   toolbox: ['k_set_mix', 'k_mix', 'k_circle', 'k_rect', 'k_pong', 'when_set', 'k_star', 'y_gt_wave', 'k_set', 'when_blink', 'k_rainbow', 'add', 'k_x', 'k_y', 'k_t', 'num'], free: true}
+]});
+</script>
+</body>
+</html>

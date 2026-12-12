@@ -16,6 +16,7 @@
     blink: (t, p) => Math.floor(t / Math.max(0.1, +p || 1)) % 2 === 0,
     stripe: (x, t, s) => x === Math.round(t * (+s || 0)) % N,
     pong: (t, a, b, v) => { const d = b - a, p = (t * v) % (2 * d); return Math.round(b - Math.abs(p - d)); },
+    mix: (a, b, v, p, q) => { const u = Math.max(0, Math.min(1, (v - p) / (q - p))); return a.map((c, i) => Math.round(c + (b[i] - c) * u)); },
     disk: (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= (r + 0.5) ** 2,
     wave: (x, t, h, l, v) => Math.round(32 + h * Math.sin(((x - t * v) % l) / l * 2 * Math.PI))
   };
@@ -30,6 +31,8 @@
     {type: 'k_pick', message0: '%1', args0: [{type: 'field_colour', name: 'C', colour: '#ff0000', colourOptions: PAL, colourTitles: PALT, columns: 5}], output: 'Colour', colour: 330},
     {type: 'k_rgb', message0: 'червоний %1 зелений %2 синій %3', args0: [{type: 'input_value', name: 'R', check: 'Number', align: 'RIGHT'}, {type: 'input_value', name: 'G', check: 'Number', align: 'RIGHT'}, {type: 'input_value', name: 'B', check: 'Number', align: 'RIGHT'}], inputsInline: false, output: 'Colour', colour: 330, tooltip: 'Кожна лампочка: від 0 (вимкнена) до 255 (на повну).'},
     {type: 'k_rainbow', message0: 'колір веселки № %1', args0: [{type: 'input_value', name: 'N', check: 'Number'}], inputsInline: true, output: 'Colour', colour: 330, tooltip: 'Номери від 0 до 63 — уся веселка по колу.'},
+    {type: 'k_mix', message0: 'плавно з %1 у %2 %3 де %4 %5 іде від %6 до %7', args0: [{type: 'field_colour', name: 'A', colour: '#ff0000', colourOptions: PAL, colourTitles: PALT, columns: 5}, {type: 'field_colour', name: 'B', colour: '#ffff00', colourOptions: PAL, colourTitles: PALT, columns: 5}, {type: 'input_end_row'},
+      {type: 'input_value', name: 'V', check: 'Number'}, {type: 'input_end_row'}, {type: 'field_number', name: 'P', value: 0, precision: 1}, {type: 'field_number', name: 'Q', value: 63, precision: 1}], inputsInline: true, output: 'Colour', colour: 330, tooltip: 'На першому числі — чистий перший колір, на другому — чистий другий. А між ними вони змішуються.'},
     {type: 'k_x', message0: 'x', output: 'Number', colour: 200, tooltip: 'Стовпчик: 0 зліва … 63 справа'},
     {type: 'k_y', message0: 'y', output: 'Number', colour: 200, tooltip: 'Рядок: 0 згори … 63 знизу'},
     {type: 'k_t', message0: 'час', output: 'Number', colour: 200, tooltip: 'Скільки секунд іде ефект'},
@@ -83,6 +86,7 @@
     pick: hex => blk(B('k_pick', {fields: {C: hex}})),
     rgb: (r, g, b) => blk(B('k_rgb', {inputs: {R: S.n(r), G: S.n(g), B: S.n(b)}})),
     rainbow: n => blk(B('k_rainbow', {inputs: {N: n}})),
+    mix: (a, b, v, p, q) => blk(B('k_mix', {fields: {A: a, B: b, P: p, Q: q}, inputs: {V: v}})),
     set: c => B('k_set', {inputs: {COLOR: c}}),
     cmp: (op, a, b) => blk(B('logic_compare', {fields: {OP: op}, inputs: {A: a, B: b}})),
     and: (a, b) => blk(B('logic_operation', {fields: {OP: 'AND'}, inputs: {A: a, B: b}})),
@@ -113,6 +117,8 @@
     k_set_rgb: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rgb', inputs: {R: num(255), G: num(0), B: num(0)}}}}},
     k_set_rainbow: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rainbow', inputs: {N: num(0)}}}}},
     x_plus_t: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_x'}}, B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: {block: {type: 'k_t'}}, B: num(20)}}}}},
+    k_mix: {kind: 'block', type: 'k_mix', fields: {P: 0, Q: 63}, inputs: {V: {shadow: {type: 'k_y'}}}},
+    k_set_mix: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_mix', fields: {P: 0, Q: 63}, inputs: {V: {shadow: {type: 'k_y'}}}}}}},
     k_rainbow: {kind: 'block', type: 'k_rainbow', inputs: {N: num(0)}},
     k_x: {kind: 'block', type: 'k_x'}, k_y: {kind: 'block', type: 'k_y'}, k_t: {kind: 'block', type: 'k_t'},
     num: {kind: 'block', type: 'math_number', fields: {NUM: 32}},
@@ -323,7 +329,7 @@
           fn = (x, y, t) => f(x, y, t, H);
         }
         fn(0, 0, 0); errEl.textContent = '';
-      } catch (e) { prog = null; fn = () => [0, 0, 0]; errEl.textContent = 'Щось не складається. Перевір, чи всі віконця блоків заповнені.'; }
+      } catch (e) { prog = null; fn = () => [0, 0, 0]; errEl.textContent = /задовга/.test(e.message) ? 'Програма вже завелика для картини. Прибери якийсь блок — і вона запрацює.' : 'Щось не складається. Перевір, чи всі віконця блоків заповнені.'; }
       if (!errEl.textContent && ws.getTopBlocks(false).some(b => b.type !== 'k_root')) errEl.textContent = 'Деякі блоки лежать окремо. Працюють тільки ті, що всередині жовтого «Кожен піксель».';
       if (!loading) store.set(KEY + '-ws-' + cur, Blockly.serialization.workspaces.save(ws));
     }
@@ -346,10 +352,10 @@
           const slot = free('controls_if', ['IF0']) || free('logic_operation', ['A', 'B']);
           if (slot) setTimeout(() => { try { slot.connect(b.outputConnection); } catch (x) {} }, 0);
         }
-        // Число (x, y, час чи вираз) відпустили поруч: ставимо в номер веселки, де поки стоїть сіре число.
+        // Число (x, y, час чи вираз) відпустили поруч: ставимо в номер веселки або в «плавно», де поки стоїть сірий блок.
         if (b && !b.getParent() && b.type !== 'math_number' && b.outputConnection && b.outputConnection.getCheck() && b.outputConnection.getCheck().includes('Number')) {
-          const slot = ws.getAllBlocks(true).filter(x => x.type === 'k_rainbow' && !x.isInFlyout)
-            .map(x => x.getInput('N').connection).find(c => !c.targetBlock() || c.targetBlock().isShadow());
+          const slot = ws.getAllBlocks(true).filter(x => (x.type === 'k_rainbow' || x.type === 'k_mix') && !x.isInFlyout && !b.getDescendants(false).includes(x))
+            .map(x => x.getInput(x.type === 'k_mix' ? 'V' : 'N').connection).find(c => !c.targetBlock() || c.targetBlock().isShadow());
           if (slot) setTimeout(() => { try { slot.connect(b.outputConnection); } catch (x) {} }, 0);
         }
       }

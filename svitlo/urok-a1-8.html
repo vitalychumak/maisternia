@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261212i">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212j">
 </head>
 <body data-lesson="a1-8">
 <main class="wide">
@@ -20,14 +20,14 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a1-7.html">← Урок А1.7</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a1-7.html">← Урок А1.7</a><a href="urok-a1-9.html">Урок А1.9 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261212i"></script>
-<script src="../assets/efekty.js?v=20261212i"></script>
+<script src="../assets/efekt-vm.js?v=20261212j"></script>
+<script src="../assets/efekty.js?v=20261212j"></script>
 <script>
 const S = Efekty.S, H = Efekty.H;
 const WHITE = [255, 255, 255], BLACK = [0, 0, 0], YELLOW = [255, 255, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 255], ORANGE = [255, 128, 0];
@@ -50,7 +50,7 @@ const jump = ball(pong(8, 55, 30), 32, 8, ORANGE);
 const lawn = (x, y, t) => H.disk(x, y, 32, H.pong(t, 8, 43, 40), 8) ? YELLOW : y >= 52 ? GREEN : BLUE;
 const pool = ball(pong(6, 57, 40), pong(6, 57, 25), 6, WHITE, GREEN);
 
-Efekty.start({lesson: 'a1-8', phoneScale: 0.64, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+Efekty.start({lesson: 'a1-8', phoneScale: 0.64, next: 'urok-a1-9.html', nextTitle: 'урок А1.9 «Захід сонця»', levels: [
   {title: 'М\'яч', trick: {id: 'kruh', name: 'Постав м\'яч', what: 'На панелі з\'являється круг — там, де ти скажеш.', how: '«намалюй круг»: де середина і який радіус.'}, words: [
     {t: 'радіус', c: '#a55b80', d: 'Скільки пікселів <b>від середини до краю</b>. Біла лінія — це і є радіус. Тут по черзі 5, 10 і 20.', demo: (x, y, t) => { const r = [5, 10, 20][Math.floor(t / 1.5) % 3]; return y === 32 && x >= 32 && x <= 32 + r ? WHITE : H.disk(x, y, 32, 32, r) ? [150, 60, 0] : BLACK; }}],
    text: 'Жовтий м\'яч на чорному. Чисел я не скажу — <b>знайди їх на картинці</b>: води по ній мишкою або пальцем, і внизу з\'являться x та y.',
