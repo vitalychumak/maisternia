@@ -18,7 +18,7 @@
   };
 
   // ---------- блоки ----------
-  Object.assign(Blockly.Msg, {LOGIC_OPERATION_AND: 'і', LOGIC_OPERATION_OR: 'або'});   // на блоці те саме слово, що й в уроці
+  Object.assign(Blockly.Msg, {LOGIC_OPERATION_AND: 'і', LOGIC_OPERATION_OR: 'або', MATH_RANDOM_INT_TITLE: 'випадкове число від %1 до %2'});   // на блоці те саме слово, що й в уроці
   const PAL = ['#ff0000', '#ff8000', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#8000ff', '#ff00ff', '#ffffff', '#000000'];
   const PALT = ['червоний', 'помаранчевий', 'жовтий', 'зелений', 'блакитний', 'синій', 'фіолетовий', 'рожевий', 'білий', 'чорний'];
   Blockly.common.defineBlocksWithJsonArray([
@@ -32,6 +32,7 @@
     {type: 'k_t', message0: 'час', output: 'Number', colour: 200, tooltip: 'Скільки секунд іде ефект'},
     {type: 'k_blink', message0: 'світло ввімкнене (блимає раз на %1 с)', args0: [{type: 'input_value', name: 'P', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160},
     {type: 'k_stripe', message0: 'піксель на бігучій смужці (швидкість %1)', args0: [{type: 'input_value', name: 'S', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160},
+    {type: 'k_star', message0: 'зірка (один піксель із %1)', args0: [{type: 'input_value', name: 'N', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 160, tooltip: 'Піксель один раз кинув кубик і запам\'ятав, чи він зірка. Більше число — менше зірок.'},
     {type: 'k_x_btw', message0: 'x від %1 до %2', args0: [{type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 200, tooltip: 'Стовпчики від першого числа до другого'},
     {type: 'k_y_btw', message0: 'y від %1 до %2', args0: [{type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}], inputsInline: true, output: 'Boolean', colour: 200, tooltip: 'Рядки від першого числа до другого'},
     {type: 'k_rect', message0: 'намалюй квадрат %1 x від %2 до %3 %4 y від %5 до %6 %7 колір %8', args0: [{type: 'input_end_row'},
@@ -80,6 +81,8 @@
     blink: p => blk(B('k_blink', {inputs: {P: S.n(p)}})),
     stripe: s => blk(B('k_stripe', {inputs: {S: S.n(s)}})),
     ifelse: (c, a, b) => B('controls_if', {extraState: {hasElse: true}, inputs: {IF0: c, DO0: {block: a}, ELSE: {block: b}}}),
+    rnd: (a, b) => blk(B('math_random_int', {inputs: {FROM: S.n(a), TO: S.n(b)}})),
+    star: n => blk(B('k_star', {inputs: {N: S.n(n)}})),
     or: (a, b) => blk(B('logic_operation', {fields: {OP: 'OR'}, inputs: {A: a, B: b}})),
     xb: (a, b) => blk(B('k_x_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
     yb: (a, b) => blk(B('k_y_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
@@ -114,6 +117,10 @@
     eq: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}},
     and: {kind: 'block', type: 'logic_operation', fields: {OP: 'AND'}},
     or: {kind: 'block', type: 'logic_operation', fields: {OP: 'OR'}},
+    rnd: {kind: 'block', type: 'math_random_int', inputs: {FROM: num(0), TO: num(63)}},
+    rnd_eq: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: {block: {type: 'math_random_int', inputs: {FROM: num(1), TO: num(100)}}}, B: num(1)}},
+    rnd_lt: {kind: 'block', type: 'logic_compare', fields: {OP: 'LT'}, inputs: {A: {block: {type: 'math_random_int', inputs: {FROM: num(1), TO: num(10)}}}, B: num(4)}},
+    k_star: {kind: 'block', type: 'k_star', inputs: {N: num(50)}},
     x_btw: {kind: 'block', type: 'k_x_btw', inputs: {A: num(0), B: num(63)}},
     y_btw: {kind: 'block', type: 'k_y_btw', inputs: {A: num(0), B: num(63)}},
     when_set: {kind: 'block', type: 'controls_if', inputs: {DO0: {block: {type: 'k_set', inputs: {COLOR: {shadow: {type: 'k_pick', fields: {C: '#ff0000'}}}}}}}},
@@ -343,5 +350,17 @@
     go(cur);
   }
 
-  window.Efekty = {start, S, H, hsv};
+  // чи зірка цей піксель — тією самою програмою, що й блок «зірка»
+  const starProgs = {};
+  H.star = (x, y, n) => { let p = starProgs[n];
+    if (!p) { const num = v => ({type: 'math_number', getFieldValue: () => v, getInputTargetBlock: () => null});
+      const b = {type: 'k_star', getFieldValue: () => null, getInputTargetBlock: () => num(n)};
+      const col = {type: 'k_pick', getFieldValue: () => '#ffffff'};
+      const set = {type: 'k_set', getInputTargetBlock: () => col, getNextBlock: () => null};
+      const iff = {type: 'controls_if', getInput: k => k === 'IF0', getInputTargetBlock: k => k === 'IF0' ? b : k === 'DO0' ? set : null, getNextBlock: () => null};
+      const c = EfektVM.compile({getInputTargetBlock: () => iff}); p = starProgs[n] = new Uint8Array(N * N);
+      for (let i = 0; i < N * N; i++) p[i] = EfektVM.run(c, i % N, i / N | 0, 0) ? 1 : 0; }
+    return p[y * N + x] === 1; };
+
+  window.Efekty = {start, S, H, hsv, compare};
 })();

@@ -47,6 +47,14 @@
         case 'logic_boolean': emit('n', F('BOOL') === 'TRUE' ? 1 : 0); return;
         // «x від A до B»: прошивка нічого нового не вчить — це звичайні ge, le, and
         case 'k_x_btw': case 'k_y_btw': { const v = T === 'k_x_btw' ? 'x' : 'y'; emit(v); expr(IN('A')); emit('ge'); emit(v); expr(IN('B'), 63); emit('le'); emit('and'); return; }
+        // «зірка»: піксель один раз кинув кубик і запам'ятав. Число рахується з x та y лише цілими (< 2^24),
+        // тому в уроці й на стіні зорі стоять на тих самих місцях.
+        case 'k_star': {
+          const mix = (kx, ky, k, m) => { emit('x'); emit('n', kx); emit('*'); emit('+'); emit('y'); emit('n', ky); emit('*'); emit('+'); emit('n', k); emit('+'); emit('n', m); emit('%'); };
+          const sq = () => { emit('n', 2); emit('^'); emit('round'); };
+          emit('n', 0); mix(73, 151, 17, 251); sq(); mix(57, 31, 5, 509); sq(); mix(11, 83, 3, 1009);
+          expr(IN('N'), 50); emit('%'); emit('n', 1); emit('lt'); return;
+        }
         case 'k_blink': expr(IN('P'), 1); emit('blink'); return;
         case 'k_stripe': expr(IN('S'), 20); emit('stripe'); return;
         case 'k_pick': { const h = F('C') || '#000000'; emit('col', parseInt(h.slice(1), 16)); return; }

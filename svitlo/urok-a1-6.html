@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.6. Зоряне небо</title>
+<meta name="description" content="Випадкові числа на світловій панелі: іскри, зорі, мерехтіння і нічне небо.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212e">
+</head>
+<body data-lesson="a1-6">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.6</div>
+  <h1>Зоряне небо</h1>
+  <p>Зорі не стоять рядочками — вони розкидані <b>як попало</b>. Сьогодні кожен піксель кидатиме кубик. У Scratch це блок «випадкове від 1 до 10» — тут такий самий.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-5.html">← Урок А1.5</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261212e"></script>
+<script src="../assets/efekty.js?v=20261212e"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], YELLOW = [255, 255, 0], GREEN = [0, 255, 0];
+const box = (x, y, x1, x2, y1, y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
+// «кубик», що тримає число, поки не зміниться k (щоб у прикладах було видно повільно)
+const dice = (x, y, k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+const isWhite = c => c[0] > 180 && c[1] > 180 && c[2] > 180, isBlack = c => c[0] + c[1] + c[2] < 60;
+
+// Випадкову картинку не порівняєш піксель у піксель — рахуємо, де й як часто світиться.
+function sparks(fn) {
+  let lit = 0, all = 0, frames = 20;
+  for (let k = 0; k < frames; k++) for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const c = fn(x, y, k / 10); all++; if (isWhite(c)) lit++; else if (!isBlack(c)) return false; }
+  return lit / all > 0.003 && lit / all < 0.04;
+}
+function twinkle(fn) {
+  let lit = 0, all = 0;
+  for (let k = 0; k < 20; k++) for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const c = fn(x, y, k / 10), st = H.star(x, y, 50);
+    if (st) { all++; if (isWhite(c)) lit++; else if (!isBlack(c)) return false; } else if (!isBlack(c)) return false;
+  }
+  return lit / all > 0.25 && lit / all < 0.95;
+}
+const night = (x, y) => box(x, y, 0, 63, 52, 63) ? GREEN : box(x, y, 44, 55, 8, 19) ? YELLOW : H.star(x, y, 50) ? WHITE : BLACK;
+const nightOk = fn => {
+  if (!Efekty.compare(fn, night, [0, 1], 160)) return false;
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if ((box(x, y, 2, 61, 54, 63) || box(x, y, 46, 53, 10, 17)) && isWhite(fn(x, y, 0))) return false;   // зорі поверх місяця чи землі
+  return true;
+};
+
+Efekty.start({lesson: 'a1-6', next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+  {title: 'Іскри', trick: {id: 'iskry', name: 'Розсип іскри', what: 'Іскри спалахують щомиті в нових місцях.', how: 'якщо випадкове число від 1 до 100 = 1 — колір іскри, інакше — тло.'}, words: [
+    {t: 'випадкове число', c: '#5b67a5', d: 'Піксель кидає кубик: ніхто не знає, що випаде. Тут світліший піксель — більше число. Кидає знову — числа вже інші.', demo: (x, y, t) => { const v = Math.round(dice(x >> 3, y >> 3, Math.floor(t * 1.5)) * 255); return [v, v, v]; }}],
+   text: 'Чорна панель, і на ній спалахують білі іскри — щоразу в нових місцях. Твої іскри будуть <b>в інших місцях</b>, ніж на зразку: це ж випадок!',
+   toolbox: ['ifelse_set', 'rnd_eq'], target: () => Math.random() < 0.01 ? WHITE : BLACK, check: sparks,
+   no: 'Поки не те. Іскри мають бути білі, тло — чорне, а числа в умові: від 1 до 100 = 1.',
+   hints: ['Перетягни «якщо … інакше» у жовтий блок, а умову «випадкове число … = 1» — у віконце біля «якщо».', 'Одиниця випадає рідко: один раз зі 100. Тому іскор мало.', 'Колір іскри зміни на білий. «Інакше» лишається чорним.'],
+   solution: S.ifelse(S.cmp('EQ', S.rnd(1, 100), S.n(1)), S.set(S.pick('#ffffff')), S.set(S.pick('#000000')))},
+
+  {title: 'Зорі', trick: {id: 'zori', name: 'Розкидай зорі', what: 'Зорі розкидані як попало, але кожна стоїть на своєму місці.', how: 'якщо «зірка (один піксель із 50)» — білий, інакше — чорний.'}, words: [
+    {t: 'зірка', c: '#3e9e7a', d: 'Піксель кидає кубик <b>один раз</b> і запам\'ятовує відповідь. Тому зорі не стрибають. Більше число — менше зірок: тут по черзі 20, 50 і 150.', demo: (x, y, t) => H.star(x, y, [20, 50, 150][Math.floor(t / 1.5) % 3]) ? WHITE : [8, 8, 20]}],
+   text: 'Білі зорі на чорному небі. Одна зірка на 50 пікселів. Зорі стоять на місці.',
+   toolbox: ['ifelse_set', 'k_star', 'rnd_eq'], target: (x, y) => H.star(x, y, 50) ? WHITE : BLACK,
+   no: 'Поки не збігається. Зорі стрибають? Тоді замість «випадкове число» візьми зелений блок «зірка». Число в ньому — 50.',
+   hints: ['Усе як в іскрах, тільки умова інша.', 'Постав зелений блок «зірка» у віконце біля «якщо».', 'Зорі білі, небо чорне, у блоці «зірка» число 50.'],
+   solution: S.ifelse(S.star(50), S.set(S.pick('#ffffff')), S.set(S.pick('#000000')))},
+
+  {title: 'Мерехтіння', trick: {id: 'merekhtinnia', name: 'Змусь зорі мерехтіти', what: 'Зорі стоять на місці, але тремтять, як справжні.', how: 'шар 1: якщо зірка — білий. Шар 2 під ним: якщо випадкове число від 1 до 10 &lt; 4 — чорний.'}, words: [
+    {t: 'мерехтіння', c: '#c08a00', d: 'Другий шар щомиті гасить випадкові пікселі. Зірка згасла — і знову горить. Тут це показано повільно.', demo: (x, y, t) => H.star(x >> 2, y >> 2, 20) ? (dice(x >> 2, y >> 2, Math.floor(t * 3)) < 0.35 ? [40, 40, 50] : WHITE) : [8, 8, 20]}],
+   text: 'Ті самі зорі, але тепер вони тремтять. Малюй шарами: спершу зорі, а під ними — шар, який гасить.',
+   toolbox: ['when_set', 'k_star', 'rnd_lt'], target: (x, y) => H.star(x, y, 50) && Math.random() > 0.3 ? WHITE : BLACK, check: twinkle,
+   no: 'Поки не те. Перший блок: якщо зірка — білий. Другий, під ним: якщо випадкове число < 4 — чорний.',
+   hints: ['Тобі потрібні два блоки «якщо», один під одним.', 'Перший: якщо «зірка» — фарбуй у білий.', 'Другий, під ним: якщо «випадкове число від 1 до 10 < 4» — фарбуй у чорний.'],
+   solution: S.layers([S.when(S.star(50), S.set(S.pick('#ffffff'))), S.when(S.cmp('LT', S.rnd(1, 10), S.n(4)), S.set(S.pick('#000000')))])},
+
+  {title: 'Нічне небо', trick: {id: 'nich', name: 'Далеке — найвище', what: 'Місяць і земля закривають зорі, а не навпаки.', how: 'що далі від нас, те вище в програмі: зорі → місяць → земля.'}, words: [
+    {t: 'порядок шарів', c: '#c08a00', d: 'По черзі: спершу правильно, потім зорі намалювалися <b>поверх</b> місяця й землі. Так не буває!', demo: (x, y, t) => Math.floor(t / 2) % 2 && H.star(x, y, 50) ? WHITE : night(x, y)}],
+   text: '<b>Зорі</b> білі: одна на 50 пікселів.<br><b>Місяць</b> жовтий: x від 44 до 55, y від 8 до 19.<br><b>Земля</b> зелена: x від 0 до 63, y від 52 до 63.',
+   toolbox: ['when_set', 'k_star', 'k_rect'], target: night, check: nightOk,
+   no: 'Поки не збігається. Подивись на місяць і землю: на них є зорі? Тоді блок із зорями має бути найвищим.',
+   hints: ['Почни із зірок: «якщо зірка — фарбуй у білий». Це найвищий блок.', 'Під ним — «намалюй квадрат»: жовтий місяць.', 'Найнижче — ще один «намалюй квадрат»: зелена земля на всю ширину, x від 0 до 63.'],
+   solution: S.layers([S.when(S.star(50), S.set(S.pick('#ffffff'))), S.rect(44, 55, 8, 19, '#ffff00'), S.rect(0, 63, 52, 63, '#00ff00')])},
+
+  {title: 'Моє небо', text: 'Створи своє небо! Ідеї: будинок під зорями; темно-синє небо (перший блок — «фарбуй у» червоний 0, зелений 0, синій 40); кольорові іскри — поклади «випадкове число від 0 до 63» у «колір веселки №». Готово — надішли на картину: гарний ефект перед сном.',
+   toolbox: ['when_set', 'k_star', 'k_rect', 'rnd_lt', 'rnd_eq', 'k_set_rgb', 'k_set_rainbow', 'rnd', 'k_set', 'when_blink', 'ifelse_set', 'and', 'or', 'x_btw', 'y_btw', 'k_x', 'k_y', 'num'], free: true}
+]});
+</script>
+</body>
+</html>

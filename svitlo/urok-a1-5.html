@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261212d">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212e">
 </head>
 <body data-lesson="a1-5">
 <main class="wide">
@@ -21,14 +21,14 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a1-4.html">← Урок А1.4</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a1-4.html">← Урок А1.4</a><a href="urok-a1-6.html">Урок А1.6 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261212d"></script>
-<script src="../assets/efekty.js?v=20261212d"></script>
+<script src="../assets/efekt-vm.js?v=20261212e"></script>
+<script src="../assets/efekty.js?v=20261212e"></script>
 <script>
 const S = Efekty.S;
 const RED = [255, 0, 0], YELLOW = [255, 255, 0], BLUE = [0, 0, 255], GREEN = [0, 255, 0], BLACK = [0, 0, 0];
@@ -39,7 +39,7 @@ const rect = S.rect;
 const face = [[8, 55, 8, 55, YELLOW, '#ffff00'], [20, 27, 20, 27, BLUE, '#0000ff'], [36, 43, 20, 27, BLUE, '#0000ff'], [20, 43, 40, 46, RED, '#ff0000']];
 const paint = (x, y, k) => face.slice(0, k).reduce((c, f) => box(x, y, f[0], f[1], f[2], f[3]) ? f[4] : c, BLACK);
 
-Efekty.start({lesson: 'a1-5', next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+Efekty.start({lesson: 'a1-5', next: 'urok-a1-6.html', nextTitle: 'урок А1.6 «Зоряне небо»', levels: [
   {title: 'Квадрат', trick: {id: 'kvadrat', name: 'Намалюй квадрат', what: 'Фарбуються тільки пікселі всередині квадрата.', how: 'якщо x від … до … <b>і</b> y від … до … — колір квадрата, інакше — тло.'}, words: [
     {t: 'x від … до …', c: '#4a90b5', d: 'Смуга стовпчиків одним блоком. Світиться стояча смуга від першого стовпчика до другого. Числа змінюються — смуга стає ширшою або вужчою.', demo: (x, y, t) => { const k = Math.round(10 + 8 * Math.sin(t * 1.5)); return btw(x, 32 - k, 31 + k) ? [255, 255, 255] : [20, 20, 26]; }},
     {t: 'і', d: 'Стояча смуга (синя) <b>і</b> лежача смуга (жовта). Обидві разом — тільки там, де вони перетнулися. Це квадрат!', demo: (x, y) => { const a = btw(x, 20, 43), b = btw(y, 20, 43); return a && b ? RED : a ? [20, 40, 140] : b ? [140, 120, 20] : [12, 12, 16]; }}],
