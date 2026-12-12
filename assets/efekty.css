@@ -77,3 +77,10 @@ main.wide{max-width:1240px}
 .art-frames canvas{width:44px;height:44px;image-rendering:pixelated;background:#050505;border-radius:5px}
 .art-frames button.on{border-color:#5c5bd6;box-shadow:0 0 0 2px #5c5bd6}
 .art-frames .add{align-content:center;padding:4px 12px;border-style:dashed}
+.film{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-left:28px;font-weight:600}.film[hidden]{display:none}
+.art.view{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:12px 18px}
+.art.view[hidden]{display:none}
+.art-set{display:flex;gap:10px;align-items:center}
+.art-mini{display:grid;justify-items:center;gap:2px;font-size:.9rem;font-weight:600}
+.art-mini canvas{width:48px;height:48px;image-rendering:pixelated;background:#050505;border-radius:6px}
+@media (min-width:901px){.work:has(.art.view:not([hidden])) .ws{height:760px}}

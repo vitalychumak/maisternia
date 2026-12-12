@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261212p">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212q">
 </head>
 <body data-lesson="a1-14">
 <main class="wide">
@@ -20,14 +20,14 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a1-13.html">← Урок А1.13</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a1-13.html">← Урок А1.13</a><a href="urok-a1-15.html">Урок А1.15 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261212p"></script>
-<script src="../assets/efekty.js?v=20261212p"></script>
+<script src="../assets/efekt-vm.js?v=20261212q"></script>
+<script src="../assets/efekty.js?v=20261212q"></script>
 <script>
 const S = Efekty.S, H = Efekty.H, BLACK = [0, 0, 0], BLUE = [0, 0, 255], VIOLET = [128, 0, 255], GREEN = [0, 255, 0];
 // Кадр — 16 рядів по 16 знаків. Знак — фарба: 0 прозоро, 1 червоний, 2 помаранчевий, 3 жовтий, 4 зелений, 5 блакитний, 6 синій, 7 фіолетовий, 8 рожевий, 9 білий, A чорний, B тілесний.
@@ -65,7 +65,7 @@ const flyT = scene(meadow, [F1, F2, F3], 16, 12, 2, t => H.pong(t, 1, 3, 9) - 1)
 const runT = scene(ground, [D1, D2], t => H.loop(t, -16, 64, 20), 36, 1, by(8));
 const land = S.rect(0, 63, 52, 63, '#8000ff'), field = [S.set(S.pick('#0000ff')), S.rect(0, 63, 54, 63, '#00ff00')];
 
-Efekty.start({lesson: 'a1-14', phoneScale: 0.6, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+Efekty.start({lesson: 'a1-14', phoneScale: 0.6, next: 'urok-a1-15.html', nextTitle: 'урок А1.15 «Мій мультик»', levels: [
   {title: 'Котик кліпає', trick: {id: 'kadry', name: 'Другий кадр', what: 'Герой кліпає, махає чи усміхається — без жодного нового блока руху.', how: '«+ кадр» робить копію малюнка. Зміни в ній трошки — і постав «кадри по черзі» у віконце «кадр».'}, words: [
     {t: 'кадр', c: '#5c5bd6', d: 'Один малюнок із мультика. Кадр 1, кадр 2, знову кадр 1 — і здається, що котик <b>живий</b>.', demo: (x, y, t) => H.art(Math.floor(t * 2) % 2 ? CAT2 : CAT, x, y, 0, 0, 4) || BLACK}],
    text: 'Натисни <b>«+ кадр»</b>: вийде копія котика. У кадрі 2 <b>заплющ йому очі</b>: замість кожного ока — дві чорні клітинки поруч. Тоді постав «кадри по черзі» у віконце «кадр», швидкість <b>2</b>.',

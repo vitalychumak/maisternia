@@ -35,15 +35,15 @@
   // ---------- компілятор: блоки Blockly → байткод ----------
   // arts — малюнки по клітинках: {назва: {p: ['FF8800', …до 15], f: ['256 знаків 0…F', …до 8 кадрів]}}
   function compile(rootBlock, arts) {
-    const code = [], sprites = [], spriteNames = [];
+    const code = [], sprites = [], spriteNames = []; let film = null;
     const emit = (op, a) => { code.push(a === undefined ? [op] : [op, a]); return code.length - 1; };
     const num = v => { v = Number(v); return isFinite(v) ? v : 0; };
     // Що зараз означають x та y. Усередині «повтори плиткою» і «дзеркало» це адреса в одній плитці, а не на всій панелі. w, h — розмір плитки.
     // rx, ry — сама адреса; ox, oy — сталий зсув «мого блока»: фігури з числами враховують його одразу, без зайвих команд.
-    const frame = f => { const g = Object.assign({rx: () => emit('x'), ry: () => emit('y'), ox: 0, oy: 0, hx: 0, hy: 0, w: N, h: N}, f);
+    const frame = f => { const g = Object.assign({rx: () => emit('x'), ry: () => emit('y'), t: () => emit('t'), film: 0, ox: 0, oy: 0, hx: 0, hy: 0, w: N, h: N}, f);
       g.x = () => { g.rx(); if (g.ox) { emit('n', g.ox); emit('-'); } }; g.y = () => { g.ry(); if (g.oy) { emit('n', g.oy); emit('-'); } }; return g; };
     let at = frame({});
-    const base = o => ({rx: o.rx, ry: o.ry, ox: o.ox, oy: o.oy, hx: o.hx, hy: o.hy, w: o.w, h: o.h});
+    const base = o => ({t: o.t, film: o.film, rx: o.rx, ry: o.ry, ox: o.ox, oy: o.oy, hx: o.hx, hy: o.hy, w: o.w, h: o.h});
     function inside(next, body) { const old = at; at = frame(Object.assign(base(old), next)); try { stmts(body); } finally { at = old; } }
     // виконати f так, ніби ми ще зовні: у координатах і з числами того, хто викликав
     const outside = (a, v, f) => { const a0 = at, v0 = vars; at = a; vars = v; try { f(); } finally { at = a0; vars = v0; } };
@@ -65,7 +65,7 @@
         case 'k_var': withVar(F('V'), d => expr(d)); return;
         case 'k_x': at.x(); return;
         case 'k_y': at.y(); return;
-        case 'k_t': emit('t'); return;
+        case 'k_t': at.t(); return;
         case 'math_arithmetic': expr(IN('A')); expr(IN('B')); emit({ADD: '+', MINUS: '-', MULTIPLY: '*', DIVIDE: '/', POWER: '^'}[F('OP')]); return;
         case 'math_modulo': expr(IN('DIVIDEND')); expr(IN('DIVISOR'), 1); emit('%'); return;
         case 'math_round': expr(IN('NUM')); emit({ROUND: 'round', ROUNDUP: 'ceil', ROUNDDOWN: 'floor'}[F('OP')]); return;
@@ -89,7 +89,7 @@
         // Остачу беремо до множення на 360: ефект може йти добами, а float тримає лише ~7 цифр.
         case 'k_wave':
           emit('n', 32); expr(IN('H'), 8);
-          at.x(); emit('t'); expr(IN('V')); emit('*'); emit('-'); expr(IN('L'), 64); emit('%');
+          at.x(); at.t(); expr(IN('V')); emit('*'); emit('-'); expr(IN('L'), 64); emit('%');
           emit('n', 360); emit('*'); expr(IN('L'), 64); emit('/'); emit('sin');
           emit('*'); emit('+'); emit('round'); return;
         // «туди-сюди» від A до B: B − |((час × швидкість) mod 2d) − d|, d = B − A. Модуль = корінь із квадрата (окремої команди немає).
@@ -100,7 +100,7 @@
           if (fixed && d === 0) { emit('n', lo); return; }
           const D = () => { expr(IN('B'), 63); expr(IN('A')); emit('-'); };
           if (fixed) emit('n', hi); else expr(IN('B'), 63);
-          emit('t'); if (v !== null) emit('n', Math.abs(v)); else expr(IN('V'), 20); emit('*');
+          at.t(); if (v !== null) emit('n', Math.abs(v)); else expr(IN('V'), 20); emit('*');
           if (fixed) emit('n', 2 * d); else { D(); emit('n', 2); emit('*'); } emit('%');
           if (fixed) emit('n', d); else D(); emit('-');
           emit('n', 2); emit('^'); emit('n', 0.5); emit('^'); emit('-'); emit('round'); return;
@@ -109,13 +109,23 @@
         case 'k_loop': {
           const a = lit(IN('A'), 0), b2 = lit(IN('B'), 63), v = lit(IN('V'), 20);
           const size = () => { if (a !== null && b2 !== null) emit('n', Math.max(1, Math.abs(b2 - a))); else { expr(IN('B'), 63); expr(IN('A')); emit('-'); } };
-          if (a !== null && b2 !== null && v !== null) { const back = (b2 < a) !== (v < 0); emit('n', back ? Math.max(a, b2) : Math.min(a, b2)); emit('t'); emit('n', Math.abs(v)); emit('*'); size(); emit('%'); emit(back ? '-' : '+'); emit('round'); return; }
-          expr(IN('A')); emit('t'); expr(IN('V'), 20); emit('*'); size(); emit('%'); emit('+'); emit('round'); return;
+          if (a !== null && b2 !== null && v !== null) { const back = (b2 < a) !== (v < 0); emit('n', back ? Math.max(a, b2) : Math.min(a, b2)); at.t(); emit('n', Math.abs(v)); emit('*'); size(); emit('%'); emit(back ? '-' : '+'); emit('round'); return; }
+          expr(IN('A')); at.t(); expr(IN('V'), 20); emit('*'); size(); emit('%'); emit('+'); emit('round'); return;
         }
         // «кадри по черзі»: номер кадру 1, 2, 3 … (по колу його замикає сам малюнок)
-        case 'k_frames': emit('t'); expr(IN('V'), 4); emit('*'); emit('floor'); emit('n', 1); emit('+'); return;
-        case 'k_blink': expr(IN('P'), 1); emit('blink'); return;
-        case 'k_stripe': expr(IN('S'), 20); emit('stripe'); return;
+        case 'k_frames': at.t(); expr(IN('V'), 4); emit('*'); emit('floor'); emit('n', 1); emit('+'); return;
+        // «ковзни» від A до B за N секунд — і стій: A + min(час, N) × (B − A) / N
+        case 'k_glide': {
+          const a = lit(IN('A'), 0), b2 = lit(IN('B'), 63), n = Math.max(0.1, num(F('N')) || 1);
+          const till = () => { at.t(); at.t(); emit('n', n); emit('lt'); emit('*'); emit('n', n); at.t(); emit('n', n); emit('ge'); emit('*'); emit('+'); };
+          expr(IN('A')); till(); if (a !== null && b2 !== null) emit('n', (b2 - a) / n); else { expr(IN('B'), 63); expr(IN('A')); emit('-'); emit('n', n); emit('/'); }
+          emit('*'); emit('+'); emit('round'); return;
+        }
+        // команди blink і stripe знають лише загальний час — у сцені складаємо те саме з простих команд
+        case 'k_blink': if (at.film) { at.t(); expr(IN('P'), 1); emit('/'); emit('floor'); emit('n', 2); emit('%'); emit('n', 0); emit('eq'); return; }
+          expr(IN('P'), 1); emit('blink'); return;
+        case 'k_stripe': if (at.film) { at.x(); at.t(); expr(IN('S'), 20); emit('*'); emit('round'); emit('n', N); emit('%'); emit('eq'); return; }
+          expr(IN('S'), 20); emit('stripe'); return;
         case 'k_pick': { const h = F('C') || '#000000'; emit('col', parseInt(h.slice(1), 16)); return; }
         // «плавно з A у B, де v іде від p до q»: кожна лампочка = a + (v − p) × (b − a) / (q − p), до p — чистий A, після q — чистий B.
         // Коли край кольору 0 або 255, зайве відріже сам rgb; для 128 додаємо порівняння. Окремої команди в прошивці не треба.
@@ -175,6 +185,21 @@
           emit('le'); const jz = emit('jz', 0); expr(c); emit('set'); code[jz][1] = code.length;
           continue;
         }
+        // «сцена N секунд»: сцени, що стоять одна під одною, — це мультик. Він іде по колу, а в кожній сцені час починається з нуля.
+        if (b.type === 'k_scene') {
+          const run = [b]; while (b.getNextBlock() && b.getNextBlock().type === 'k_scene') run.push(b = b.getNextBlock());
+          const len = run.map(q => Math.max(0.5, num(q.getFieldValue('N')) || 1)), all = len.reduce((p, q) => p + q, 0), o = at, ends = []; let from = 0;
+          if (!film && top) film = len;
+          const clock = () => { o.t(); emit('n', all); emit('%'); };
+          run.forEach((q, i) => {
+            const start = from; from += len[i]; let jz = -1;
+            if (i < run.length - 1) { clock(); emit('n', from); emit('lt'); jz = emit('jz', 0); }
+            inside({film: 1, t: () => { clock(); if (start) { emit('n', start); emit('-'); } }}, q.getInputTargetBlock('DO'));
+            if (jz >= 0) { ends.push(emit('jmp', 0)); code[jz][1] = code.length; }
+          });
+          ends.forEach(j => { code[j][1] = code.length; });
+          continue;
+        }
         // «покажи малюнок»: де прозора клітинка — лишається те, що вже намальовано
         if (b.type === 'k_hero' || b.type === 'k_hero_f') {
           const name = b.getFieldValue('V'), art = arts && arts[name], IN = n => b.getInputTargetBlock(n), s = Number(b.getFieldValue('S')) || 1;
@@ -185,7 +210,7 @@
             if (l !== null) { if (flip) { emit('n', c + l + at['o' + v]); at['r' + v](); } else { at['r' + v](); emit('n', l + at['o' + v]); } emit('-'); }
             else if (flip) { emit('n', c); expr(k); emit('+'); at[v](); emit('-'); } else { at[v](); expr(k); emit('-'); } };
           from('x', IN('X'), b.getFieldValue('D') === 'L'); from('y', IN('Y'), false);
-          if (art.f.length > 1) { const K = IN('K'), l = lit(K, 1); if (l !== null) emit('n', l - 1); else if (K.type === 'k_frames') { emit('t'); expr(K.getInputTargetBlock('V'), 4); emit('*'); } else { expr(IN('K')); emit('n', 1); emit('-'); } } else emit('n', 0);   // для дитини кадри — з першого
+          if (art.f.length > 1) { const K = IN('K'), l = lit(K, 1); if (l !== null) emit('n', l - 1); else if (K.type === 'k_frames') { at.t(); expr(K.getInputTargetBlock('V'), 4); emit('*'); } else { expr(IN('K')); emit('n', 1); emit('-'); } } else emit('n', 0);   // для дитини кадри — з першого
           emit('spr', i * 8 + s); emit('put'); continue;
         }
         // «мій блок»: вставляємо його малюнок сюди, зсунутий праворуч на X і вниз на Y
@@ -235,7 +260,7 @@
     stmts(rootBlock ? rootBlock.getInputTargetBlock('DO') : null, true);
     emit('end');
     if (code.length > MAX_OPS) throw new Error('Програма задовга: ' + code.length + ' команд (можна до ' + MAX_OPS + ')');
-    const prog = {v: sprites.length || code.length > V1_OPS ? VERSION : 1, code}; if (sprites.length) prog.s = sprites;
+    const prog = {v: sprites.length || code.length > V1_OPS ? VERSION : 1, code}; if (sprites.length) prog.s = sprites; if (film) prog.film = film;   // film — лише для підпису в уроці, на картину не йде
     return prog;
   }
 

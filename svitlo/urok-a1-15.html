@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.15. Мій мультик</title>
+<meta name="description" content="Мій мультик: кілька сцен по черзі — і на стіні ціла історія.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212q">
+</head>
+<body data-lesson="a1-15">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.15</div>
+  <h1>Мій мультик</h1>
+  <p>Герої вже вміють ходити. Сьогодні ти — режисерка: складеш історію зі <b>сцен</b>, і вона йтиме на стіні як справжній мультфільм.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-14.html">← Урок А1.14</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261212q"></script>
+<script src="../assets/efekty.js?v=20261212q"></script>
+<script>
+const S = Efekty.S, H = Efekty.H, BLACK = [0, 0, 0], BLUE = [0, 0, 255], GREEN = [0, 255, 0], YELLOW = [255, 255, 0], WHITE = [255, 255, 255];
+// Кадр — 16 рядів по 16 знаків. Знак — фарба: 0 прозоро, 1 червоний, 2 помаранчевий, 3 жовтий, 4 зелений, 5 блакитний, 6 синій, 7 фіолетовий, 8 рожевий, 9 білий, A чорний, B тілесний.
+const art = (...r) => { if (r.length !== 16 || r.some(q => q.length !== 16)) console.error('Малюнок не 16 на 16', r.map(q => q.length)); return r.join(''); };
+const CAT = art('0022000000002200', '02BB20000002BB20', '02BB22222222BB20', '0222222222222220', '0222222222222220', '0229922222299220', '0229A222222A9220', '0222222882222220',
+  '0222228888222220', '0022222222222200', '0002222222222000', '0022222222222200', '00222BBBBBB22200', '00222BBBBBB22200', '0022200000022200', '0099900000099900');
+const CAT2 = art('0022000000002200', '02BB20000002BB20', '02BB22222222BB20', '0222222222222220', '0222222222222220', '0222222222222220', '022AA222222AA220', '0222222882222220',
+  '0222228888222220', '0022222222222200', '0002222222222000', '0022222222222200', '00222BBBBBB22200', '00222BBBBBB22200', '0022200000022200', '0099900000099900');
+const DINO = ['0000000044444400', '0000000444444440', '00000004449A4440', '0000000444444444', '0000000444444444', '0000000444400000', '4000000444444400',
+  '4400004444400000', '4440044444444000', '4444444444404000', '0444444444400000', '0044444444400000', '0004444444000000', '0000440044000000'];
+const D1 = art(...DINO, '0000440044400000', '0000444000000000'), D2 = art(...DINO, '0000444044000000', '0000000044400000');
+const NO = '0000000000000000', HEART = art(NO, '0011110000111100', '0111111001111110', '1199111111111111', '1991111111111111', '1111111111111111', '1111111111111111', '0111111111111110',
+  '0011111111111100', '0001111111111000', '0000111111110000', '0000011111100000', '0000001111000000', '0000000110000000', NO, NO);
+const SHIP = ['0000000110000000', '0000001111000000', '0000011111100000', '0000099999900000', '0000099559900000', '0000095555900000', '0000099559900000', '0000099999900000',
+  '0000099999900000', '0001199999911000', '0011199999911100', '0110099999900110'];
+const R1 = art(...SHIP, NO, NO, NO, NO), R2 = art(...SHIP, '0000022332200000', '0000002332000000', '0000000330000000', NO), R3 = art(...SHIP, '0000022332200000', '0000022332200000', '0000002332000000', '0000000220000000');
+
+// мультик-зразок: [[секунд, (x, y, час у сцені) → колір], …]
+const film = (...sc) => { const all = sc.reduce((p, q) => p + q[0], 0); return (x, y, t) => { let u = t % all, i = 0; while (u >= sc[i][0]) u -= sc[i++][0]; return sc[i][1](x, y, u); }; };
+const on = (...f) => (x, y, t) => { for (const g of f) { const c = g(x, y, t); if (c) return c; } return BLACK; };       // хто перший у списку, той зверху
+const hero = (fr, px, py, s, k) => (x, y, t) => H.art(fr[(typeof k === 'function' ? k(t) : k) % fr.length], x, y, typeof px === 'function' ? px(t) : px, typeof py === 'function' ? py(t) : py, s);
+const grass = (x, y) => y >= 54 ? GREEN : null, sky = () => BLUE, ball = (cx, cy, r, c) => (x, y) => H.disk(x, y, cx, cy, r) ? c : null, glide = (a, b, n) => t => H.glide(t, a, b, n), by = v => t => Math.floor(t * v);
+const star = (x, y) => H.star(x, y, 50) ? WHITE : null;
+const same = (target, all) => fn => { for (let t = 0.11; t < all; t += 0.37) for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (fn(x, y, t).join() !== target(x, y, t).join()) return false; return true; };
+
+const dayT = film([3, on(grass, hero([CAT, CAT2], 8, 22, 2, 0), ball(50, 12, 8, YELLOW), sky)], [3, on(grass, hero([CAT, CAT2], 8, 22, 2, 1), ball(50, 12, 8, WHITE))]);
+const meetT = film([2, on(grass, hero([CAT, CAT2], glide(64, 32, 2), 22, 2, 0), hero([D1, D2], glide(-32, 0, 2), 22, 2, by(8)))], [3, on(grass, hero([HEART], 24, 2, 1, 0), hero([CAT, CAT2], 32, 22, 2, 0), hero([D1, D2], 0, 22, 2, 0))]);
+const shipT = film([2, on(hero([R1, R2, R3], 16, 30, 2, 0), grass, sky)], [2, on(hero([R1, R2, R3], 16, glide(30, -32, 2), 2, t => H.pong(t, 2, 3, 8) - 1), grass, sky)], [3, on(hero([R1, R2, R3], 16, glide(64, 16, 3), 2, t => H.pong(t, 2, 3, 8) - 1), star)]);
+const lateT = film([3, on(grass, hero([D1, D2], glide(-32, 0, 3), 22, 2, by(8)), hero([CAT, CAT2], 32, 22, 2, 0))], [2, on(grass, hero([HEART], 24, 2, 1, 0), hero([D1, D2], 0, 22, 2, 0), hero([CAT, CAT2], 32, 22, 2, 0))]);
+
+const lawn = S.rect(0, 63, 54, 63, '#00ff00'), blue = S.set(S.pick('#0000ff')), L = S.layers;
+const kit = (k, d) => (x, y, s, f) => S.heroF(k, x, y, s, f), cat = kit('котик'), dino = kit('дино'), heart = kit('серце'), ship = kit('ракета');
+const day = S.scene(3, L([blue, S.circle(50, 12, 8, '#ffff00'), cat(8, 22, 2, 1)])), moon = S.circle(50, 12, 8, '#ffffff');
+const meet = S.scene(3, L([dino(0, 22, 2, 1), cat(32, 22, 2, 1), heart(24, 2, 1, 1)]));
+const pad = S.scene(2, L([blue, lawn, ship(16, 30, 2, 1)])), space = S.scene(3, L([S.when(S.star(50), S.set(S.pick('#ffffff'))), ship(16, S.glide(64, 16, 3), 2, S.pong(2, 3, 8))]));
+const fly = y => S.scene(2, L([blue, lawn, ship(16, y, 2, S.pong(2, 3, 8))]));
+const walk = n => S.scene(n, L([cat(32, 22, 2, 1), dino(S.glide(-32, 0, 3), 22, 2, S.frames(8))]));
+const A1 = {'котик': [CAT, CAT2]}, A2 = {'котик': [CAT, CAT2], 'дино': [D1, D2], 'серце': [HEART]}, A3 = {'ракета': [R1, R2, R3]};
+
+Efekty.start({lesson: 'a1-15', phoneScale: 0.6, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+  {title: 'День і ніч', trick: {id: 'sceny', name: 'Сцена за сценою', what: 'Картинка на стіні змінюється сама: спершу одна, потім друга.', how: 'блоки «сцена … секунд» один під одним. Після останньої знову йде перша.'}, words: [
+    {t: 'сцена', c: '#a5745b', d: 'Шматочок мультика. Усе, що <b>всередині</b>, видно лише в цій сцені. А що <b>зовні</b> — видно завжди.', demo: dayT}],
+   text: 'Удень котик гуляє, а вночі має <b>спати</b>. Але в другій сцені його забули! Додай котика в нічну сцену: праворуч на <b>8</b>, вниз на <b>22</b>, розмір <b>×2</b>. Щоб він спав, вибери <b>кадр 2</b>.',
+   art: {names: ['котик'], start: A1, view: true, frames: 2}, toolbox: ['k_hero_f'], start: L([day, S.scene(3, moon), lawn]), target: dayT, check: same(dayT, 6),
+   no: 'Поки не збігається. Котик стоїть у другій сцені? Перевір числа: 8, 22, ×2, кадр 2.',
+   hints: ['Друга сцена — там, де білий круг: це місяць. Перетягни «покажи малюнок» усередину, під круг.', 'У першій сцені котик уже є. Постав у новому блоці такі самі числа: 8, 22, ×2.', 'Останнє віконце — «кадр». Там має бути 2: у цьому кадрі очі заплющені.'],
+   solution: L([day, S.scene(3, L([moon, cat(8, 22, 2, 2)])), lawn])},
+
+  {title: 'Зустріч', trick: {id: 'kovzny', name: 'Ковзни і стань', what: 'Герой приходить на своє місце й зупиняється.', how: '«ковзни від … до … за … с» у віконце «праворуч на». Почни з-за краю панелі.'},
+   text: 'Друзі біжать назустріч! У першій сцені динозаврик має <b>ковзнути від −32 до 0</b>, а котик — <b>від 64 до 32</b>. Обидва — за <b>2</b> секунди.',
+   art: {names: ['дино', 'котик', 'серце'], start: A2, view: true, frames: 2}, toolbox: ['k_glide'], start: L([S.scene(2, L([dino(0, 22, 2, S.frames(8)), cat(32, 22, 2, 1)])), meet, lawn]), target: meetT, check: same(meetT, 5),
+   no: 'Поки не збігається. Обидва ковзають у першій сцені? Динозаврик: −32 і 0. Котик: 64 і 32.',
+   hints: ['Постав «ковзни» у віконце «праворуч на» першого блока «дино», поверх 0.', 'Динозаврик заходить зліва: від −32 до 0. Котик заходить справа: від 64 до 32.', 'Натисни «З початку» під панеллю й порівняй зі зразком.'],
+   solution: L([S.scene(2, L([dino(S.glide(-32, 0, 2), 22, 2, S.frames(8)), cat(S.glide(64, 32, 2), 22, 2, 1)])), meet, lawn])},
+
+  {title: 'Ракета', trick: {id: 'pochatok-kinec', name: 'Початок, середина, кінець', what: 'Глядач розуміє історію: все йде по черзі.', how: 'розклади сцени по порядку. Візьмеш сцену — поїдуть і ті, що під нею.'},
+   text: 'Сцени переплуталися: ракета вже в космосі, а тоді чомусь стоїть на Землі! Порядок має бути такий: <b>стоїть → злітає → космос</b>. І злітає вона насправді: вниз на — <b>ковзни від 30 до −32 за 2</b> с.',
+   art: {names: ['ракета'], start: A3, view: true, frames: 3}, toolbox: ['k_glide'], start: L([space, pad, fly(30)]), target: shipT, check: same(shipT, 7),
+   no: 'Поки не збігається. Натисни «З початку»: перша сцена — ракета стоїть? Друга — злітає вгору?',
+   hints: ['Візьми сцену, де ракета стоїть на траві (вона друга), і підніми її на самий верх, над космос. Третя поїде разом із нею.', 'Тепер сцена зльоту: там є «туди-сюди від 2 до 3» — це вогонь. Постав «ковзни» у «вниз на», поверх 30.', 'Ковзни від 30 до −32: ракета їде вгору, тому число зменшується. За 2 секунди.'],
+   solution: L([pad, fly(S.glide(30, -32, 2)), space])},
+
+  {title: 'Знайди помилку', trick: {id: 'chas-sceny', name: 'Чи вистачає часу?', what: 'Сцена не обривається, поки герой ще в дорозі.', how: 'порівняй: скільки триває сцена і скільки часу герой ковзає.'},
+   text: 'Режисер поспішав! Динозаврик <b>не встигає дійти</b> до котика — сцена обривається. А <b>серце видно завжди</b>, хоча воно має з\'явитися аж у другій сцені.',
+   art: {names: ['дино', 'котик', 'серце'], start: A2, view: true, frames: 2}, toolbox: ['k_scene', 'k_glide'], start: L([walk(1), S.scene(2, L([cat(32, 22, 2, 1), dino(0, 22, 2, 1)])), lawn, heart(24, 2, 1, 1)]), target: lateT, check: same(lateT, 5),
+   no: 'Ще не полагоджено. Динозаврик доходить до котика? Серце видно тільки в другій сцені?',
+   hints: ['Подивись на першу сцену. Скільки вона триває? А за скільки секунд динозаврик ковзає?', 'Ковзає він 3 секунди, тож і сцена має тривати 3.', 'Серце стоїть зовні, в самому низу, тому його видно завжди. Перетягни цей блок усередину другої сцени, в самий низ.'],
+   solution: L([walk(3), S.scene(2, L([cat(32, 22, 2, 1), dino(0, 22, 2, 1), heart(24, 2, 1, 1)])), lawn])},
+
+  {title: 'Мій мультик', text: 'Зніми власний мультик! Твої герої вже тут. Спершу придумай історію з трьох частин: <b>хто прийшов → що сталося → чим закінчилося</b>. Ідеї:<br>• герой шукає скарб — і знаходить;<br>• монстр лякає, а виявляється, що хоче дружити;<br>• хтось лягає спати, і йому сниться космос.<br>Три сцени вже чекають на тебе. Треба ще одна? Візьми її ліворуч.<br>Готово — надішли на картину і поклич глядачів!',
+   art: {names: ['герой', 'друг', 'монстр', 'скарб'], share: true, frames: 8, grow: true}, start: L([S.scene(3, S.heroF('герой', S.glide(-32, 16, 2), 16, 2, S.frames(4))), S.scene(3, S.heroF('герой', 16, 16, 2, 1)), S.scene(3)]),
+   toolbox: ['k_scene', 'k_hero_f', 'k_glide', 'k_frames', 'k_loop', 'k_pong', 'k_set', 'k_set_mix', 'k_rect', 'k_circle', 'when_set', 'k_star', 'when_blink', 'y_gt_wave', 'k_tile', 'k_mirror', 'k_rainbow', 'add', 'k_x', 'k_y', 'k_t', 'num'], free: true}
+]});
+</script>
+</body>
+</html>

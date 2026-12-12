@@ -16,6 +16,7 @@
     blink: (t, p) => Math.floor(t / Math.max(0.1, +p || 1)) % 2 === 0,
     stripe: (x, t, s) => x === Math.round(t * (+s || 0)) % N,
     pong: (t, a, b, v) => { const d = b - a, p = (t * v) % (2 * d); return Math.round(b - Math.abs(p - d)); },
+    glide: (t, a, b, n) => Math.round(a + (b - a) * Math.min(t, n) / n),
     loop: (t, a, b, v) => Math.round(a + (t * v) % (b - a)),
     mix: (a, b, v, p, q) => { const u = Math.max(0, Math.min(1, (v - p) / (q - p))); return a.map((c, i) => Math.round(c + (b[i] - c) * u)); },
     fold: (v, n) => Math.min(v, n - 1 - v),
@@ -37,10 +38,13 @@
   H.rgbOf = d => { const k = parseInt(d, 16); return k ? [0, 2, 4].map(i => parseInt(ARTP[k - 1].substr(i, 2), 16)) : null; };
   // колір малюнка в пікселі (x, y), якщо він стоїть у (px, py); null — прозоро
   H.art = (str, x, y, px, py, s, flip) => { let u = Math.floor((x - px) / s); const v = Math.floor((y - py) / s); if (u < 0 || v < 0 || u >= CELLS || v >= CELLS) return null; if (flip) u = CELLS - 1 - u; return H.rgbOf(str[v * CELLS + u]); };
+  const SLIM = document.documentElement.clientWidth <= 560;      // телефон: блоки вузькі й високі; ноутбук: широкі й низькі
+  const END = {type: 'input_end_row'}, NUMI = n => ({type: 'input_value', name: n, check: 'Number'});
   for (const type of ['k_hero', 'k_hero_f']) Blockly.Blocks[type] = {init() {      // k_hero_f — те саме, ще й з номером кадру
-    const f = type === 'k_hero_f';
-    this.jsonInit({message0: 'покажи малюнок %1 %2 праворуч на %3 %4 вниз на %5 %6 розмір %7 %8' + (f ? ' %9 кадр %10' : ''), args0: [{type: 'input_dummy', name: 'TOP'}, {type: 'input_dummy'}, {type: 'input_value', name: 'X', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'Y', check: 'Number'}, {type: 'input_end_row'},
-      {type: 'field_dropdown', name: 'S', options: [['×1', '1'], ['×2', '2'], ['×4', '4']]}, {type: 'field_dropdown', name: 'D', options: [['як намальовано', 'R'], ['навпаки', 'L']]}].concat(f ? [{type: 'input_end_row'}, {type: 'input_value', name: 'K', check: 'Number'}] : []),
+    const f = type === 'k_hero_f', size = {type: 'field_dropdown', name: 'S', options: [['×1', '1'], ['×2', '2'], ['×4', '4']]}, dir = {type: 'field_dropdown', name: 'D', options: [['як намальовано', 'R'], ['навпаки', 'L']]};
+    this.jsonInit({message0: SLIM ? 'покажи малюнок %1 %2 розмір %3 %4 %5 праворуч на %6 %7 вниз на %8' : 'покажи малюнок %1 розмір %2 %3 %4 праворуч на %5 вниз на %6',
+      args0: SLIM ? [{type: 'input_dummy', name: 'TOP'}, END, size, dir, END, NUMI('X'), END, NUMI('Y')] : [{type: 'input_dummy', name: 'TOP'}, size, dir, END, NUMI('X'), NUMI('Y')],
+      ...(f ? {message1: 'кадр %1', args1: [NUMI('K')]} : {}),
       inputsInline: true, previousStatement: null, nextStatement: null, colour: 260, tooltip: 'Ставить твій малюнок на картину. Крізь прозорі клітинки видно те, що намальовано раніше.'});
     this.getInput('TOP').appendField(new Blockly.FieldDropdown(() => artNames.map(n => [n, n])), 'V');
   }};
@@ -68,6 +72,8 @@
       {type: 'input_value', name: 'L', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Називає рядок, де верх води в цьому стовпчику. Посередині — рядок 32.'},
     {type: 'k_pong', message0: 'туди-сюди %1 від %2 до %3 %4 швидкість %5', args0: [{type: 'input_end_row'}, {type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Число росте від першого до другого, а тоді повертається назад. І так без кінця.'},
     {type: 'k_loop', message0: 'знову й знову %1 від %2 до %3 %4 швидкість %5', args0: [{type: 'input_end_row'}, {type: 'input_value', name: 'A', check: 'Number'}, {type: 'input_value', name: 'B', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Число росте від першого до другого, а тоді одразу починає спочатку.'},
+    {type: 'k_glide', message0: SLIM ? 'ковзни %1 від %2 до %3 %4 за %5 с' : 'ковзни від %1 до %2 за %3 с', args0: [...(SLIM ? [END] : []), NUMI('A'), NUMI('B'), ...(SLIM ? [END] : []), {type: 'field_number', name: 'N', value: 2, min: 0.5, max: 60, precision: 0.5}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Доїжджає від першого числа до другого за стільки секунд — і зупиняється. Як «ковзати» у Scratch.'},
+    {type: 'k_scene', message0: 'сцена %1 секунд %2 %3', args0: [{type: 'field_number', name: 'N', value: 3, min: 1, max: 60, precision: 1}, {type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], previousStatement: null, nextStatement: null, colour: 20, tooltip: 'Показує те, що всередині, стільки секунд. Тоді починається сцена, яка стоїть нижче. Після останньої — знову перша.'},
     {type: 'k_frames', message0: 'кадри по черзі %1 швидкість %2', args0: [{type: 'input_end_row'}, {type: 'input_value', name: 'V', check: 'Number'}], inputsInline: true, output: 'Number', colour: 200, tooltip: 'Показує кадр 1, 2, 3 … і знову 1. Швидкість — скільки кадрів за секунду.'},
     {type: 'k_circle', message0: 'намалюй круг %1 середина x %2 %3 середина y %4 %5 радіус %6 %7 колір %8', args0: [{type: 'input_end_row'},
       {type: 'input_value', name: 'X', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'Y', check: 'Number'}, {type: 'input_end_row'},
@@ -124,6 +130,7 @@
     def: (name, body) => B('k_def', {fields: {V: name}, inputs: body ? {DO: {block: body}} : {}}),
     hero: (name, x, y, s, d) => B('k_hero', {fields: {V: name, S: String(s || 1), D: d || 'R'}, inputs: {X: typeof x === 'number' ? S.n(x) : x, Y: typeof y === 'number' ? S.n(y) : y}}),
     heroF: (name, x, y, s, k, d) => { const h = S.hero(name, x, y, s, d); h.type = 'k_hero_f'; h.inputs.K = typeof k === 'number' ? {shadow: {type: 'math_number', fields: {NUM: k}}} : k; return h; },
+    scene: (n, body) => B('k_scene', {fields: {N: n}, inputs: body ? {DO: {block: body}} : {}}), glide: (a, b, n) => blk(B('k_glide', {fields: {N: n}, inputs: {A: S.n(a), B: S.n(b)}})),
     frames: v => blk(B('k_frames', {inputs: {V: S.n(v)}})), loop: (a, b, v) => blk(B('k_loop', {inputs: {A: S.n(a), B: S.n(b), V: S.n(v)}})),
     prog: (body, ...defs) => ({body, defs}),   // програма разом зі своїми блоками
     let: (name, v) => B('k_let', {fields: {V: name}, inputs: {N: typeof v === 'number' ? S.n(v) : v}}),
@@ -164,6 +171,7 @@
     plus_place: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(10), B: {block: {type: 'k_var', fields: {V: 'місце'}}}}},
     k_hero: {kind: 'block', type: 'k_hero', inputs: {X: num(0), Y: num(0)}},
     k_hero_f: {kind: 'block', type: 'k_hero_f', inputs: {X: num(0), Y: num(0), K: num(1)}}, k_frames: {kind: 'block', type: 'k_frames', inputs: {V: num(4)}}, k_loop: {kind: 'block', type: 'k_loop', inputs: {A: num(0), B: num(64), V: num(20)}},
+    k_scene: {kind: 'block', type: 'k_scene'}, k_glide: {kind: 'block', type: 'k_glide', inputs: {A: num(0), B: num(32)}},
     k_tile: {kind: 'block', type: 'k_tile'}, k_mirror: {kind: 'block', type: 'k_mirror'},
     x_plus_y: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_x'}}, B: {block: {type: 'k_y'}}}},
     plus_t: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(0), B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: {block: {type: 'k_t'}}, B: num(20)}}}}},
@@ -330,6 +338,7 @@
           <div class="mine-title">Твоя панель — тут видно, що виходить</div>
           <div class="axis-x">x → (0 … 63)</div>
           <div class="pwrap"><div class="axis-y">y<br>↓</div><canvas width="448" height="448" aria-label="Твоя панель"></canvas></div>
+          <div class="film" hidden><button type="button" class="btn ghost" data-a="rewind">⏮ З початку</button><span class="film-now"></span></div>
           <div class="coords"></div><div class="err" role="status"></div>
         </div>
       </section>`;
@@ -350,8 +359,14 @@
     const artEl = root.querySelector('.art');
     const artKey = i => L[i].art.share ? 'efekty-geroi' : KEY + '-art-' + i;      // герої вільного рівня живуть і в наступних уроках
     const artProg = () => { const o = {}; for (const n of artNames) o[n] = {p: ARTP, f: arts[n] || [EMPTY]}; return o; };
+    const mini = (m, q) => { const z = m.getContext('2d'); for (let k = 0; k < 256; k++) { const d = parseInt(q[k], 16); if (d) { z.fillStyle = ART[d - 1][0]; z.fillRect(k % 16, k >> 4, 1, 1); } } };
     function artEditor(lv) {
       artEl.hidden = !lv.art; if (!lv.art) return;
+      artEl.classList.toggle('view', !!lv.art.view);
+      if (lv.art.view) {                       // лише подивитися, які є малюнки й кадри
+        artEl.innerHTML = '<div class="art-title">Малюнки цього рівня</div>' + artNames.map(n => `<div class="art-set"><b>${esc(n)}</b>${arts[n].map((q, i) => `<span class="art-mini"><canvas width="16" height="16"></canvas>${arts[n].length > 1 ? 'кадр ' + (i + 1) : ''}</span>`).join('')}</div>`).join('');
+        const all = artNames.flatMap(n => arts[n]); artEl.querySelectorAll('canvas').forEach((m, i) => mini(m, all[i])); return;
+      }
       const max = lv.art.frames || 1; let name = artNames[0], fr = 0, ink = 1, bucket = false, undo = [], down = false, cx = 0, cy = 0, focus = false;
       const inkName = k => k ? ART[k - 1][1] : 'прозоро';
       artEl.innerHTML = `<div class="art-grid"><canvas width="384" height="384" tabindex="0" aria-label="Малюнок: 16 на 16 клітинок. Стрілки — рух, пробіл — зафарбувати."></canvas></div>
@@ -378,7 +393,7 @@
           const n = arts[name].length, few = lv.art.grow;
           strip.innerHTML = arts[name].map((q, i) => `<button type="button" data-f="${i}" class="${i === fr ? 'on' : ''}" aria-label="Кадр ${i + 1}"><canvas width="16" height="16"></canvas><span>${i + 1}</span></button>`).join('')
             + (few && n < max ? '<button type="button" class="add" data-t="add">+ кадр</button>' : '') + (few && n > 1 ? '<button type="button" class="add" data-t="drop" aria-label="Прибрати цей кадр">🗑 кадр</button>' : '');
-          strip.querySelectorAll('canvas').forEach((m, i) => { const z = m.getContext('2d'), q = arts[name][i]; for (let k = 0; k < 256; k++) { const d = parseInt(q[k], 16); if (d) { z.fillStyle = ART[d - 1][0]; z.fillRect(k % 16, k >> 4, 1, 1); } } });
+          strip.querySelectorAll('canvas').forEach((m, i) => mini(m, arts[name][i]));
         }
         artEl.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', b.dataset.n === name));
         artEl.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === ink));
@@ -537,11 +552,10 @@
       root.querySelector('[data-a="check"]').textContent = lv.free ? 'Готово!' : 'Перевірити';
       root.querySelector('[data-a="hint"]').style.display = lv.hints && lv.hints.length ? '' : 'none';
       renderNav();
-      artLoad(lv, null);
+      artLoad(lv, null); artEditor(lv); Blockly.svgResize(ws);
       const tb = lv.toolbox.map(k => k === 'k_hero' || k === 'k_hero_f' ? Object.assign({fields: {V: artNames[0]}}, TB[k]) : TB[k]).filter(Boolean);
       if (tb.length < lv.toolbox.length) console.warn('Немає блоків:', lv.toolbox.filter(k => !TB[k]));
       try { ws.updateToolbox({kind: 'flyoutToolbox', contents: tb}); } catch (e) { console.warn(e); }
-      artEditor(lv);
       loading = true; Blockly.Events.disable(); ws.clear();   // без подій: Ctrl+Z не має повертати блоки з іншого рівня
       try { Blockly.serialization.workspaces.load(store.get(KEY + '-ws-' + i, null) || state(lv.start || null), ws); }
       catch (e) { ws.clear(); Blockly.serialization.workspaces.load(state(null), ws); }
@@ -619,9 +633,13 @@
     };
     watchXY(myCv, coords); watchXY(tgtCv, root.querySelector('.tcap'));
 
-    const t0 = performance.now();
+    let t0 = performance.now();
+    const filmEl = root.querySelector('.film'), filmNow = root.querySelector('.film-now');
+    root.querySelector('[data-a="rewind"]').onclick = () => { t0 = performance.now(); };       // і зразок, і твоя панель — разом спочатку
+    const filmTick = t => { const f = prog && prog.film; filmEl.hidden = !f; if (!f) return; let u = t % f.reduce((p, q) => p + q, 0), i = 0; while (i < f.length - 1 && u >= f[i]) u -= f[i++];
+      const s = `Сцена ${i + 1} з ${f.length} · ${Math.floor(u)} с`; if (filmNow.textContent !== s) filmNow.textContent = s; };
     (function frame(now) {
-      const t = (now - t0) / 1000, lv = L[cur];
+      const t = Math.max(0, (now - t0) / 1000), lv = L[cur]; filmTick(t);
       drawPanel(mctx, myCv.width, fn, t);
       if (lv.target) drawFlat(tctx, lv.target, t);
       wordCanvases.forEach(([c, f]) => drawFlat(c, f, t));
