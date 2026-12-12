@@ -2,7 +2,8 @@
 // Один формат для уроків (симулятор), пульта і прошивки на ESP32 (kartyna/firmware/src/vm.*).
 // Колір — ціле 0xRRGGBB; логічні значення — 1/0; кут для sin/cos — у градусах.
 (function (root) {
-  const N = 64, VERSION = 1, MAX_OPS = 256;
+  const N = 64, VERSION = 2, MAX_OPS = 1024;   // v 2 — малюнки по клітинках або понад 256 команд: потрібна прошивка 0.1.15
+  const CELLS = 16, MAX_FRAMES = 8, MAX_SPRITES = 4, V1_OPS = 256;
 
   // ---------- однакова з прошивкою математика (32-бітні float, як на ESP32) ----------
   const F = Math.fround;
@@ -22,10 +23,19 @@
   const blink = (t, p) => { p = F(+p); if (p !== p || p === 0) p = 1; if (p < F(0.1)) p = F(0.1); return Math.floor(F(t / p)) % 2 === 0 ? 1 : 0; };
   const stripe = (x, t, s) => { s = F(+s); if (s !== s) s = 0; return x === fmod(Math.floor(F(F(t * s) + 0.5)), N) ? 1 : 0; };
   const truthy = v => v !== 0 && v === v;
+  // Клітинка малюнка: u, v — пікселі від лівого верхнього кута, f — кадр (по колу), k = номер × 8 + збільшення. −1 — прозоро.
+  function cell(sprites, k, u, v, f) {
+    const s = k & 7, size = CELLS * s; if (!(u >= 0 && u < size && v >= 0 && v < size)) return -1;
+    const p = sprites[k >> 3], n = p.f.length; let fr = 0;
+    if (f > -1e9 && f < 1e9) { fr = Math.floor(f) % n; if (fr < 0) fr += n; }
+    const c = parseInt(p.f[fr][Math.floor(v / s) * CELLS + Math.floor(u / s)], 16);
+    return c ? parseInt(p.p[c - 1], 16) : -1;
+  }
 
   // ---------- компілятор: блоки Blockly → байткод ----------
-  function compile(rootBlock) {
-    const code = [];
+  // arts — малюнки по клітинках: {назва: {p: ['FF8800', …до 15], f: ['256 знаків 0…F', …до 8 кадрів]}}
+  function compile(rootBlock, arts) {
+    const code = [], sprites = [], spriteNames = [];
     const emit = (op, a) => { code.push(a === undefined ? [op] : [op, a]); return code.length - 1; };
     const num = v => { v = Number(v); return isFinite(v) ? v : 0; };
     // Що зараз означають x та y. Усередині «повтори плиткою» і «дзеркало» це адреса в одній плитці, а не на всій панелі. w, h — розмір плитки.
@@ -156,6 +166,19 @@
           emit('le'); const jz = emit('jz', 0); expr(c); emit('set'); code[jz][1] = code.length;
           continue;
         }
+        // «покажи малюнок»: де прозора клітинка — лишається те, що вже намальовано
+        if (b.type === 'k_hero') {
+          const name = b.getFieldValue('V'), art = arts && arts[name], IN = n => b.getInputTargetBlock(n), s = Number(b.getFieldValue('S')) || 1;
+          if (!art || !art.f || !art.f.length) throw kid('Малюнка «' + name + '» ще немає. Спершу намалюй його по клітинках.');
+          let i = spriteNames.indexOf(name);
+          if (i < 0) { if (sprites.length >= MAX_SPRITES) throw kid('Забагато малюнків: в одному ефекті можна до ' + MAX_SPRITES + '.'); i = sprites.push({p: art.p.slice(), f: art.f.slice(0, MAX_FRAMES)}) - 1; spriteNames.push(name); }
+          const from = (v, k, flip) => { const l = lit(k, 0), c = CELLS * s - 1;      // flip — герой дивиться в інший бік
+            if (l !== null) { if (flip) { emit('n', c + l + at['o' + v]); at['r' + v](); } else { at['r' + v](); emit('n', l + at['o' + v]); } emit('-'); }
+            else if (flip) { emit('n', c); expr(k); emit('+'); at[v](); emit('-'); } else { at[v](); expr(k); emit('-'); } };
+          from('x', IN('X'), b.getFieldValue('D') === 'L'); from('y', IN('Y'), false);
+          if (art.f.length > 1) { const l = lit(IN('K'), 1); if (l !== null) emit('n', l - 1); else { expr(IN('K')); emit('n', 1); emit('-'); } } else emit('n', 0);   // для дитини кадри — з першого
+          emit('spr', i * 8 + s); emit('put'); continue;
+        }
         // «мій блок»: вставляємо його малюнок сюди, зсунутий праворуч на X і вниз на Y
         if (b.type === 'k_call') {
           const name = b.getFieldValue('V'), d = defs.filter(x => x.getFieldValue('V') === name), o = at, v = vars, next = {};
@@ -203,7 +226,8 @@
     stmts(rootBlock ? rootBlock.getInputTargetBlock('DO') : null, true);
     emit('end');
     if (code.length > MAX_OPS) throw new Error('Програма задовга: ' + code.length + ' команд (можна до ' + MAX_OPS + ')');
-    return {v: VERSION, code};
+    const prog = {v: sprites.length || code.length > V1_OPS ? VERSION : 1, code}; if (sprites.length) prog.s = sprites;
+    return prog;
   }
 
   // ---------- виконавець (точна копія логіки прошивки) ----------
@@ -247,6 +271,8 @@
         case 'rgb': { const b = st.pop(), g = st.pop(), r = st.pop(); st.push(pack(r, g, b)); break; }
         case 'rbw': st.push(rainbow(st.pop())); break;
         case 'set': col = st.pop() | 0; break;
+        case 'spr': { const f = st.pop(), v = st.pop(), u = st.pop(); st.push(cell(prog.s, a, u, v, f)); break; }
+        case 'put': p = st.pop(); if (p >= 0) col = p | 0; break;
         case 'jz': if (!truthy(st.pop())) pc = a; break;
         case 'jmp': pc = a; break;
         case 'end': return col;
@@ -258,16 +284,16 @@
 
   // ---------- передача в адресі (#e=...) ----------
   function encode(prog, name) {
-    const json = JSON.stringify({v: prog.v, n: (name || '').slice(0, 40), c: prog.code});
+    const json = JSON.stringify({v: prog.v, n: (name || '').slice(0, 40), c: prog.code, s: prog.s});
     const b = btoa(unescape(encodeURIComponent(json)));
     return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
   function decode(s) {
     s = s.replace(/-/g, '+').replace(/_/g, '/');
     const o = JSON.parse(decodeURIComponent(escape(atob(s))));
-    return {prog: {v: o.v, code: o.c}, name: o.n || ''};
+    return {prog: {v: o.v, code: o.c, s: o.s}, name: o.n || ''};
   }
 
-  const api = {VERSION, MAX_OPS, compile, run, encode, decode, rainbow, pack};
+  const api = {VERSION, MAX_OPS, CELLS, MAX_FRAMES, MAX_SPRITES, compile, run, encode, decode, rainbow, pack};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EfektVM = api;
 })(typeof self !== 'undefined' ? self : this);

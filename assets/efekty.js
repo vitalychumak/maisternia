@@ -227,6 +227,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
 
+  const OLD_FW = 'Картині потрібна новіша «Веселка» — 0.1.15. Попроси дорослих оновити її: твої ефекти не зникнуть.';
   // Ефект по кабелю USB: Chrome або Edge на комп'ютері, правий роз'єм плати, «Веселка» від 0.1.11.
   // Запит — рядок «@VES <сума байтів> <JSON>», відповідь — «@VES <JSON>».
   const Kabel = (() => {
@@ -279,8 +280,9 @@
       throw fail('Картина не відповідає по кабелю. Поклич дорослих: кабель — у правий роз\'єм плати, прошивка — 0.1.11 або новіша.');
     }
     async function effect(prog, name) {
-      const a = await ask({n: name, c: prog.code}, 15000);
+      const a = await ask({n: name, c: prog.code, s: prog.s}, 20000);
       if (!a) throw fail('Картина не відповіла. Подивись на панель: якщо ефекту немає, надішли ще раз.');
+      if (!a.ok && prog.v > 1 && /невідома команда|задовга/.test(a.error || '')) throw fail(OLD_FW);
       if (!a.ok) throw fail('Не вийшло: ' + (a.error || 'невідома помилка') + '.');
     }
     return {can, connect, hello, effect};
@@ -485,7 +487,7 @@
       if (!a) return;
       addr = a.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); store.set('efekty-addr', addr);
       window.open('http://' + addr + '/#e=' + EfektVM.encode(prog, name), '_blank');
-      hintEl.textContent = 'Відкрився пульт картини. Натисни там «Так, показати на картині». Не відкрився? Телефон має бути в тій самій мережі, що й картина.';
+      hintEl.textContent = 'Відкрився пульт картини. Натисни там «Так, показати на картині». Не відкрився? Телефон має бути в тій самій мережі, що й картина.' + (prog.v > 1 ? ' Якщо картина пише «невідома команда» або «задовга», попроси дорослих оновити «Веселку» до 0.1.15.' : '');
     };
     const cableBtn = root.querySelector('[data-a="cable"]');
     cableBtn.hidden = !Kabel.can();
