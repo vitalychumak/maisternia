@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261212n">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212o">
 </head>
 <body data-lesson="a1-12">
 <main class="wide">
@@ -20,14 +20,14 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a1-11.html">← Урок А1.11</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a1-11.html">← Урок А1.11</a><a href="urok-a1-13.html">Урок А1.13 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261212n"></script>
-<script src="../assets/efekty.js?v=20261212n"></script>
+<script src="../assets/efekt-vm.js?v=20261212o"></script>
+<script src="../assets/efekty.js?v=20261212o"></script>
 <script>
 const S = Efekty.S, H = Efekty.H;
 const WHITE = [255, 255, 255], BLACK = [0, 0, 0], RED = [255, 0, 0], YELLOW = [255, 255, 0], ORANGE = [255, 128, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 255], PINK = [255, 0, 255];
@@ -66,7 +66,7 @@ const wood = scene([[tree, 0, 0], [tree, 40, 4], [tree, 20, 34]]);
 const sea = scene([[fish, pong(10), 4], [fish, pong(30), 25], [fish, pong(20), 46]]);
 const town = scene([[house, 2, 30], [house, 23, 30], [house, 44, 30]]);
 
-Efekty.start({lesson: 'a1-12', phoneScale: 0.6, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+Efekty.start({lesson: 'a1-12', phoneScale: 0.6, next: 'urok-a1-13.html', nextTitle: 'урок А1.13 «Піксельний герой»', levels: [
   {title: 'Клумба', trick: {id: 'vyklyk', name: 'Поклич свій блок', what: 'Ціла фігура з\'являється ще раз — в іншому місці.', how: 'блок «квітка» в жовтому «Кожен піксель»: скільки праворуч і скільки вниз.'}, words: [
     {t: 'мій блок', c: '#995ba5', d: 'Фігуру намальовано один раз, у лівому верхньому куті. А блок «квітка» каже, <b>на скільки її посунути</b>: 0, 22, 44 праворуч.', demo: (x, y, t) => { const k = Math.floor(t / 1.2) % 3; return flower(x - k * 22 - 2, y - 16) || (flower(x - 2, y - 16) ? [60, 60, 70] : BLACK); }}],
    text: 'Квітка вже готова — вона живе у фіолетовому «мій блок». Одна вже росте на клумбі. Посади ще <b>дві</b> такі самі! На скільки їх посунути праворуч — <b>знайди на картинці</b>.',

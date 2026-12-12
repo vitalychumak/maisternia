@@ -28,6 +28,20 @@
   const PALT = ['червоний', 'помаранчевий', 'жовтий', 'зелений', 'блакитний', 'синій', 'фіолетовий', 'рожевий', 'білий', 'чорний'];
   const MINE = ['квітка', 'дерево', 'рибка', 'будинок', 'ракета'].map(n => [n, n]);
   const NAMES = ['розмір', 'погляд', 'місце', 'швидкість', 'число'].map(n => [n, n]);
+  // Фарби для малюнків по клітинках: у рядку малюнка знак 1…E — номер фарби, 0 — прозоро.
+  const ART = [['#ff0000', 'червоний'], ['#ff8000', 'помаранчевий'], ['#ffff00', 'жовтий'], ['#00ff00', 'зелений'], ['#00ffff', 'блакитний'], ['#0000ff', 'синій'], ['#8000ff', 'фіолетовий'],
+    ['#ff00ff', 'рожевий'], ['#ffffff', 'білий'], ['#000000', 'чорний'], ['#ffb060', 'тілесний'], ['#803000', 'коричневий'], ['#505050', 'сірий'], ['#006000', 'темно-зелений']];
+  const ARTP = ART.map(c => c[0].slice(1).toUpperCase()), CELLS = 16, EMPTY = '0'.repeat(CELLS * CELLS);
+  let artNames = ['герой'];                    // які малюнки є на цьому рівні
+  H.rgbOf = d => { const k = parseInt(d, 16); return k ? [0, 2, 4].map(i => parseInt(ARTP[k - 1].substr(i, 2), 16)) : null; };
+  // колір малюнка в пікселі (x, y), якщо він стоїть у (px, py); null — прозоро
+  H.art = (str, x, y, px, py, s, flip) => { let u = Math.floor((x - px) / s); const v = Math.floor((y - py) / s); if (u < 0 || v < 0 || u >= CELLS || v >= CELLS) return null; if (flip) u = CELLS - 1 - u; return H.rgbOf(str[v * CELLS + u]); };
+  Blockly.Blocks.k_hero = {init() {
+    this.jsonInit({message0: 'покажи малюнок %1 %2 праворуч на %3 %4 вниз на %5 %6 розмір %7 %8', args0: [{type: 'input_dummy', name: 'TOP'}, {type: 'input_dummy'}, {type: 'input_value', name: 'X', check: 'Number'}, {type: 'input_end_row'}, {type: 'input_value', name: 'Y', check: 'Number'}, {type: 'input_end_row'},
+      {type: 'field_dropdown', name: 'S', options: [['×1', '1'], ['×2', '2'], ['×4', '4']]}, {type: 'field_dropdown', name: 'D', options: [['як намальовано', 'R'], ['навпаки', 'L']]}],
+      inputsInline: true, previousStatement: null, nextStatement: null, colour: 260, tooltip: 'Ставить твій малюнок на картину. Крізь прозорі клітинки видно те, що намальовано раніше.'});
+    this.getInput('TOP').appendField(new Blockly.FieldDropdown(() => artNames.map(n => [n, n])), 'V');
+  }};
   Blockly.common.defineBlocksWithJsonArray([
     {type: 'k_root', message0: 'Кожен піксель: %1 %2', args0: [{type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], colour: 45, tooltip: 'Тут живе твоє правило. Його виконує кожен піксель.'},
     {type: 'k_set', message0: 'фарбуй у %1', args0: [{type: 'input_value', name: 'COLOR', check: 'Colour'}], previousStatement: null, nextStatement: null, colour: 330},
@@ -104,6 +118,7 @@
     stripe: s => blk(B('k_stripe', {inputs: {S: S.n(s)}})),
     call: (name, x, y) => B('k_call', {fields: {V: name}, inputs: {X: typeof x === 'number' ? S.n(x) : x, Y: typeof y === 'number' ? S.n(y) : y}}),
     def: (name, body) => B('k_def', {fields: {V: name}, inputs: body ? {DO: {block: body}} : {}}),
+    hero: (name, x, y, s, d) => B('k_hero', {fields: {V: name, S: String(s || 1), D: d || 'R'}, inputs: {X: typeof x === 'number' ? S.n(x) : x, Y: typeof y === 'number' ? S.n(y) : y}}),
     prog: (body, ...defs) => ({body, defs}),   // програма разом зі своїми блоками
     let: (name, v) => B('k_let', {fields: {V: name}, inputs: {N: typeof v === 'number' ? S.n(v) : v}}),
     v: name => blk(B('k_var', {fields: {V: name}})),
@@ -141,6 +156,7 @@
     let_place: {kind: 'block', type: 'k_let', fields: {V: 'місце'}, inputs: {N: num(0)}}, place: {kind: 'block', type: 'k_var', fields: {V: 'місце'}},
     plus_look: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(18), B: {block: {type: 'k_var', fields: {V: 'погляд'}}}}},
     plus_place: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(10), B: {block: {type: 'k_var', fields: {V: 'місце'}}}}},
+    k_hero: {kind: 'block', type: 'k_hero', inputs: {X: num(0), Y: num(0)}},
     k_tile: {kind: 'block', type: 'k_tile'}, k_mirror: {kind: 'block', type: 'k_mirror'},
     x_plus_y: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_x'}}, B: {block: {type: 'k_y'}}}},
     plus_t: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(0), B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: {block: {type: 'k_t'}}, B: num(20)}}}}},
@@ -302,7 +318,7 @@
           <p class="hintbox" role="status"></p><p class="verdict" role="status"></p></div>
       </section>
       <section class="work">
-        <div class="ws" aria-label="Робоче поле з блоками"></div>
+        <div class="left"><div class="art card" hidden></div><div class="ws" aria-label="Робоче поле з блоками"></div></div>
         <div class="mine">
           <div class="mine-title">Твоя панель — тут видно, що виходить</div>
           <div class="axis-x">x → (0 … 63)</div>
@@ -322,6 +338,72 @@
       renderer: 'zelos', trashcan: true, zoom: {controls: true, startScale: root.clientWidth <= 560 && cfg.phoneScale || 0.8, pinch: true},
       move: {scrollbars: true, drag: true, wheel: false}, grid: {spacing: 24, length: 2, colour: '#e4e8ee', snap: true}
     });
+    // ---------- малюнок по клітинках ----------
+    let arts = {};                             // назва → рядок із 256 знаків
+    const artEl = root.querySelector('.art');
+    const artKey = i => L[i].art.share ? 'efekty-geroi' : KEY + '-art-' + i;      // герої вільного рівня живуть і в наступних уроках
+    const artProg = () => { const o = {}; for (const n of artNames) o[n] = {p: ARTP, f: [arts[n] || EMPTY]}; return o; };
+    function artEditor(lv) {
+      artEl.hidden = !lv.art; if (!lv.art) return;
+      let name = artNames[0], ink = 1, bucket = false, undo = [], down = false, cx = 0, cy = 0, focus = false;
+      const inkName = k => k ? ART[k - 1][1] : 'прозоро';
+      artEl.innerHTML = `<div class="art-grid"><canvas width="384" height="384" tabindex="0" aria-label="Малюнок: 16 на 16 клітинок. Стрілки — рух, пробіл — зафарбувати."></canvas></div>
+        <div class="art-side"><div class="art-title">Малюнок <span class="art-tabs">${artNames.map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</span></div>
+        <div class="art-inks" role="group" aria-label="Фарби"><button type="button" class="clear" data-k="0" title="прозоро" aria-label="прозоро"></button>${ART.map((c, i) => `<button type="button" data-k="${i + 1}" style="background:${c[0]}" title="${c[1]}" aria-label="${c[1]}"></button>`).join('')}</div>
+        <div class="art-now" role="status"></div>
+        <div class="art-tools"><button type="button" class="btn ghost" data-t="pen">✏️ Олівець</button><button type="button" class="btn ghost" data-t="fill">🪣 Відерце</button><button type="button" class="btn ghost" data-t="undo">↶ Назад</button>${lv.art.share ? '<button type="button" class="btn ghost" data-t="wipe">🗑 Стерти все</button>' : ''}</div></div>`;
+      const cv = artEl.querySelector('canvas'), c = cv.getContext('2d'), Z = 24;
+      const paint = () => {
+        const a = arts[name];
+        for (let i = 0; i < CELLS * CELLS; i++) {
+          const x = i % CELLS * Z, y = (i / CELLS | 0) * Z, k = parseInt(a[i], 16);
+          if (k) { c.fillStyle = ART[k - 1][0]; c.fillRect(x, y, Z, Z); }
+          else { c.fillStyle = '#e9edf2'; c.fillRect(x, y, Z, Z); c.fillStyle = '#cfd6df'; c.fillRect(x, y, Z / 2, Z / 2); c.fillRect(x + Z / 2, y + Z / 2, Z / 2, Z / 2); }   // шахівниця — прозоро
+        }
+        c.strokeStyle = 'rgba(120,130,145,.55)'; c.lineWidth = 1; c.beginPath();
+        for (let i = 0; i <= CELLS; i++) { c.moveTo(i * Z + .5, 0); c.lineTo(i * Z + .5, 384); c.moveTo(0, i * Z + .5); c.lineTo(384, i * Z + .5); } c.stroke();
+        c.strokeStyle = 'rgba(60,70,90,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(192, 0); c.lineTo(192, 384); c.moveTo(0, 192); c.lineTo(384, 192); c.stroke();      // середина
+        if (focus) { c.strokeStyle = '#d63c8a'; c.lineWidth = 4; c.strokeRect(cx * Z + 2, cy * Z + 2, Z - 4, Z - 4); }
+        artEl.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', b.dataset.n === name));
+        artEl.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === ink));
+        artEl.querySelector('[data-t="pen"]').setAttribute('aria-pressed', !bucket); artEl.querySelector('[data-t="fill"]').setAttribute('aria-pressed', bucket);
+        artEl.querySelector('[data-t="undo"]').disabled = !undo.length;
+        artEl.querySelector('.art-now').textContent = 'Фарба: ' + inkName(ink);
+      };
+      const save = () => { store.set(artKey(cur), arts); paint(); compile(); };
+      const keep = () => { undo.push([name, arts[name]]); if (undo.length > 60) undo.shift(); };
+      const put = (x, y) => {
+        const a = arts[name].split(''), i = y * CELLS + x, d = ink.toString(16).toUpperCase(), was = a[i]; if (was === d) return;
+        if (bucket) { const todo = [[x, y]]; while (todo.length) { const [u, v] = todo.pop(); if (u < 0 || v < 0 || u >= CELLS || v >= CELLS || a[v * CELLS + u] !== was) continue; a[v * CELLS + u] = d; todo.push([u + 1, v], [u - 1, v], [u, v + 1], [u, v - 1]); } }
+        else a[i] = d;
+        arts[name] = a.join(''); save();
+      };
+      const cell = e => { const q = cv.getBoundingClientRect(), k = v => Math.max(0, Math.min(CELLS - 1, Math.floor(v * CELLS))); return [k((e.clientX - q.left) / q.width), k((e.clientY - q.top) / q.height)]; };
+      cv.onpointerdown = e => { if (e.button) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} down = true; focus = false; keep(); [cx, cy] = cell(e); put(cx, cy); paint(); };
+      cv.onpointermove = e => {                // швидкий рух пропускає клітинки — домальовуємо відрізок
+        if (!down || bucket) return; const [x, y] = cell(e), n = Math.max(Math.abs(x - cx), Math.abs(y - cy));
+        for (let i = 1; i <= n; i++) put(Math.round(cx + (x - cx) * i / n), Math.round(cy + (y - cy) * i / n)); cx = x; cy = y; };
+      cv.onpointerup = cv.onpointercancel = () => { if (!down) return; down = false; const u = undo[undo.length - 1]; if (u && arts[u[0]] === u[1]) undo.pop(); paint(); };
+      cv.onkeydown = e => { const m = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+        if (m) { cx = Math.max(0, Math.min(15, cx + m[0])); cy = Math.max(0, Math.min(15, cy + m[1])); } else if (e.key === ' ' || e.key === 'Enter') { keep(); put(cx, cy); } else return; e.preventDefault(); focus = true; paint(); };
+      cv.onblur = () => { focus = false; paint(); };
+      artEl.onclick = e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.n) name = b.dataset.n; else if (b.dataset.k) ink = +b.dataset.k;
+        else if (b.dataset.t === 'pen') bucket = false; else if (b.dataset.t === 'fill') bucket = true;
+        else if (b.dataset.t === 'undo') { const u = undo.pop(); if (u) { [name] = u; arts[name] = u[1]; save(); } }
+        else if (b.dataset.t === 'wipe' && arts[name] !== EMPTY) { keep(); arts[name] = EMPTY; save(); }
+        paint();
+      };
+      paint();
+    }
+    function artLoad(lv, from) {               // from: null — збережене або початкове
+      artNames = lv.art ? lv.art.names : ['герой']; arts = {}; if (!lv.art) return;
+      const old = from || store.get(artKey(cur), null) || {}, first = lv.art.start || {};
+      for (const n of artNames) { const v = old[n] || first[n]; arts[n] = typeof v === 'string' && /^[0-9A-E]{256}$/.test(v) ? v : EMPTY; }
+      if (from) store.set(artKey(cur), arts);
+    }
+
     let fn = () => [0, 0, 0], hintStep = 0, loading = false, wordCanvases = [];
 
     let prog = null;
@@ -364,7 +446,7 @@
       const rootB = ws.getTopBlocks(false).find(b => b.type === 'k_root');
       // Малюємо тим самим виконавцем, що й прошивка картини: що бачиш тут — те буде на стіні.
       try {
-        prog = window.EfektVM ? EfektVM.compile(rootB) : null;
+        prog = window.EfektVM ? EfektVM.compile(rootB, artProg()) : null;
         if (prog) fn = (x, y, t) => { const c = EfektVM.run(prog, x, y, t); return [(c >> 16) & 255, (c >> 8) & 255, c & 255]; };
         else {
           gen.init(ws); const body = rootB ? gen.blockToCode(rootB) : '';
@@ -437,9 +519,11 @@
       root.querySelector('[data-a="check"]').textContent = lv.free ? 'Готово!' : 'Перевірити';
       root.querySelector('[data-a="hint"]').style.display = lv.hints && lv.hints.length ? '' : 'none';
       renderNav();
-      const tb = lv.toolbox.map(k => TB[k]).filter(Boolean);
+      artLoad(lv, null);
+      const tb = lv.toolbox.map(k => k === 'k_hero' ? Object.assign({fields: {V: artNames[0]}}, TB[k]) : TB[k]).filter(Boolean);
       if (tb.length < lv.toolbox.length) console.warn('Немає блоків:', lv.toolbox.filter(k => !TB[k]));
       try { ws.updateToolbox({kind: 'flyoutToolbox', contents: tb}); } catch (e) { console.warn(e); }
+      artEditor(lv);
       loading = true; Blockly.Events.disable(); ws.clear();   // без подій: Ctrl+Z не має повертати блоки з іншого рівня
       try { Blockly.serialization.workspaces.load(store.get(KEY + '-ws-' + i, null) || state(lv.start || null), ws); }
       catch (e) { ws.clear(); Blockly.serialization.workspaces.load(state(null), ws); }
@@ -464,16 +548,17 @@
         verdict.innerHTML = '★ Вийшло! ' + (last ? (cfg.next ? `<a href="${cfg.next}">Далі: ${esc(cfg.nextTitle)} →</a>` : 'Урок пройдено!') : '<button type="button" class="btn go" data-a="next">Наступний рівень →</button>');
         const nb = verdict.querySelector('[data-a="next"]'); if (nb) nb.onclick = () => go(cur + 1);
         if (lv.trick) verdict.insertAdjacentHTML('afterend', `<div class="trick-card" role="status"><b>★ Запам'ятай: це прийом «${esc(lv.trick.name)}»</b><span><b>Що станеться:</b> ${lv.trick.what}</span><span><b>Які блоки:</b> ${lv.trick.how}</span></div>`);
-      } else verdict.textContent = lv.no || 'Поки не збігається з картинкою. Порівняй уважно — або натисни «Підказка».';
+      } else verdict.textContent = (typeof lv.no === 'function' ? lv.no(fn, arts) : lv.no) || 'Поки не збігається з картинкою. Порівняй уважно — або натисни «Підказка».';
     };
     root.querySelector('[data-a="hint"]').onclick = () => {
       const lv = L[cur];
       if (hintStep < lv.hints.length) { hintEl.textContent = '💡 ' + lv.hints[hintStep++]; return; }
-      if (confirm('Показати готові блоки? Твої блоки зникнуть.')) { loading = true; Blockly.Events.disable(); ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution), ws); Blockly.Events.enable(); ws.clearUndo(); loading = false; compile(); verdict.textContent = ''; verdict.className = 'verdict'; hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
+      if (confirm(lv.art ? 'Показати готовий розв\'язок? Твій малюнок і блоки зникнуть.' : 'Показати готові блоки? Твої блоки зникнуть.')) { if (lv.art) { artLoad(lv, lv.art.solution || lv.art.start); artEditor(lv); } loading = true; Blockly.Events.disable(); ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution), ws); Blockly.Events.enable(); ws.clearUndo(); loading = false; compile(); verdict.textContent = ''; verdict.className = 'verdict'; hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
     };
     root.querySelector('[data-a="reset"]').onclick = () => {
-      if (!confirm(L[cur].start ? 'Повернути програму, як вона була на початку рівня?' : 'Прибрати всі блоки з цього рівня?')) return;
-      loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(L[cur].start || null), ws); loading = false;
+      if (!confirm(L[cur].start ? 'Повернути все, як було на початку рівня?' : 'Прибрати всі блоки з цього рівня?')) return;
+      const lv = L[cur]; if (lv.art && !lv.art.share) { artLoad(lv, lv.art.start || {}); artEditor(lv); }     // своїх героїв вільного рівня не чіпаємо
+      loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(lv.start || null), ws); loading = false;
       hintStep = 0; hintEl.textContent = ''; verdict.textContent = ''; verdict.className = 'verdict'; compile();
     };
     // Надіслати ефект на картину: відкриваємо пульт плати з ефектом у адресі (#e=…).

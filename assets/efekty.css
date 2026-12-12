@@ -48,3 +48,27 @@ main.wide{max-width:1240px}
 /* Прозоре тло смуги прокрутки Blockly лежить поверх блоків і ловить палець: чіплятися має лише сам бігунок */
 .blocklyFlyoutScrollbar,.blocklyFlyoutScrollbar *{pointer-events:none}
 .blocklyFlyoutScrollbar .blocklyScrollbarHandle{pointer-events:auto}
+
+/* Малюнок по клітинках */
+.left{display:grid;gap:16px;min-width:0}
+.art{display:grid;grid-template-columns:minmax(0,384px) minmax(0,1fr);gap:16px;align-items:start}
+.art[hidden]{display:none}
+.art-grid canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px;touch-action:none;cursor:crosshair}
+.art-side{display:grid;gap:12px;min-width:0}
+.art-title{font:700 1.05rem var(--display);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.art-tabs{display:inline-flex;flex-wrap:wrap;gap:6px}
+.art-tabs button{font:600 .95rem var(--body);min-height:40px;border:2px solid var(--line);border-radius:99px;background:var(--paper);color:var(--ink);padding:4px 14px;cursor:pointer}
+.art-tabs button.on{background:#5c5bd6;border-color:#5c5bd6;color:#fff}
+.art-inks{display:grid;grid-template-columns:repeat(5,44px);gap:8px}
+.art-inks button{width:44px;height:44px;border-radius:10px;border:2px solid #8b95a5;cursor:pointer;padding:0}
+.art-inks button[aria-pressed="true"]{outline:4px solid #d63c8a;outline-offset:1px}
+.art-inks .clear{background:repeating-conic-gradient(#cfd6df 0 25%,#f3f5f8 0 50%) 0 0/16px 16px}
+.art-now{font-weight:600}
+.art-tools{display:flex;flex-wrap:wrap;gap:8px}
+.art-tools [aria-pressed="true"]{border-color:#d63c8a;box-shadow:0 0 0 2px #d63c8a}
+.art-tools button:disabled{opacity:.45;cursor:default}
+.work:has(.art:not([hidden])) .mine{position:sticky;top:12px}
+@media (max-width:1100px){.art{grid-template-columns:1fr}.art-grid{max-width:384px}}
+@media (max-width:900px){.work:has(.art:not([hidden])) .mine{position:static}}
+.work:has(.art:not([hidden])) .ws{height:640px}
+@media (max-width:900px){.work:has(.art:not([hidden])) .ws{height:500px}}
