@@ -280,7 +280,28 @@
     let fn = () => [0, 0, 0], hintStep = 0, loading = false, wordCanvases = [];
 
     let prog = null;
+    // Скасування (Ctrl+Z) після «Почати заново» повертає старий «Кожен піксель» поруч із новим, а видалити зайвий не можна.
+    // Залишаємо один: порожній прибираємо, а блоки з іншого додаємо вниз, як новий шар.
+    function oneRoot(home) {
+      const roots = ws.getTopBlocks(false).filter(b => b.type === 'k_root');
+      if (roots.length < 2 || ws.isDragging()) return;
+      const keep = roots.find(r => r.getInputTargetBlock('DO')) || roots[0];
+      Blockly.Events.setGroup(true);
+      try {
+        for (const r of roots) {
+          if (r === keep) continue;
+          const body = r.getInputTargetBlock('DO');
+          if (body) {
+            let last = keep.getInputTargetBlock('DO'); while (last.getNextBlock()) last = last.getNextBlock();
+            body.unplug(false); last.nextConnection.connect(body.previousConnection);
+          }
+          r.dispose(false);
+        }
+        if (home) { const at = keep.getRelativeToSurfaceXY(); keep.moveBy(24 - at.x, 24 - at.y); }
+      } finally { Blockly.Events.setGroup(false); }
+    }
     function compile() {
+      oneRoot(false);
       const rootB = ws.getTopBlocks(false).find(b => b.type === 'k_root');
       // Малюємо тим самим виконавцем, що й прошивка картини: що бачиш тут — те буде на стіні.
       try {
@@ -346,9 +367,10 @@
       const tb = lv.toolbox.map(k => TB[k]).filter(Boolean);
       if (tb.length < lv.toolbox.length) console.warn('Немає блоків:', lv.toolbox.filter(k => !TB[k]));
       try { ws.updateToolbox({kind: 'flyoutToolbox', contents: tb}); } catch (e) { console.warn(e); }
-      loading = true; ws.clear();
+      loading = true; Blockly.Events.disable(); ws.clear();   // без подій: Ctrl+Z не має повертати блоки з іншого рівня
       try { Blockly.serialization.workspaces.load(store.get(KEY + '-ws-' + i, null) || state(null), ws); }
       catch (e) { ws.clear(); Blockly.serialization.workspaces.load(state(null), ws); }
+      oneRoot(true); Blockly.Events.enable(); ws.clearUndo();
       loading = false; compile();
     }
 
@@ -374,7 +396,7 @@
     root.querySelector('[data-a="hint"]').onclick = () => {
       const lv = L[cur];
       if (hintStep < lv.hints.length) { hintEl.textContent = '💡 ' + lv.hints[hintStep++]; return; }
-      if (confirm('Показати готові блоки? Твої блоки зникнуть.')) { loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution), ws); loading = false; compile(); verdict.textContent = ''; verdict.className = 'verdict'; hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
+      if (confirm('Показати готові блоки? Твої блоки зникнуть.')) { loading = true; Blockly.Events.disable(); ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution), ws); Blockly.Events.enable(); ws.clearUndo(); loading = false; compile(); verdict.textContent = ''; verdict.className = 'verdict'; hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
     };
     root.querySelector('[data-a="reset"]').onclick = () => {
       if (!confirm('Прибрати всі блоки з цього рівня?')) return;
