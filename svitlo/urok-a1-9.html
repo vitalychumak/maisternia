@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261212j">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212k">
 </head>
 <body data-lesson="a1-9">
 <main class="wide">
@@ -20,14 +20,14 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a1-8.html">← Урок А1.8</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a1-8.html">← Урок А1.8</a><a href="urok-a1-10.html">Урок А1.10 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261212j"></script>
-<script src="../assets/efekty.js?v=20261212j"></script>
+<script src="../assets/efekt-vm.js?v=20261212k"></script>
+<script src="../assets/efekty.js?v=20261212k"></script>
 <script>
 const S = Efekty.S, H = Efekty.H;
 const WHITE = [255, 255, 255], BLACK = [0, 0, 0], RED = [255, 0, 0], YELLOW = [255, 255, 0], ORANGE = [255, 128, 0], BLUE = [0, 0, 255], CYAN = [0, 255, 255], PURPLE = [128, 0, 255];
@@ -47,7 +47,7 @@ const night = (x, y, t) => H.mix(CYAN, BLUE, H.pong(t, 0, 63, 20), 0, 63);
 const sunY = t => H.pong(t, 12, 55, 15);
 const sunset = (x, y, t) => y >= 46 ? BLUE : H.disk(x, y, 32, sunY(t), 8) ? YELLOW : H.mix(RED, ORANGE, y, 0, 45);
 
-Efekty.start({lesson: 'a1-9', phoneScale: 0.64, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+Efekty.start({lesson: 'a1-9', phoneScale: 0.64, next: 'urok-a1-10.html', nextTitle: 'урок А1.10 «Калейдоскоп»', levels: [
   {title: 'Плавне небо', trick: {id: 'plavno', name: 'Налий плавно', what: 'Один колір потроху стає іншим, без різкої межі.', how: '«фарбуй у» + «плавно з … у …»: два кольори й від якого числа до якого вони змішуються.'}, words: [
     {t: 'плавно з … у …', c: '#a55b80', d: 'Смужка знизу — <b>плавно з червоного в жовтий</b>, де <b>x</b> іде від 0 до 63. Білий піксель біжить по x: що далі він праворуч, то більше жовтого.', demo: (x, y, t) => { const p = H.pong(t, 0, 63, 16); return y < 26 ? (Math.abs(x - p) < 8 && y > 6 ? H.mix(RED, YELLOW, p, 0, 63) : BLACK) : y === 30 && x === p ? WHITE : y > 34 ? H.mix(RED, YELLOW, x, 0, 63) : BLACK; }}],
    text: 'Вечірнє небо: згори <b>синє</b>, а донизу стає <b>помаранчевим</b>. Жодної різкої межі! Постав блок і вибери кольори.',

@@ -28,13 +28,18 @@
     const code = [];
     const emit = (op, a) => { code.push(a === undefined ? [op] : [op, a]); return code.length - 1; };
     const num = v => { v = Number(v); return isFinite(v) ? v : 0; };
+    // Що зараз означають x та y. Усередині «повтори плиткою» і «дзеркало» це адреса в одній плитці, а не на всій панелі. w, h — розмір плитки.
+    let at = {x: () => emit('x'), y: () => emit('y'), w: N, h: N};
+    function inside(next, body) { const old = at; at = Object.assign({}, old, next); try { stmts(body); } finally { at = old; } }
+    // дзеркало: c − |v − c|, c — середина. Модуль — корінь із квадрата: для половинок і цілих він точний.
+    const fold = (v, size) => () => { const c = (size - 1) / 2; emit('n', c); v(); emit('n', c); emit('-'); emit('n', 2); emit('^'); emit('n', 0.5); emit('^'); emit('-'); };
     function expr(b, dflt) {
       if (!b) { emit('n', dflt || 0); return; }
       const T = b.type, F = n => b.getFieldValue(n), IN = n => b.getInputTargetBlock(n);
       switch (T) {
         case 'math_number': emit('n', num(F('NUM'))); return;
-        case 'k_x': emit('x'); return;
-        case 'k_y': emit('y'); return;
+        case 'k_x': at.x(); return;
+        case 'k_y': at.y(); return;
         case 'k_t': emit('t'); return;
         case 'math_arithmetic': expr(IN('A')); expr(IN('B')); emit({ADD: '+', MINUS: '-', MULTIPLY: '*', DIVIDE: '/', POWER: '^'}[F('OP')]); return;
         case 'math_modulo': expr(IN('DIVIDEND')); expr(IN('DIVISOR'), 1); emit('%'); return;
@@ -46,11 +51,11 @@
         case 'logic_negate': expr(IN('BOOL')); emit('not'); return;
         case 'logic_boolean': emit('n', F('BOOL') === 'TRUE' ? 1 : 0); return;
         // «x від A до B»: прошивка нічого нового не вчить — це звичайні ge, le, and
-        case 'k_x_btw': case 'k_y_btw': { const v = T === 'k_x_btw' ? 'x' : 'y'; emit(v); expr(IN('A')); emit('ge'); emit(v); expr(IN('B'), 63); emit('le'); emit('and'); return; }
+        case 'k_x_btw': case 'k_y_btw': { const v = T === 'k_x_btw' ? 'x' : 'y'; at[v](); expr(IN('A')); emit('ge'); at[v](); expr(IN('B'), 63); emit('le'); emit('and'); return; }
         // «зірка»: піксель один раз кинув кубик і запам'ятав. Число рахується з x та y лише цілими (< 2^24),
         // тому в уроці й на стіні зорі стоять на тих самих місцях.
         case 'k_star': {
-          const mix = (kx, ky, k, m) => { emit('x'); emit('n', kx); emit('*'); emit('+'); emit('y'); emit('n', ky); emit('*'); emit('+'); emit('n', k); emit('+'); emit('n', m); emit('%'); };
+          const mix = (kx, ky, k, m) => { at.x(); emit('n', kx); emit('*'); emit('+'); at.y(); emit('n', ky); emit('*'); emit('+'); emit('n', k); emit('+'); emit('n', m); emit('%'); };
           const sq = () => { emit('n', 2); emit('^'); emit('round'); };
           emit('n', 0); mix(73, 151, 17, 251); sq(); mix(57, 31, 5, 509); sq(); mix(11, 83, 3, 1009);
           expr(IN('N'), 50); emit('%'); emit('n', 1); emit('lt'); return;
@@ -59,7 +64,7 @@
         // Остачу беремо до множення на 360: ефект може йти добами, а float тримає лише ~7 цифр.
         case 'k_wave':
           emit('n', 32); expr(IN('H'), 8);
-          emit('x'); emit('t'); expr(IN('V')); emit('*'); emit('-'); expr(IN('L'), 64); emit('%');
+          at.x(); emit('t'); expr(IN('V')); emit('*'); emit('-'); expr(IN('L'), 64); emit('%');
           emit('n', 360); emit('*'); expr(IN('L'), 64); emit('/'); emit('sin');
           emit('*'); emit('+'); emit('round'); return;
         // «туди-сюди» від A до B: B − |((час × швидкість) mod 2d) − d|, d = B − A. Модуль = корінь із квадрата (окремої команди немає).
@@ -110,7 +115,7 @@
         // «намалюй квадрат» = якщо (x від … до …) і (y від … до …) — фарбуй
         if (b.type === 'k_rect') {
           const c = b.getInputTargetBlock('COLOR'); if (!c) continue;
-          const side = (v, lo, hi) => { emit(v); expr(b.getInputTargetBlock(lo)); emit('ge'); emit(v); expr(b.getInputTargetBlock(hi), 63); emit('le'); emit('and'); };
+          const side = (v, lo, hi) => { at[v](); expr(b.getInputTargetBlock(lo)); emit('ge'); at[v](); expr(b.getInputTargetBlock(hi), 63); emit('le'); emit('and'); };
           side('x', 'X1', 'X2'); side('y', 'Y1', 'Y2'); emit('and');
           const jz = emit('jz', 0); expr(c); emit('set'); code[jz][1] = code.length;
           continue;
@@ -119,10 +124,24 @@
         if (b.type === 'k_circle') {
           const c = b.getInputTargetBlock('COLOR'); if (!c) continue;
           const IN = n => b.getInputTargetBlock(n), r = lit(IN('R'), 5);
-          emit('x'); expr(IN('X'), 32); emit('-'); emit('n', 2); emit('^');
-          emit('y'); expr(IN('Y'), 32); emit('-'); emit('n', 2); emit('^'); emit('+');
+          at.x(); expr(IN('X'), 32); emit('-'); emit('n', 2); emit('^');
+          at.y(); expr(IN('Y'), 32); emit('-'); emit('n', 2); emit('^'); emit('+');
           if (r !== null) emit('n', (r + 0.5) * (r + 0.5)); else { expr(IN('R')); emit('n', 0.5); emit('+'); emit('n', 2); emit('^'); }
           emit('le'); const jz = emit('jz', 0); expr(c); emit('set'); code[jz][1] = code.length;
+          continue;
+        }
+        // «повтори плиткою»: x та y починаються з нуля в кожній плитці
+        if (b.type === 'k_tile') {
+          const n = Math.max(2, Math.round(num(b.getFieldValue('N')))), o = at;
+          inside({x: () => { o.x(); emit('n', n); emit('%'); }, y: () => { o.y(); emit('n', n); emit('%'); }, w: n, h: n}, b.getInputTargetBlock('DO'));
+          continue;
+        }
+        // «дзеркало»: права половина повторює ліву, нижня — верхню
+        if (b.type === 'k_mirror') {
+          const m = b.getFieldValue('M'), o = at, next = {};
+          if (m !== 'Y') { next.x = fold(o.x, o.w); next.w = Math.ceil(o.w / 2); }
+          if (m !== 'X') { next.y = fold(o.y, o.h); next.h = Math.ceil(o.h / 2); }
+          inside(next, b.getInputTargetBlock('DO'));
           continue;
         }
         if (b.type === 'controls_if') {

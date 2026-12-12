@@ -17,6 +17,7 @@
     stripe: (x, t, s) => x === Math.round(t * (+s || 0)) % N,
     pong: (t, a, b, v) => { const d = b - a, p = (t * v) % (2 * d); return Math.round(b - Math.abs(p - d)); },
     mix: (a, b, v, p, q) => { const u = Math.max(0, Math.min(1, (v - p) / (q - p))); return a.map((c, i) => Math.round(c + (b[i] - c) * u)); },
+    fold: (v, n) => Math.min(v, n - 1 - v),
     disk: (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= (r + 0.5) ** 2,
     wave: (x, t, h, l, v) => Math.round(32 + h * Math.sin(((x - t * v) % l) / l * 2 * Math.PI))
   };
@@ -33,6 +34,8 @@
     {type: 'k_rainbow', message0: 'колір веселки № %1', args0: [{type: 'input_value', name: 'N', check: 'Number'}], inputsInline: true, output: 'Colour', colour: 330, tooltip: 'Номери від 0 до 63 — уся веселка по колу.'},
     {type: 'k_mix', message0: 'плавно з %1 у %2 %3 де %4 %5 іде від %6 до %7', args0: [{type: 'field_colour', name: 'A', colour: '#ff0000', colourOptions: PAL, colourTitles: PALT, columns: 5}, {type: 'field_colour', name: 'B', colour: '#ffff00', colourOptions: PAL, colourTitles: PALT, columns: 5}, {type: 'input_end_row'},
       {type: 'input_value', name: 'V', check: 'Number'}, {type: 'input_end_row'}, {type: 'field_number', name: 'P', value: 0, precision: 1}, {type: 'field_number', name: 'Q', value: 63, precision: 1}], inputsInline: true, output: 'Colour', colour: 330, tooltip: 'На першому числі — чистий перший колір, на другому — чистий другий. А між ними вони змішуються.'},
+    {type: 'k_tile', message0: 'повтори плиткою %1 розмір %2 %3 %4', args0: [{type: 'input_dummy'}, {type: 'field_number', name: 'N', value: 32, min: 2, max: 64, precision: 1}, {type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], previousStatement: null, nextStatement: null, colour: 120, tooltip: 'Намалюй одну плитку — і вона повториться по всій панелі. У кожній плитці x та y починаються з 0.'},
+    {type: 'k_mirror', message0: 'дзеркало %1 %2 %3', args0: [{type: 'field_dropdown', name: 'M', options: [['зліва направо', 'X'], ['згори вниз', 'Y'], ['на всі 4 боки', 'XY']]}, {type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], previousStatement: null, nextStatement: null, colour: 120, tooltip: 'Малюй зліва (або згори) — дзеркало домалює другу половину.'},
     {type: 'k_x', message0: 'x', output: 'Number', colour: 200, tooltip: 'Стовпчик: 0 зліва … 63 справа'},
     {type: 'k_y', message0: 'y', output: 'Number', colour: 200, tooltip: 'Рядок: 0 згори … 63 знизу'},
     {type: 'k_t', message0: 'час', output: 'Number', colour: 200, tooltip: 'Скільки секунд іде ефект'},
@@ -93,6 +96,8 @@
     ar: (op, a, b) => blk(B('math_arithmetic', {fields: {OP: op}, inputs: {A: a, B: b}})),
     blink: p => blk(B('k_blink', {inputs: {P: S.n(p)}})),
     stripe: s => blk(B('k_stripe', {inputs: {S: S.n(s)}})),
+    tile: (n, body) => B('k_tile', {fields: {N: n}, inputs: body ? {DO: {block: body}} : {}}),
+    mirror: (m, body) => B('k_mirror', {fields: {M: m}, inputs: body ? {DO: {block: body}} : {}}),
     ifelse: (c, a, b) => B('controls_if', {extraState: {hasElse: true}, inputs: {IF0: c, DO0: {block: a}, ELSE: {block: b}}}),
     rnd: (a, b) => blk(B('math_random_int', {inputs: {FROM: S.n(a), TO: S.n(b)}})),
     star: n => blk(B('k_star', {inputs: {N: S.n(n)}})),
@@ -117,6 +122,9 @@
     k_set_rgb: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rgb', inputs: {R: num(255), G: num(0), B: num(0)}}}}},
     k_set_rainbow: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_rainbow', inputs: {N: num(0)}}}}},
     x_plus_t: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_x'}}, B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: {block: {type: 'k_t'}}, B: num(20)}}}}},
+    k_tile: {kind: 'block', type: 'k_tile'}, k_mirror: {kind: 'block', type: 'k_mirror'},
+    x_plus_y: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_x'}}, B: {block: {type: 'k_y'}}}},
+    plus_t: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(0), B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: {block: {type: 'k_t'}}, B: num(20)}}}}},
     k_mix: {kind: 'block', type: 'k_mix', fields: {P: 0, Q: 63}, inputs: {V: {shadow: {type: 'k_y'}}}},
     k_set_mix: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_mix', fields: {P: 0, Q: 63}, inputs: {V: {shadow: {type: 'k_y'}}}}}}},
     k_rainbow: {kind: 'block', type: 'k_rainbow', inputs: {N: num(0)}},
@@ -334,6 +342,7 @@
       if (!loading) store.set(KEY + '-ws-' + cur, Blockly.serialization.workspaces.save(ws));
     }
     let tmr = 0;
+    const homes = new Map();   // хто в кому лежав перед перетягуванням
     ws.addChangeListener(e => {
       // Блок-команду відпустили поруч, а не у виїмку: самі пристібаємо його в кінець жовтого блока.
       if (e.type === Blockly.Events.BLOCK_DRAG && !e.isStart && !loading) {
@@ -358,7 +367,14 @@
             .map(x => x.getInput(x.type === 'k_mix' ? 'V' : 'N').connection).find(c => !c.targetBlock() || c.targetBlock().isShadow());
           if (slot) setTimeout(() => { try { slot.connect(b.outputConnection); } catch (x) {} }, 0);
         }
+        // Блок кинули на суму «0 + …», а він її виштовхнув: повертаємо суму на місце, а блок ставимо замість нуля.
+        if (b && b.getParent() && b.outputConnection && b.outputConnection.targetConnection) {
+          const zero = x => { const i = x.getInput('A'), k = i && i.connection.targetBlock(); return k && k.isShadow() && k.type === 'math_number' && +k.getFieldValue('NUM') === 0 ? i.connection : null; };
+          const sum = ws.getTopBlocks(false).find(x => x.type === 'math_arithmetic' && homes.get(x.id) === b.getParent().id && zero(x));
+          if (sum) { const place = b.outputConnection.targetConnection; setTimeout(() => { try { b.unplug(false); place.connect(sum.outputConnection); zero(sum).connect(b.outputConnection); } catch (x) {} }, 0); }
+        }
       }
+      if (e.type === Blockly.Events.BLOCK_DRAG && e.isStart) { homes.clear(); ws.getAllBlocks(false).forEach(x => { if (x.getParent() && x.id !== e.blockId) homes.set(x.id, x.getParent().id); }); }
       if (e.isUiEvent) return; clearTimeout(tmr); tmr = setTimeout(compile, 120);
     });
 

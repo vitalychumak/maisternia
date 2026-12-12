@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А1.10. Калейдоскоп</title>
+<meta name="description" content="Калейдоскоп на світловій панелі: повтори плиткою, постав дзеркало — і один шматочок стане цілим візерунком.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261212k">
+</head>
+<body data-lesson="a1-10">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А1.10</div>
+  <h1>Калейдоскоп</h1>
+  <p>Сьогодні ти малюватимеш <b>один маленький шматочок</b>, а панель сама зробить із нього цілий візерунок. Допоможуть два чарівні блоки: плитка і дзеркало.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-9.html">← Урок А1.9</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261212k"></script>
+<script src="../assets/efekty.js?v=20261212k"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], RED = [255, 0, 0], YELLOW = [255, 255, 0], ORANGE = [255, 128, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 255], PINK = [255, 0, 255], PURPLE = [128, 0, 255];
+const at = (x, y, x1, x2, y1, y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
+
+// Кожен колір картинки перевіряємо окремо: дрібні фігури важать стільки ж, скільки тло.
+const check = (target, times, part, tol, one) => fn => {
+  const sum = {};
+  for (const t of times) for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const a = fn(x, y, t), b = target(x, y, t), k = one ? 'all' : b.join(), z = sum[k] || (sum[k] = [0, 0]);
+    z[0]++; if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > tol) z[1]++;
+  }
+  return Object.values(sum).every(z => z[1] <= z[0] * part);
+};
+const tiles = (x, y) => H.disk(x % 16, y % 16, 8, 8, 5) ? YELLOW : BLUE;
+const wing = (x, y) => at(x, y, 31, 32, 14, 50) ? WHITE : H.disk(x, y, 22, 42, 7) ? PINK : H.disk(x, y, 19, 24, 11) ? ORANGE : BLACK;
+const fly = (x, y) => wing(H.fold(x, 64), y);
+const kal = (x, y, t) => H.rainbow(H.fold(x, 64) + H.fold(y, 64) + t * 20);
+const rug = (x, y) => { const u = x % 32, v = y % 32; return H.disk(H.fold(u, 32), H.fold(v, 32), 4, 4, 3) ? YELLOW : H.disk(u, v, 16, 16, 9) ? RED : BLUE; };
+
+Efekty.start({lesson: 'a1-10', phoneScale: 0.64, next: 'plan.html', nextTitle: 'що ми будуємо', levels: [
+  {title: 'Плитка', trick: {id: 'plytka', name: 'Виклади плиткою', what: 'Одна маленька картинка повторюється по всій панелі.', how: '«повтори плиткою» і розмір, а всередині — малюнок однієї плитки.'}, words: [
+    {t: 'повтори плиткою', c: '#5ba55b', d: 'Малюєш <b>одну плитку</b>, а вона повторюється, як на стіні у ванній. Спершу видно одну, потім — усі. У кожній плитці x та y починаються з 0.', demo: (x, y, t) => { const on = t % 4 > 1.6 || (x < 21 && y < 21), u = x % 21, v = y % 21; return !on ? BLACK : u === 20 || v === 20 ? [70, 70, 80] : H.disk(u, v, 10, 10, 5) ? RED : BLACK; }}],
+   text: 'Жовті кружечки на синьому — аж шістнадцять! Але намалювати треба лише <b>один</b>. Якого розміру плитка? Де в ній середина кружечка і який радіус? <b>Знайди на картинці.</b>',
+   toolbox: ['k_set', 'k_tile', 'k_circle'], target: tiles, check: check(tiles, [0], 0.2, 160),
+   no: 'Поки не збігається. Кружечків стільки ж? Вони такі самі завбільшки? А тло синє?',
+   hints: ['Спершу «фарбуй у синій», під ним — «повтори плиткою», а «намалюй круг» поклади всередину плитки.', 'На 64 пікселях вміщається 4 кружечки: 64 : 4 = 16. Це розмір плитки.', 'Дивися на перший кружечок, у лівому верхньому куті. Він тягнеться від 3 до 13: середина — 8, радіус — 5.'],
+   solution: S.layers([S.set(S.pick('#0000ff')), S.tile(16, S.circle(8, 8, 5, '#ffff00'))])},
+
+  {title: 'Метелик', trick: {id: 'dzerkalo', name: 'Постав дзеркало', what: 'Намальоване зліва саме з\'являється справа, тільки навпаки.', how: '«дзеркало зліва направо», а всередині — половинка малюнка.'}, words: [
+    {t: 'дзеркало', c: '#5ba55b', d: 'Стоїть рівно посередині (сіра риска). М\'яч літає тільки <b>зліва</b>, а справа — його відображення.', demo: (x, y, t) => x === 31 || x === 32 ? [70, 70, 80] : H.disk(H.fold(x, 64), y, H.pong(t, 6, 24, 12), H.pong(t, 8, 55, 25), 6) ? GREEN : BLACK}],
+   text: 'У метелика є тулуб і два крила зліва. А справа — порожньо! Другу пару крил <b>не малюй</b>: хай її зробить дзеркало.',
+   toolbox: ['k_mirror', 'k_circle', 'k_rect'], start: S.layers([S.circle(19, 24, 11, '#ff8000'), S.circle(22, 42, 7, '#ff00ff'), S.rect(31, 32, 14, 50, '#ffffff')]),
+   target: fly, check: check(fly, [0], 0.15, 160),
+   no: 'Поки не збігається. Обидва крила мають лежати всередині «дзеркала».',
+   hints: ['Постав «дзеркало» на самий верх, одразу під «Кожен піксель». Поки воно порожнє, нічого не зміниться.', 'Візьми верхній круг. Блок тягне за собою все, що під ним, — нам це й треба!', 'Поклади їх усередину дзеркала. Тулуб теж може бути там: він рівно посередині, тому дзеркало його не змінить.'],
+   solution: S.mirror('X', S.layers([S.circle(19, 24, 11, '#ff8000'), S.circle(22, 42, 7, '#ff00ff'), S.rect(31, 32, 14, 50, '#ffffff')]))},
+
+  {title: 'Калейдоскоп', trick: {id: 'kaleido', name: 'Закрути калейдоскоп', what: 'Веселкові ромби біжать одночасно на всі боки.', how: '«дзеркало на всі 4 боки», а всередині — «колір веселки №» з x + y + час × 20.'}, words: [
+    {t: 'на всі 4 боки', c: '#5ba55b', d: 'Два дзеркала разом. Малюєш тільки <b>верхній лівий кут</b>, а решта три кути — відображення.', demo: (x, y, t) => { const d = H.disk(H.fold(x, 64), H.fold(y, 64), H.pong(t, 5, 26, 14), H.pong(t + 1, 5, 26, 9), 5); return d ? (x < 32 && y < 32 ? YELLOW : [120, 90, 0]) : x === 31 || x === 32 || y === 31 || y === 32 ? [70, 70, 80] : BLACK; }}],
+   text: 'Справжній калейдоскоп! Веселка тече <b>навскоси</b>, а дзеркала роблять із неї ромби. Номер кольору складається з трьох частин: <b>x</b>, <b>y</b> і <b>час × 20</b>.',
+   toolbox: ['k_mirror', 'k_set_rainbow', 'x_plus_y', 'plus_t'], target: kal, check: check(kal, [0, 0.7, 1.9, 3.1], 0.05, 90, true),
+   no: 'Поки не збігається. Подивись: у тебе теж ромби? Вони рухаються? У дзеркалі вибрано «на всі 4 боки»?',
+   hints: ['Постав «дзеркало», натисни на його слова й вибери «на всі 4 боки». Усередину — «фарбуй у колір веселки №».', 'У номер веселки постав «0 + час × 20». Колір уже міняється, але ромбів ще немає.', 'Поклади «x + y» на сірий 0. Вийде (x + y) + (час × 20).'],
+   solution: S.mirror('XY', S.set(S.rainbow(S.ar('ADD', S.ar('ADD', S.x(), S.y()), S.ar('MULTIPLY', S.t(), S.n(20))))))},
+
+  {title: 'Знайди помилку', trick: {id: 'kylym', name: 'Виткай килим', what: 'Дзеркало всередині плитки: складний візерунок із двох кружечків.', how: '«повтори плиткою» → у ній «намалюй круг» і «дзеркало на всі 4 боки» з ще одним кругом.'},
+   text: 'Бабусин килим: чотири <b>великі червоні</b> круги, а навколо кожного — чотири маленькі жовті. Але в програмі <b>дві помилки</b>: плитка не того розміру, а один блок загубився — лежить не там, де треба.',
+   toolbox: ['k_set', 'k_tile', 'k_mirror', 'k_circle'],
+   start: S.layers([S.set(S.pick('#0000ff')), S.tile(20, S.mirror('XY', S.circle(4, 4, 3, '#ffff00'))), S.circle(16, 16, 9, '#ff0000')]),
+   target: rug, check: check(rug, [0], 0.2, 160),
+   no: 'Ще не полагоджено. Порахуй великі круги: скільки їх на картинці, а скільки в тебе? А плиток в один ряд?',
+   hints: ['На картинці два великі круги в ряд, отже, і плиток у ряд дві. Який тоді розмір плитки?', '64 : 2 = 32. Тепер червоний круг: він один, бо лежить під плиткою, окремо. А все, що має повторюватися, живе всередині.', 'Перетягни червоний «намалюй круг» усередину «повтори плиткою» — над дзеркалом.'],
+   solution: S.layers([S.set(S.pick('#0000ff')), S.tile(32, S.layers([S.circle(16, 16, 9, '#ff0000'), S.mirror('XY', S.circle(4, 4, 3, '#ffff00'))]))])},
+
+  {title: 'Мій візерунок', text: 'Придумай свій візерунок! Ідеї:<br>• <b>метелик махає крилами</b>: «туди-сюди» постав у радіус крила;<br>• <b>живий калейдоскоп</b>: м\'яч літає всередині дзеркала;<br>• <b>шпалери</b>: плитка з «плавно з … у …»;<br>• <b>дзеркало в дзеркалі</b>: що вийде?<br>Готово — надішли на картину!',
+   toolbox: ['k_tile', 'k_mirror', 'k_circle', 'k_rect', 'k_set', 'k_set_mix', 'k_set_rainbow', 'x_plus_y', 'plus_t', 'k_pong', 'when_set', 'k_star', 'y_gt_wave', 'k_rainbow', 'k_mix', 'add', 'k_x', 'k_y', 'k_t', 'num'], free: true}
+]});
+</script>
+</body>
+</html>
