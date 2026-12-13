@@ -597,12 +597,12 @@
     root.querySelector('[data-a="send"]').onclick = () => {
       compile();
       if (!prog || !window.EfektVM || prog.code.length <= 1) { hintEl.textContent = 'Спершу склади ефект із блоків — тоді його можна надіслати на картину.'; return; }
-      let addr = store.get('efekty-addr', 'veselka.local');
+      let addr = store.get('efekty-adresa', '192.168.0.108');
       const name = (prompt('Як назвеш свій ефект?', L[cur].title) || '').trim();
       if (!name) return;
       const a = prompt('Адреса картини (якщо дорослі не казали іншої — залиш як є):', addr);
       if (!a) return;
-      addr = a.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); store.set('efekty-addr', addr);
+      addr = a.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); store.set('efekty-adresa', addr);
       window.open('http://' + addr + '/#e=' + EfektVM.encode(prog, name), '_blank');
       hintEl.textContent = 'Відкрився пульт картини. Натисни там «Так, показати на картині». Не відкрився? Телефон має бути в тій самій мережі, що й картина.' + (prog.v > 1 ? ' Якщо картина пише «невідома команда» або «задовга», попроси дорослих оновити «Веселку» до 0.1.15.' : '');
     };
