@@ -84,3 +84,12 @@ main.wide{max-width:1240px}
 .art-mini{display:grid;justify-items:center;gap:2px;font-size:.9rem;font-weight:600}
 .art-mini canvas{width:48px;height:48px;image-rendering:pixelated;background:#050505;border-radius:6px}
 @media (min-width:901px){.work:has(.art.view:not([hidden])) .ws{height:760px}}
+
+/* датчики картини на сторінці уроку */
+.sim{display:grid;gap:8px;padding:12px 14px;margin-left:28px;border:1px dashed var(--line);border-radius:12px;background:color-mix(in srgb,#2a9d8f 7%,var(--paper))}.sim[hidden]{display:none}
+.sim-title{font:600 .95rem var(--display)}
+.sim-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sim-tip{color:var(--mut);font-size:.9rem}
+.sim-r{display:flex;gap:6px;align-items:center;font-weight:600}
+.sim-moves{display:flex;gap:6px;align-items:center;font-weight:600}.sim-moves .btn{min-width:44px;padding:6px 10px}
+.sim-now{font:600 .9rem var(--mono);color:var(--mut);min-height:1.4em}

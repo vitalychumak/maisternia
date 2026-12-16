@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А2.3. Хтось прийшов</title>
+<meta name="description" content="Світлова панель бачить людей радаром: світить, вітає, яскравішає ближче й стає нічником.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261216a">
+</head>
+<body data-lesson="a2-3">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А2.3</div>
+  <h1>Хтось прийшов</h1>
+  <p>У картини є <b>радар</b> — він відчуває людину в кімнаті, навіть коли та сидить тихо. Сьогодні картина навчиться помічати тебе: вітатися, світити ближче яскравіше й ставати нічником, коли нікого немає.</p>
+  <p>Тут, на сторінці, «прийти» можна галочкою <b>🚶 хтось є</b> під твоєю панеллю, а повзунок <b>відстань</b> — це скільки сантиметрів до тебе.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a2-2.html">← Урок А2.2</a><a href="urok-a2-4.html">Урок А2.4 →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261216a"></script>
+<script src="../assets/efekty.js?v=20261216a"></script>
+<script>
+const S = Efekty.S;
+const BLACK = [0, 0, 0], YELLOW = [255, 255, 0], NIGHT = [40, 20, 0];
+const cl = v => Math.max(0, Math.min(255, Math.round(v)));
+const rb = n => { const c = EfektVM.rainbow(n); return [(c >> 16) & 255, (c >> 8) & 255, c & 255]; };
+const moving = (x, t) => rb(Math.fround(x + Math.fround(t * 20)));   // веселка біжить: колір № (x + час × 20)
+const NOBODY = {here: 0, dist: 0, cameAgo: 999};
+const ON = (o) => Object.assign({here: 1, dist: 120, cameAgo: 30}, o);
+
+Efekty.start({lesson: 'a2-3', next: 'urok-a2-4.html', nextTitle: 'урок А2.4 «Помах рукою»', levels: [
+  {title: 'Хтось є?', sensors: ['here'],
+   trick: {id: 'khtos-ie', name: 'Світло для людини', what: 'Людина в кімнаті — панель світить, нікого — темна.', how: 'якщо «хтось є» = 1 — колір, інакше — чорний.'},
+   words: [{t: '📡 хтось є', c: '#2a9d8f', d: 'Радар бачить людину — тут 1 («так»). Нікого — 0 («ні»). Тут людина то приходить, то йде: так — жовта половина, ні — темно.',
+     demo: (x, y, t) => Math.floor(t / 1.5) % 2 && y > 32 ? YELLOW : BLACK}],
+   text: 'Хтось є в кімнаті — панель <b>жовта</b>. Нікого — <b>чорна</b>. Постав і зніми галочку «🚶 хтось є».',
+   toolbox: ['ifelse_set', 'here_eq', 'sen_here', 'eq', 'num'],
+   target: (x, y, t, s) => s.here ? YELLOW : BLACK, cases: [{s: NOBODY}, {s: ON({})}, {s: ON({dist: 400})}],
+   no: 'Поки не збігається. Умова: «📡 хтось є» = 1. Так — жовтий, інакше — чорний.',
+   hints: ['Візьми «якщо … інакше».', 'В умову постав готовий блок «📡 хтось є = 1».', 'Перший колір — жовтий, другий — чорний.'],
+   solution: S.ifelse(S.cmp('EQ', S.sen('here'), S.n(1)), S.set(S.pick('#ffff00')), S.set(S.pick('#000000')))},
+
+  {title: 'Привітання', sensors: ['here', 'cameAgo'],
+   trick: {id: 'pryvitannia', name: 'Привітання', what: 'Людина зайшла — 5 секунд біжить веселка, потім тихо.', how: 'якщо «секунд відколи прийшов» &lt; 5 — колір веселки № (x + час × 20), інакше — чорний.'},
+   words: [{t: '📡 секунд відколи прийшов', c: '#2a9d8f', d: 'Людина щойно зайшла — 0, далі росте: 1, 2, 3… Нікого немає — 999. Тут людина заходить раз на 8 секунд, а смужка показує число.',
+     demo: (x, y, t) => x < (t % 8) * 8 && y > 40 ? [42, 157, 143] : BLACK}],
+   text: 'Хтось зайшов — <b>5 секунд</b> біжить веселка. Потім панель чорна, хоч людина й лишилася. Постав галочку «🚶 хтось є» і рахуй до п\'яти.',
+   toolbox: ['ifelse_set', 'came_lt', 'sen_cameAgo', 'k_set_rainbow', 'x_plus_t', 'lt', 'num'],
+   target: (x, y, t, s) => s.cameAgo < 5 ? moving(x, t) : BLACK, tol: 30,
+   cases: [{s: NOBODY}, {t: 0, s: ON({cameAgo: 0.5})}, {t: 1.3, s: ON({cameAgo: 4})}, {t: 2, s: ON({cameAgo: 7})}],
+   no: 'Поки не те. Умова: «секунд відколи прийшов» < 5. Так — колір веселки № (x + час × 20), інакше — чорний.',
+   hints: ['Візьми «якщо … інакше». В умову — «📡 секунд відколи прийшов < 5».', 'Перший «фарбуй у» заміни на «фарбуй у колір веселки №».', 'У номер веселки постав «x + час × 20». Друге «фарбуй у» лиши чорним.'],
+   solution: S.ifelse(S.cmp('LT', S.sen('cameAgo'), S.n(5)), S.set(S.rainbow(S.ar('ADD', S.x(), S.ar('MULTIPLY', S.t(), S.n(20))))), S.set(S.pick('#000000')))},
+
+  {title: 'Ближче — яскравіше', sensors: ['here', 'dist'],
+   trick: {id: 'blyzhche', name: 'Ближче — яскравіше', what: 'Підходиш до картини — синє світло розгорається.', how: 'синій = 255 − «відстань» ÷ 2 (а коли нікого — чорний).'},
+   words: [{t: '📡 відстань', c: '#2a9d8f', d: 'Скільки сантиметрів від картини до людини: 30 — зовсім поруч, 500 — в іншому кінці кімнати. Нікого — 0. Тут людина підходить і відходить.',
+     demo: (x, y, t) => { const d = 265 + 235 * Math.sin(t); return x === Math.round(d / 500 * 63) && y > 20 ? [42, 157, 143] : y === 63 ? [60, 60, 60] : BLACK; }}],
+   text: 'Хтось є — панель <b>синя</b>: що ближче, то яскравіша. Синій = 255 − «відстань» ÷ 2. Нікого — чорна. Поруч (30 см) — майже на повну, далеко (500 см) — ледь-ледь.',
+   toolbox: ['ifelse_set', 'here_eq', 'k_set_rgb', 'sub_dist', 'sen_dist', 'div', 'num'],
+   target: (x, y, t, s) => s.here ? [0, 0, cl(255 - s.dist / 2)] : BLACK, tol: 30,
+   cases: [{s: NOBODY}, {s: ON({dist: 30})}, {s: ON({dist: 150})}, {s: ON({dist: 300})}, {s: ON({dist: 480})}],
+   no: 'Поки не збігається. Якщо «хтось є» = 1 — червоний 0, зелений 0, синій «255 − відстань ÷ 2». Інакше — чорний.',
+   hints: ['Візьми «якщо … інакше» з умовою «📡 хтось є = 1».', 'Перший «фарбуй у» заміни на «фарбуй у червоний … зелений … синій …». Червоний і зелений — 0.', 'У синій постав готовий блок «255 − 📡 відстань ÷ 2».'],
+   solution: S.ifelse(S.cmp('EQ', S.sen('here'), S.n(1)), S.set({block: {type: 'k_rgb', inputs: {R: S.n(0), G: S.n(0), B: S.ar('MINUS', S.n(255), S.ar('DIVIDE', S.sen('dist'), S.n(2)))}}}), S.set(S.pick('#000000')))},
+
+  {title: 'Нічник', sensors: ['here'],
+   trick: {id: 'nichnyk', name: 'Нічник, коли нікого', what: 'Людина є — біжить веселка. Нікого — тихе тепле світло.', how: 'якщо «хтось є» = 1 — веселка № (x + час × 20), інакше — червоний 40, зелений 20, синій 0.'},
+   text: 'Хтось є — біжить <b>веселка</b> (колір № x + час × 20). Нікого — <b>тьмяний теплий нічник</b>: червоний 40, зелений 20, синій 0.',
+   toolbox: ['ifelse_set', 'here_eq', 'k_set_rainbow', 'x_plus_t', 'k_set_rgb', 'num'],
+   target: (x, y, t, s) => s.here ? moving(x, t) : NIGHT, tol: 30,
+   cases: [{s: NOBODY}, {t: 0, s: ON({})}, {t: 2.5, s: ON({})}],
+   no: 'Поки не те. Якщо «хтось є» = 1 — веселка № (x + час × 20). Інакше — червоний 40, зелений 20, синій 0.',
+   hints: ['Умова — «📡 хтось є = 1».', 'Перший «фарбуй у» — колір веселки № «x + час × 20».', 'Другий — «фарбуй у червоний 40, зелений 20, синій 0».'],
+   solution: S.ifelse(S.cmp('EQ', S.sen('here'), S.n(1)), S.set(S.rainbow(S.ar('ADD', S.x(), S.ar('MULTIPLY', S.t(), S.n(20))))), S.set(S.rgb(40, 20, 0)))},
+
+  {title: 'Моя зустріч', sensors: ['here', 'dist', 'cameAgo'], free: true,
+   text: 'Придумай, як картина зустрічає людей! Ідеї: привітання 5 секунд, а потім тихе світло; круг, що росте, коли підходиш ближче; нічник, коли нікого. Поки на картині твій ефект із радаром, вона не гасне, коли всі вийшли.',
+   toolbox: ['ifelse_set', 'when_set', 'here_eq', 'came_lt', 'sub_dist', 'sen_here', 'sen_dist', 'sen_cameAgo', 'k_set_rgb', 'k_set_rainbow', 'x_plus_t', 'k_rect', 'k_circle', 'div', 'mul', 'add', 'lt', 'gt', 'and', 'k_x', 'k_y', 'k_t', 'num']}
+]});
+</script>
+</body>
+</html>

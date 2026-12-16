@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А2.1. Оплеск</title>
+<meta name="description" content="Світлова панель слухає оплески: спалах, згасання, новий колір на кожен оплеск і лічильник.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261216a">
+</head>
+<body data-lesson="a2-1">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А2.1</div>
+  <h1>Оплеск</h1>
+  <p>У картини є <b>вуха</b> — маленький мікрофон. Сьогодні вона навчиться відповідати на оплески: спалахувати, міняти колір і рахувати. Нові блоки — бірюзові, з антенкою 📡.</p>
+  <p>Тут, на сторінці, плескати можна кнопкою <b>👏 Плеснути</b> під твоєю панеллю або <b>пробілом</b>. А коли надішлеш ефект на картину — плескай по-справжньому!</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a1-15.html">← Урок А1.15</a><a href="urok-a2-2.html">Урок А2.2 →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261216a"></script>
+<script src="../assets/efekty.js?v=20261216a"></script>
+<script>
+const S = Efekty.S;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], GREEN = [0, 255, 0];
+const cl = v => Math.max(0, Math.min(255, Math.round(v)));
+const rb = n => { const c = EfektVM.rainbow(n); return [(c >> 16) & 255, (c >> 8) & 255, c & 255]; };   // той самий колір веселки, що й на картині
+const yellow = a => { const v = cl(255 - a * 255); return [v, v, 0]; };
+// у прикладах «Нове слово» оплеск сам лунає раз на 2 секунди
+const demoAgo = t => t % 2;
+
+Efekty.start({lesson: 'a2-1', next: 'urok-a2-2.html', nextTitle: 'урок А2.2 «Світломузика»', levels: [
+  {title: 'Спалах', sensors: ['clapAgo'],
+   trick: {id: 'spalakh', name: 'Спалах на оплеск', what: 'Плеснула — панель на мить спалахує.', how: 'якщо «секунд після оплеску» &lt; 0,5 — білий, інакше — чорний.'},
+   words: [{t: '📡 секунд після оплеску', c: '#2a9d8f', d: 'Щойно плеснули — тут 0. Далі число росте: 0,5… 1… 2… Ще жодного разу не плескали — 999. Тут оплеск лунає сам раз на 2 секунди, і смужка показує, як число росте.',
+     demo: (x, y, t) => { const a = demoAgo(t); return x < a * 32 ? [42, 157, 143] : y > 56 && x % 16 === 0 ? [80, 80, 80] : BLACK; }}],
+   text: 'Плесни — і вся панель на <b>пів секунди</b> стає білою. Потім знову чорна. Спробуй на зразку: натисни «👏 Плеснути» або пробіл.',
+   toolbox: ['ifelse_set', 'clap_lt', 'sen_clapAgo', 'lt', 'num'],
+   target: (x, y, t, s) => s.clapAgo < 0.5 ? WHITE : BLACK,
+   cases: [{s: {}}, {s: {clapAgo: 0.1, claps: 1}}, {s: {clapAgo: 0.4, claps: 1}}, {s: {clapAgo: 0.6, claps: 1}}, {s: {clapAgo: 3, claps: 2}}],
+   no: 'Поки не збігається. Умова: «секунд після оплеску» < 0,5. Якщо так — білий, інакше — чорний.',
+   hints: ['Перетягни «якщо … інакше» у жовтий блок «Кожен піксель».', 'У віконце біля «якщо» постав готову умову «📡 секунд після оплеску < 0,5».', 'Перший колір зроби білим, другий лиши чорним.'],
+   solution: S.ifelse(S.cmp('LT', S.sen('clapAgo'), S.n(0.5)), S.set(S.pick('#ffffff')), S.set(S.pick('#000000')))},
+
+  {title: 'Згасає', sensors: ['clapAgo'],
+   trick: {id: 'zgasaie', name: 'Плавне згасання', what: 'Після оплеску світло тьмяніє поступово, як іскра.', how: 'червоний і зелений = 255 − «секунд після оплеску» × 255.'},
+   words: [{t: '255 − секунди × 255', c: '#5b67a5', d: 'Щойно плеснули: 255 − 0 = 255, на повну. Через пів секунди: 255 − 128 = 127, тьмяніше. Через секунду: 0, згасло. Менше нуля лампочка не буває — там просто темно.',
+     demo: (x, y, t) => yellow(demoAgo(t))}],
+   text: 'Плесни — панель спалахує <b>жовтим</b> і за <b>1 секунду</b> плавно гасне. Жовтий — це червоний і зелений разом, синій 0.',
+   toolbox: ['k_set_rgb', 'sub', 'mul', 'sen_clapAgo', 'num'],
+   target: (x, y, t, s) => yellow(s.clapAgo), tol: 30,
+   cases: [{s: {}}, {s: {clapAgo: 0, claps: 1}}, {s: {clapAgo: 0.25, claps: 1}}, {s: {clapAgo: 0.5, claps: 1}}, {s: {clapAgo: 0.75, claps: 1}}, {s: {clapAgo: 1.5, claps: 1}}],
+   no: 'Поки не те. Подивись на зразок одразу після оплеску: він яскраво-жовтий, а за секунду чорний. Червоний і зелений: 255 − «секунд після оплеску» × 255. Синій: 0.',
+   hints: ['Візьми «фарбуй у червоний … зелений … синій …». Синій зроби 0.', 'У віконце «червоний» постав «255 − …», а в його праве віконце — «… × …».', 'У множенні: «📡 секунд після оплеску» × 255. Те саме — у віконце «зелений».'],
+   solution: (() => { const f = () => S.ar('MINUS', S.n(255), S.ar('MULTIPLY', S.sen('clapAgo'), S.n(255)));
+     return S.set({block: {type: 'k_rgb', inputs: {R: f(), G: f(), B: S.n(0)}}}); })()},
+
+  {title: 'Новий колір', sensors: ['claps'],
+   trick: {id: 'novyi-kolir', name: 'Колір на кожен оплеск', what: 'Кожен оплеск перемикає панель на наступний колір веселки.', how: 'колір веселки № («скільки оплесків» × 8).'},
+   words: [{t: '📡 скільки оплесків', c: '#2a9d8f', d: 'Рахує всі оплески, відколи ввімкнули ефект: 0, 1, 2, 3… Тут оплеск лунає сам раз на секунду, а стовпчики показують число.',
+     demo: (x, y, t) => { const n = Math.floor(t) % 8; return x % 8 < 6 && Math.floor(x / 8) < n && y > 20 ? [42, 157, 143] : BLACK; }}],
+   text: 'Уся панель одного кольору. Кожен оплеск — <b>наступний колір веселки</b>: червоний, помаранчевий, жовтий… Номер кольору = «скільки оплесків» × 8.',
+   toolbox: ['k_set_rainbow', 'claps_mul', 'sen_claps', 'mul', 'num'],
+   target: (x, y, t, s) => rb(s.claps * 8), tol: 30,
+   cases: [{s: {}}, {s: {claps: 1, clapAgo: 0.3}}, {s: {claps: 2, clapAgo: 5}}, {s: {claps: 5, clapAgo: 1}}, {s: {claps: 9, clapAgo: 1}}],
+   no: 'Поки не збігається. Номер кольору веселки — «📡 скільки оплесків» × 8.',
+   hints: ['Візьми «фарбуй у колір веселки №».', 'У віконце номера постав «📡 скільки оплесків × 8».', 'Без «× 8» кольори майже однакові: сусідні номери веселки дуже схожі.'],
+   solution: S.set(S.rainbow(S.ar('MULTIPLY', S.sen('claps'), S.n(8))))},
+
+  {title: 'Лічильник', sensors: ['claps'],
+   trick: {id: 'lichylnyk', name: 'Стовпчик-лічильник', what: 'Кожен оплеск додає до зеленого стовпчика 8 пікселів.', how: 'якщо x &lt; «скільки оплесків» × 8 — зелений, інакше — чорний.'},
+   text: 'Зелений стовпчик росте зліва направо: кожен оплеск — ще <b>8 пікселів</b>. Вісім оплесків — уся панель зелена.',
+   toolbox: ['ifelse_set', 'x_lt_claps', 'lt', 'sen_claps', 'mul', 'k_x', 'num'],
+   target: (x, y, t, s) => x < s.claps * 8 ? GREEN : BLACK,
+   cases: [{s: {}}, {s: {claps: 1, clapAgo: 0.2}}, {s: {claps: 3, clapAgo: 2}}, {s: {claps: 5, clapAgo: 1}}, {s: {claps: 8, clapAgo: 1}}],
+   no: 'Поки не те. Умова: x < «скільки оплесків» × 8. Так — зелений, інакше — чорний.',
+   hints: ['Візьми «якщо … інакше».', 'Умова вже готова: «x < 📡 скільки оплесків × 8».', 'Перший колір — зелений, другий — чорний.'],
+   solution: S.ifelse(S.cmp('LT', S.x(), S.ar('MULTIPLY', S.sen('claps'), S.n(8))), S.set(S.pick('#00ff00')), S.set(S.pick('#000000')))},
+
+  {title: 'Мій оплеск', sensors: ['clapAgo', 'claps'], free: true,
+   text: 'Придумай свою відповідь на оплеск! Ідеї: кожен оплеск — новий колір, і він плавно гасне; круг, що росте з кожним оплеском; спалах лише в центрі панелі. Готово — надішли на картину й плескай по-справжньому. Подвійний оплеск, поки грає твій ефект, «Нічник» не вмикає.',
+   toolbox: ['ifelse_set', 'when_set', 'clap_lt', 'claps_mul', 'x_lt_claps', 'sen_clapAgo', 'sen_claps', 'k_set_rgb', 'k_set_rainbow', 'k_rect', 'k_circle', 'sub', 'mul', 'add', 'lt', 'gt', 'and', 'or', 'k_x', 'k_y', 'k_t', 'num']}
+]});
+</script>
+</body>
+</html>

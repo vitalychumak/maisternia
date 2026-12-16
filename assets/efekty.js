@@ -35,6 +35,13 @@
     ['#ff00ff', 'рожевий'], ['#ffffff', 'білий'], ['#000000', 'чорний'], ['#ffb060', 'тілесний'], ['#803000', 'коричневий'], ['#505050', 'сірий'], ['#006000', 'темно-зелений']];
   const ARTP = ART.map(c => c[0].slice(1).toUpperCase()), CELLS = 16, EMPTY = '0'.repeat(CELLS * CELLS);
   let artNames = ['герой'];                    // які малюнки є на цьому рівні
+  // Датчики картини: назва в програмі → як це звуть на блоці. Які з них є на рівні — каже рівень (sensors).
+  const SEN = {loud: 'гучність', clapAgo: 'секунд після оплеску', claps: 'скільки оплесків', move: 'останній помах', moveAgo: 'секунд після помаху',
+    steps: 'кроки', floors: 'поверхи', here: 'хтось є', dist: 'відстань', cameAgo: 'секунд відколи прийшов'};
+  const SEN_TIP = {loud: 'Від 0 (тиша) до 100 (дуже гучно).', clapAgo: 'Щойно плеснули — 0, далі росте. Ще не плескали — 999.', claps: 'Скільки разів плеснули, відколи ввімкнувся ефект.',
+    move: 'Куди востаннє махнули рукою.', moveAgo: 'Щойно махнули — 0, далі росте.', steps: 'Помах праворуч додає 1, ліворуч — забирає 1.', floors: 'Помах угору додає 1, униз — забирає 1.',
+    here: 'Радар бачить людину — так (1), нікого — ні (0).', dist: 'До людини, у сантиметрах. Нікого — 0.', cameAgo: 'Людина щойно прийшла — 0, далі росте. Нікого — 999.'};
+  let senNames = Object.keys(SEN);
   H.rgbOf = d => { const k = parseInt(d, 16); return k ? [0, 2, 4].map(i => parseInt(ARTP[k - 1].substr(i, 2), 16)) : null; };
   // колір малюнка в пікселі (x, y), якщо він стоїть у (px, py); null — прозоро
   H.art = (str, x, y, px, py, s, flip) => { let u = Math.floor((x - px) / s); const v = Math.floor((y - py) / s); if (u < 0 || v < 0 || u >= CELLS || v >= CELLS) return null; if (flip) u = CELLS - 1 - u; return H.rgbOf(str[v * CELLS + u]); };
@@ -48,7 +55,12 @@
       inputsInline: true, previousStatement: null, nextStatement: null, colour: 260, tooltip: 'Ставить твій малюнок на картину. Крізь прозорі клітинки видно те, що намальовано раніше.'});
     this.getInput('TOP').appendField(new Blockly.FieldDropdown(() => artNames.map(n => [n, n])), 'V');
   }};
+  Blockly.Blocks.k_sen = {init() {
+    this.appendDummyInput().appendField('📡').appendField(new Blockly.FieldDropdown(function () { const v = this.getValue && this.getValue(), l = senNames.slice(); if (v && SEN[v] && !l.includes(v)) l.push(v); return l.map(n => [SEN[n], n]); }), 'S');
+    this.setOutput(true, 'Number'); this.setColour(170); this.setTooltip(() => SEN_TIP[this.getFieldValue('S')] || '');
+  }};
   Blockly.common.defineBlocksWithJsonArray([
+    {type: 'k_dir', message0: '%1', args0: [{type: 'field_dropdown', name: 'D', options: [['праворуч', 'right'], ['ліворуч', 'left'], ['угору', 'up'], ['униз', 'down']]}], output: 'Number', colour: 170, tooltip: 'Напрямок помаху — порівнюй його з «останній помах».'},
     {type: 'k_root', message0: 'Кожен піксель: %1 %2', args0: [{type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], colour: 45, tooltip: 'Тут живе твоє правило. Його виконує кожен піксель.'},
     {type: 'k_set', message0: 'фарбуй у %1', args0: [{type: 'input_value', name: 'COLOR', check: 'Colour'}], previousStatement: null, nextStatement: null, colour: 330},
     {type: 'k_pick', message0: '%1', args0: [{type: 'field_colour', name: 'C', colour: '#ff0000', colourOptions: PAL, colourTitles: PALT, columns: 5}], output: 'Colour', colour: 330},
@@ -145,6 +157,8 @@
     pong: (a, b, v) => blk(B('k_pong', {inputs: {A: S.n(a), B: S.n(b), V: S.n(v)}})),
     circle: (x, y, r, c) => B('k_circle', {inputs: {X: typeof x === 'number' ? S.n(x) : x, Y: typeof y === 'number' ? S.n(y) : y, R: typeof r === 'number' ? S.n(r) : r, COLOR: typeof c === 'string' ? S.pick(c) : c}}),
     or: (a, b) => blk(B('logic_operation', {fields: {OP: 'OR'}, inputs: {A: a, B: b}})),
+    sen: name => blk(B('k_sen', {fields: {S: name}})),
+    dir: d => blk(B('k_dir', {fields: {D: d}})),
     xb: (a, b) => blk(B('k_x_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
     yb: (a, b) => blk(B('k_y_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
     rect: (x1, x2, y1, y2, hex) => { const v = a => typeof a === 'number' ? S.n(a) : a; return B('k_rect', {inputs: {X1: v(x1), X2: v(x2), Y1: v(y1), Y2: v(y2), COLOR: S.pick(hex)}}); },
@@ -210,8 +224,30 @@
     add: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(1), B: num(1)}},
     mul: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: num(1), B: num(20)}},
     k_blink: {kind: 'block', type: 'k_blink', inputs: {P: num(1)}},
-    k_stripe: {kind: 'block', type: 'k_stripe', inputs: {S: num(20)}}
+    k_stripe: {kind: 'block', type: 'k_stripe', inputs: {S: num(20)}},
+    sub: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MINUS'}, inputs: {A: num(255), B: num(0)}},
+    clap_lt: {kind: 'block', type: 'logic_compare', fields: {OP: 'LT'}, inputs: {A: {block: {type: 'k_sen', fields: {S: 'clapAgo'}}}, B: num(0.5)}},
+    claps_mul: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: {block: {type: 'k_sen', fields: {S: 'claps'}}}, B: num(8)}},
+    x_lt_claps: {kind: 'block', type: 'logic_compare', fields: {OP: 'LT'}, inputs: {A: {block: {type: 'k_x'}}, B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: {block: {type: 'k_sen', fields: {S: 'claps'}}}, B: num(8)}}}}}
   };
+  const SB = n => ({block: {type: 'k_sen', fields: {S: n}}});
+  Object.assign(TB, {
+    loud_mul: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: SB('loud'), B: num(2)}},
+    sub_loud: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MINUS'}, inputs: {A: num(63), B: SB('loud')}},
+    y_gt_loud: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}, inputs: {A: {block: {type: 'k_y'}}, B: {block: {type: 'math_arithmetic', fields: {OP: 'MINUS'}, inputs: {A: num(63), B: SB('loud')}}}}},
+    k_set_mix_loud: {kind: 'block', type: 'k_set', inputs: {COLOR: {block: {type: 'k_mix', fields: {A: '#00ff00', B: '#ff0000', P: 0, Q: 100}, inputs: {V: SB('loud')}}}}},
+    div: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'DIVIDE'}, inputs: {A: num(1), B: num(3)}},
+    here_eq: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: SB('here'), B: num(1)}},
+    came_lt: {kind: 'block', type: 'logic_compare', fields: {OP: 'LT'}, inputs: {A: SB('cameAgo'), B: num(5)}},
+    sub_dist: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MINUS'}, inputs: {A: num(255), B: {block: {type: 'math_arithmetic', fields: {OP: 'DIVIDE'}, inputs: {A: SB('dist'), B: num(2)}}}}},
+    k_dir: {kind: 'block', type: 'k_dir'},
+    move_eq: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: SB('move'), B: {block: {type: 'k_dir', fields: {D: 'right'}}}}},
+    plus_steps: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: num(28), B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: SB('steps'), B: num(8)}}}}},
+    minus_floors: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MINUS'}, inputs: {A: num(28), B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: SB('floors'), B: num(8)}}}}},
+    k_rect_n: {kind: 'block', type: 'k_rect', inputs: {X1: num(28), X2: num(35), Y1: num(28), Y2: num(35), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffff00'}}}}},
+    circle_loud: {kind: 'block', type: 'k_circle', inputs: {X: num(32), Y: num(32), R: {block: {type: 'math_arithmetic', fields: {OP: 'DIVIDE'}, inputs: {A: SB('loud'), B: num(3)}}}, COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffff00'}}}}}
+  });
+  for (const n of Object.keys(SEN)) TB['sen_' + n] = {kind: 'block', type: 'k_sen', fields: {S: n}};
 
   // ---------- малювання панелі ----------
   function drawPanel(ctx, size, f, t) {
@@ -258,7 +294,9 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
 
-  const OLD_FW = 'Картині потрібна новіша «Веселка» — 0.1.15. Попроси дорослих оновити її: твої ефекти не зникнуть.';
+  // Яка «Веселка» потрібна програмі: 3 — блоки датчиків, 2 — малюнки й довгі програми
+  const needFw = prog => prog.v > 2 ? '0.1.29' : '0.1.15';
+  const OLD_FW = prog => 'Картині потрібна новіша «Веселка» — ' + needFw(prog) + '. Попроси дорослих оновити її: твої ефекти не зникнуть.';
   // Ефект по кабелю USB: Chrome або Edge на комп'ютері, правий роз'єм плати, «Веселка» від 0.1.11.
   // Запит — рядок «@VES <сума байтів> <JSON>», відповідь — «@VES <JSON>».
   const Kabel = (() => {
@@ -313,7 +351,7 @@
     async function effect(prog, name) {
       const a = await ask({n: name, c: prog.code, s: prog.s}, 20000);
       if (!a) throw fail('Картина не відповіла. Подивись на панель: якщо ефекту немає, надішли ще раз.');
-      if (!a.ok && prog.v > 1 && /невідома команда|задовга/.test(a.error || '')) throw fail(OLD_FW);
+      if (!a.ok && prog.v > 1 && /невідома команда|задовга|датчика/.test(a.error || '')) throw fail(OLD_FW(prog));
       if (!a.ok) throw fail('Не вийшло: ' + (a.error || 'невідома помилка') + '.');
     }
     return {can, connect, hello, effect};
@@ -339,6 +377,7 @@
           <div class="axis-x">x → (0 … 63)</div>
           <div class="pwrap"><div class="axis-y">y<br>↓</div><canvas width="448" height="448" aria-label="Твоя панель"></canvas></div>
           <div class="film" hidden><button type="button" class="btn ghost" data-a="rewind">⏮ З початку</button><span class="film-now"></span></div>
+          <div class="sim" hidden aria-label="Датчики картини — тут їх можна спробувати"></div>
           <div class="coords"></div><div class="err" role="status"></div>
         </div>
       </section>`;
@@ -438,6 +477,66 @@
     }
 
     let fn = () => [0, 0, 0], hintStep = 0, loading = false, wordCanvases = [];
+
+    // ---------- датчики на сторінці: кнопки й повзунки замість справжніх ----------
+    const DEF = {loud: 0, clapAgo: 999, claps: 0, move: 0, moveAgo: 999, steps: 0, floors: 0, here: 0, dist: 0, cameAgo: 999};
+    const sim = {clapAt: 0, claps: 0, loud: 0, moveAt: 0, move: 0, steps: 0, floors: 0, here: false, dist: 80, cameAt: 0};
+    const simEl = root.querySelector('.sim');
+    const ago = at => at ? Math.min(999, Math.round((performance.now() - at) / 100) / 10) : 999;   // десяті частки секунди, як видно в табличці
+    const simNow = () => ({loud: sim.loud, clapAgo: ago(sim.clapAt), claps: sim.claps, move: sim.move, moveAgo: ago(sim.moveAt), steps: sim.steps, floors: sim.floors,
+      here: sim.here ? 1 : 0, dist: sim.here ? sim.dist : 0, cameAgo: sim.here ? ago(sim.cameAt) : 999});
+    const full = o => Object.assign({}, DEF, o || {});
+    const setSen = o => { if (window.EfektVM && EfektVM.sensor) for (const [k, v] of Object.entries(full(o))) EfektVM.sensor.set(k, v); };
+    const simReset = () => Object.assign(sim, {clapAt: 0, claps: 0, loud: 0, moveAt: 0, move: 0, steps: 0, floors: 0});
+    const clap = () => { sim.clapAt = performance.now(); sim.claps++; };
+    const wave = d => { sim.moveAt = performance.now(); sim.move = {up: 1, down: 2, left: 3, right: 4}[d]; if (d === 'right') sim.steps++; if (d === 'left') sim.steps--; if (d === 'up') sim.floors++; if (d === 'down') sim.floors--; };
+    function simBuild(lv) {
+      const use = lv.sensors || []; simEl.hidden = !use.length; if (!use.length) { simEl.innerHTML = ''; return; }
+      const has = (...n) => n.some(k => use.includes(k));
+      simEl.innerHTML = '<div class="sim-title">📡 Датчики картини — спробуй тут</div><div class="sim-ctl">'
+        + (has('clapAgo', 'claps') ? '<button type="button" class="btn go" data-s="clap">👏 Плеснути</button><span class="sim-tip">або пробіл</span>' : '')
+        + (has('loud') ? '<label class="sim-r">🔊 гучність <input type="range" min="0" max="100" value="0" data-s="loud"></label><button type="button" class="btn ghost" data-s="mic">🎤 Слухати мікрофон</button>' : '')
+        + (has('move', 'moveAgo', 'steps', 'floors') ? '<span class="sim-moves">✋ помах:' + [['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']].map(([d, a]) => `<button type="button" class="btn ghost" data-m="${d}" aria-label="помах ${({left: 'ліворуч', up: 'угору', down: 'униз', right: 'праворуч'})[d]}">${a}</button>`).join('') + '</span>' : '')
+        + (has('here', 'dist', 'cameAgo') ? '<label class="sim-r"><input type="checkbox" data-s="here"> 🚶 хтось є</label><label class="sim-r">відстань <input type="range" min="30" max="500" step="10" value="80" data-s="dist"></label>' : '')
+        + '</div><div class="sim-now" role="status"></div>';
+      simEl.querySelectorAll('[data-s]').forEach(e => {
+        const k = e.dataset.s;
+        if (k === 'clap') e.onclick = clap;
+        else if (k === 'mic') { e.onclick = () => micToggle(e); e.textContent = mic.on ? '⏹ Вимкнути мікрофон' : '🎤 Слухати мікрофон'; }
+        else if (k === 'here') e.onchange = () => { sim.here = e.checked; if (e.checked) sim.cameAt = performance.now(); };
+        else { e.value = sim[k]; e.oninput = () => { sim[k] = +e.value; }; }
+        if (k === 'here') e.checked = sim.here;
+      });
+      simEl.querySelectorAll('[data-m]').forEach(b => b.onclick = () => wave(b.dataset.m));
+    }
+    // Мікрофон планшета чи ноутбука: гучність рахуємо так само, як картина, — над тлом кімнати, 0…100, спадає плавно.
+    const mic = {on: false, stream: null, an: null, buf: null, floor: -60, raw: 0};
+    async function micToggle(btn) {
+      if (mic.on) { mic.stream.getTracks().forEach(t => t.stop()); mic.on = false; btn.textContent = '🎤 Слухати мікрофон'; return; }
+      try {
+        const st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+        const ctx = new (window.AudioContext || window.webkitAudioContext)(), an = ctx.createAnalyser(); an.fftSize = 1024;
+        ctx.createMediaStreamSource(st).connect(an); if (ctx.state === 'suspended') await ctx.resume();   // iPad і iPhone вмикають звук лише після натискання
+        Object.assign(mic, {on: true, stream: st, an, buf: new Float32Array(an.fftSize), floor: -60}); btn.textContent = '⏹ Вимкнути мікрофон';
+      } catch (e) { hintEl.textContent = 'Мікрофон не ввімкнувся. Дозволь браузеру слухати мікрофон (значок біля адреси) — або рухай повзунок.'; }
+    }
+    function micTick() {
+      if (!mic.on) return;
+      mic.an.getFloatTimeDomainData(mic.buf); let q = 0; for (const v of mic.buf) q += v * v;
+      const db = 10 * Math.log10(q / mic.buf.length + 1e-12);
+      mic.floor += (db - mic.floor) * (db < mic.floor ? 0.05 : 0.002);                     // тло: тихішає швидко, гучнішає повільно
+      const raw = Math.max(0, Math.min(100, (db - mic.floor - 3) * 3));
+      sim.loud = Math.round(raw > sim.loud ? raw : Math.max(0, sim.loud - 5));
+      const r = simEl.querySelector('[data-s="loud"]'); if (r) r.value = sim.loud;
+    }
+    const simShow = (lv, v) => { if (simEl.hidden) return; const fmt = (k, x) => k === 'move' ? ['—', 'угору', 'униз', 'ліворуч', 'праворуч'][x] : k === 'here' ? (x ? 'так' : 'ні') : x;
+      const t = (lv.sensors || []).map(k => SEN[k] + ': ' + fmt(k, v[k])).join(' · '), el = simEl.querySelector('.sim-now'); if (el && el.textContent !== t) el.textContent = t; };
+    // пробіл — оплеск (якщо зараз не пишеш у віконце)
+    window.addEventListener('keydown', e => {
+      if (e.key !== ' ' || simEl.hidden || !(L[cur].sensors || []).some(k => k === 'clapAgo' || k === 'claps')) return;
+      const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT|BUTTON|CANVAS)$/.test(t.tagName) || t.isContentEditable || (t.closest && t.closest('.blocklyWidgetDiv,.blocklyDropDownDiv')))) return;
+      e.preventDefault(); clap();
+    });
 
     let prog = null;
     // Скасування (Ctrl+Z) після «Почати заново» повертає старий «Кожен піксель» поруч із новим, а видалити зайвий не можна.
@@ -552,7 +651,7 @@
       root.querySelector('[data-a="check"]').textContent = lv.free ? 'Готово!' : 'Перевірити';
       root.querySelector('[data-a="hint"]').style.display = lv.hints && lv.hints.length ? '' : 'none';
       renderNav();
-      artLoad(lv, null); artEditor(lv); Blockly.svgResize(ws);
+      artLoad(lv, null); artEditor(lv); senNames = lv.sensors && lv.sensors.length ? lv.sensors : Object.keys(SEN); simReset(); simBuild(lv); Blockly.svgResize(ws);
       const tb = lv.toolbox.map(k => k === 'k_hero' || k === 'k_hero_f' ? Object.assign({fields: {V: artNames[0]}}, TB[k]) : TB[k]).filter(Boolean);
       if (tb.length < lv.toolbox.length) console.warn('Немає блоків:', lv.toolbox.filter(k => !TB[k]));
       try { ws.updateToolbox({kind: 'flyoutToolbox', contents: tb}); } catch (e) { console.warn(e); }
@@ -571,7 +670,9 @@
         verdict.textContent = 'Якийсь блок лежить окремо. Підсунь його у виїмку жовтого блока «Кожен піксель» (або в кружечок рожевого блока), щоб він клацнув на місце.';
         return;
       }
-      const ok = lv.free ? true : (lv.check ? lv.check(fn) : compare(fn, lv.target, lv.times || [0], lv.tol || 160));
+      // з датчиками перевіряємо кілька випадків: «ще не плескали», «щойно плеснули», «плеснули 5 разів»…
+      const ok = lv.free ? true : lv.cases ? lv.cases.every(c => { setSen(c.s); const v = full(c.s); return compare(fn, (x, y, t) => lv.target(x, y, t, v), [c.t || 0], lv.tol || 160); })
+        : (lv.check ? lv.check(fn) : compare(fn, lv.target, lv.times || [0], lv.tol || 160));
       verdict.className = 'verdict ' + (ok ? 'yes' : 'no');
       if (ok) {
         stars[cur] = true; store.set(KEY + '-stars', stars); renderNav();
@@ -604,7 +705,7 @@
       if (!a) return;
       addr = a.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); store.set('efekty-adresa', addr);
       window.open('http://' + addr + '/#e=' + EfektVM.encode(prog, name), '_blank');
-      hintEl.textContent = 'Відкрився пульт картини. Натисни там «Так, показати на картині». Не відкрився? Телефон має бути в тій самій мережі, що й картина.' + (prog.v > 1 ? ' Якщо картина пише «невідома команда» або «задовга», попроси дорослих оновити «Веселку» до 0.1.15.' : '');
+      hintEl.textContent = 'Відкрився пульт картини. Натисни там «Так, показати на картині». Не відкрився? Телефон має бути в тій самій мережі, що й картина.' + (prog.v > 1 ? ' Якщо картина пише «невідома команда» або «задовга», попроси дорослих оновити «Веселку» до ' + needFw(prog) + '.' : '');
     };
     const cableBtn = root.querySelector('[data-a="cable"]');
     cableBtn.hidden = !Kabel.can();
@@ -635,13 +736,14 @@
 
     let t0 = performance.now();
     const filmEl = root.querySelector('.film'), filmNow = root.querySelector('.film-now');
-    root.querySelector('[data-a="rewind"]').onclick = () => { t0 = performance.now(); };       // і зразок, і твоя панель — разом спочатку
+    root.querySelector('[data-a="rewind"]').onclick = () => { t0 = performance.now(); simReset(); };       // і зразок, і твоя панель — разом спочатку
     const filmTick = t => { const f = prog && prog.film; filmEl.hidden = !f; if (!f) return; let u = t % f.reduce((p, q) => p + q, 0), i = 0; while (i < f.length - 1 && u >= f[i]) u -= f[i++];
       const s = `Сцена ${i + 1} з ${f.length} · ${Math.floor(u)} с`; if (filmNow.textContent !== s) filmNow.textContent = s; };
     (function frame(now) {
       const t = Math.max(0, (now - t0) / 1000), lv = L[cur]; filmTick(t);
+      micTick(); const sv = simNow(); setSen(sv); simShow(lv, sv);          // і твоя панель, і зразок бачать ті самі «датчики»
       drawPanel(mctx, myCv.width, fn, t);
-      if (lv.target) drawFlat(tctx, lv.target, t);
+      if (lv.target) drawFlat(tctx, (x, y, tt) => lv.target(x, y, tt, sv), t);
       wordCanvases.forEach(([c, f]) => drawFlat(c, f, t));
       requestAnimationFrame(frame);
     })(t0);

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А2.4. Помах рукою</title>
+<meta name="description" content="Світлова панель слухається помахів руки: колір, стрілка, квадрат, що ходить праворуч-ліворуч і вгору-вниз.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261216a">
+</head>
+<body data-lesson="a2-4">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А2.4</div>
+  <h1>Помах рукою</h1>
+  <p>Біля картини є чарівне <b>віконце</b> — датчик жестів. Махни долонею перед ним — і картина знає, куди: праворуч, ліворуч, угору чи вниз. Сьогодні ти керуватимеш панеллю, не торкаючись її.</p>
+  <p>Тут, на сторінці, махати можна <b>стрілками ✋</b> під твоєю панеллю. На картині — долонею за 5 см від віконця, за пів секунди, через усе віконце.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a2-3.html">← Урок А2.3</a><a href="plan.html">Що ми будуємо →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261216a"></script>
+<script src="../assets/efekty.js?v=20261216a"></script>
+<script>
+const S = Efekty.S;
+const BLACK = [0, 0, 0], GREEN = [0, 255, 0], RED = [255, 0, 0], YELLOW = [255, 255, 0];
+const D = {up: 1, down: 2, left: 3, right: 4};
+const box = (x, y, x1, x2, y1, y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
+const M = (move, o) => ({s: Object.assign({move, moveAgo: 0.5}, o || {})});
+
+Efekty.start({lesson: 'a2-4', levels: [
+  {title: 'Куди махнули', sensors: ['move'],
+   trick: {id: 'kudy', name: 'Колір від помаху', what: 'Махнула праворуч — панель зелена, в інший бік — червона.', how: 'якщо «останній помах» = праворуч — зелений, інакше — червоний.'},
+   words: [{t: '📡 останній помах', c: '#2a9d8f', d: 'Куди востаннє махнули рукою: праворуч, ліворуч, угору або вниз. Порівнюй його з бірюзовим блоком напрямку: «останній помах = праворуч». Тут помахи по черзі: праворуч — зелена половина, ліворуч — червона.',
+     demo: (x, y, t) => Math.floor(t / 1.5) % 2 ? (x < 32 ? RED : BLACK) : (x >= 32 ? GREEN : BLACK)}],
+   text: 'Махни <b>праворуч</b> — панель зелена. Махни в будь-який інший бік — <b>червона</b>. Спробуй стрілками ✋.',
+   toolbox: ['ifelse_set', 'move_eq', 'sen_move', 'k_dir', 'eq'],
+   target: (x, y, t, s) => s.move === D.right ? GREEN : RED,
+   cases: [{s: {}}, M(D.right), M(D.left), M(D.up), M(D.down)],
+   no: 'Поки не збігається. Умова: «останній помах» = праворуч. Так — зелений, інакше — червоний.',
+   hints: ['Візьми «якщо … інакше».', 'В умову постав готовий блок «📡 останній помах = праворуч».', 'Перший колір — зелений, другий — червоний.'],
+   solution: S.ifelse(S.cmp('EQ', S.sen('move'), S.dir('right')), S.set(S.pick('#00ff00')), S.set(S.pick('#ff0000')))},
+
+  {title: 'Стрілка', sensors: ['move'],
+   trick: {id: 'strilka', name: 'Світло йде за рукою', what: 'Махнула праворуч — світиться права половина, ліворуч — ліва.', how: 'два шари «якщо»: (помах = праворуч і x &gt; 31) — жовтий; (помах = ліворуч і x &lt; 32) — жовтий.'},
+   text: 'Махни <b>праворуч</b> — світиться права половина панелі. Махни <b>ліворуч</b> — ліва. Угору чи вниз — темно. Колір — жовтий.',
+   toolbox: ['when_set', 'move_eq', 'and', 'x_gt', 'x_lt', 'k_dir', 'sen_move'],
+   target: (x, y, t, s) => (s.move === D.right && x > 31) || (s.move === D.left && x < 32) ? YELLOW : BLACK,
+   cases: [{s: {}}, M(D.right), M(D.left), M(D.up)],
+   no: 'Поки не те. Потрібні два «якщо»: (помах = праворуч і x > 31) — жовтий; (помах = ліворуч і x < 32) — жовтий.',
+   hints: ['Візьми два блоки «якщо», один під одним.', 'В умову першого — «і»: зліва «📡 останній помах = праворуч», справа «x > 31».', 'У другому — «останній помах = ліворуч» і «x < 32». Обидва кольори жовті.'],
+   solution: S.layers([
+     S.when(S.and(S.cmp('EQ', S.sen('move'), S.dir('right')), S.cmp('GT', S.x(), S.n(31))), S.set(S.pick('#ffff00'))),
+     S.when(S.and(S.cmp('EQ', S.sen('move'), S.dir('left')), S.cmp('LT', S.x(), S.n(32))), S.set(S.pick('#ffff00')))])},
+
+  {title: 'Кроки', sensors: ['steps'],
+   trick: {id: 'kroky', name: 'Ходи рукою', what: 'Кожен помах праворуч — квадрат на крок праворуч, ліворуч — назад.', how: 'квадрат: x від 28 + «кроки» × 8 до 35 + «кроки» × 8.'},
+   words: [{t: '📡 кроки', c: '#2a9d8f', d: 'Помах праворуч додає 1, ліворуч — забирає 1. Тому число може бути й менше нуля: −1, −2… Тут рука махає праворуч, праворуч, ліворуч, ліворуч.',
+     demo: (x, y, t) => { const k = [0, 1, 2, 1][Math.floor(t / 1.2) % 4]; return box(x, y, 28 + k * 8, 35 + k * 8, 28, 35) ? [42, 157, 143] : BLACK; }}],
+   text: 'Жовтий квадрат 8 × 8 посередині: x від 28 до 35, y від 28 до 35. Кожен помах <b>праворуч</b> — він на 8 пікселів праворуч, <b>ліворуч</b> — назад.',
+   toolbox: ['k_rect_n', 'plus_steps', 'sen_steps', 'add', 'mul', 'num'],
+   target: (x, y, t, s) => box(x, y, 28 + s.steps * 8, 35 + s.steps * 8, 28, 35) ? YELLOW : BLACK,
+   cases: [{s: {}}, {s: {steps: 1}}, {s: {steps: 3}}, {s: {steps: -2}}],
+   no: 'Поки не збігається. У «намалюй квадрат»: x від «28 + кроки × 8» до «35 + кроки × 8», y від 28 до 35.',
+   hints: ['Візьми «намалюй квадрат». Він уже стоїть посередині.', 'У перше віконце x постав готовий блок «28 + 📡 кроки × 8».', 'У друге — такий самий, тільки 35 замість 28.'],
+   solution: (() => { const p = a => S.ar('ADD', S.n(a), S.ar('MULTIPLY', S.sen('steps'), S.n(8)));
+     return B4(p(28), p(35), S.n(28), S.n(35)); })()},
+
+  {title: 'Ліфт', sensors: ['steps', 'floors'],
+   trick: {id: 'lift', name: 'Ходи в усі боки', what: 'Квадрат ходить за рукою праворуч, ліворуч, угору й униз.', how: 'x від 28 + кроки × 8; y від 28 − поверхи × 8 (угору — y менший).'},
+   words: [{t: '📡 поверхи', c: '#2a9d8f', d: 'Помах угору додає 1, униз — забирає 1. Угорі на панелі y маленький, тому для руху вгору віднімаємо: 28 − поверхи × 8.',
+     demo: (x, y, t) => { const k = [0, 1, 2, 1][Math.floor(t / 1.2) % 4]; return box(x, y, 28, 35, 28 - k * 8, 35 - k * 8) ? [42, 157, 143] : BLACK; }}],
+   text: 'Той самий квадрат, але тепер він ходить і <b>угору-вниз</b>. Помах угору — на 8 пікселів вище. y від «28 − поверхи × 8» до «35 − поверхи × 8».',
+   toolbox: ['k_rect_n', 'plus_steps', 'minus_floors', 'sen_steps', 'sen_floors', 'add', 'mul', 'num'],
+   target: (x, y, t, s) => box(x, y, 28 + s.steps * 8, 35 + s.steps * 8, 28 - s.floors * 8, 35 - s.floors * 8) ? YELLOW : BLACK,
+   cases: [{s: {}}, {s: {steps: 1, floors: 1}}, {s: {steps: -2, floors: 2}}, {s: {steps: 2, floors: -3}}],
+   no: 'Поки не те. x — як у «Кроках». y від «28 − поверхи × 8» до «35 − поверхи × 8».',
+   hints: ['Почни з розв\'язку «Кроків»: x від 28 + кроки × 8 до 35 + кроки × 8.', 'У перше віконце y — готовий блок «28 − 📡 поверхи × 8».', 'У друге віконце y — такий самий, тільки 35.'],
+   solution: (() => { const p = a => S.ar('ADD', S.n(a), S.ar('MULTIPLY', S.sen('steps'), S.n(8))), q = a => S.ar('MINUS', S.n(a), S.ar('MULTIPLY', S.sen('floors'), S.n(8)));
+     return B4(p(28), p(35), q(28), q(35)); })()},
+
+  {title: 'Моє керування', sensors: ['move', 'moveAgo', 'steps', 'floors'], free: true,
+   text: 'Придумай своє керування рукою! Ідеї: квадрат ходить, а помах угору міняє його колір; спалах на пів секунди після кожного помаху (блок «секунд після помаху»); у кожен бік — свій колір. Поки на картині твій ефект, помахи не перемикають ефекти й не міняють яскравість.',
+   toolbox: ['ifelse_set', 'when_set', 'move_eq', 'k_rect_n', 'plus_steps', 'minus_floors', 'sen_move', 'sen_moveAgo', 'sen_steps', 'sen_floors', 'k_dir', 'k_set_rainbow', 'k_rect', 'k_circle', 'and', 'or', 'x_gt', 'x_lt', 'eq', 'lt', 'add', 'mul', 'k_x', 'k_y', 'k_t', 'num']}
+]});
+// «намалюй квадрат» з будь-якими блоками у віконцях
+function B4(x1, x2, y1, y2) { return {type: 'k_rect', inputs: {X1: x1, X2: x2, Y1: y1, Y2: y2, COLOR: S.pick('#ffff00')}}; }
+</script>
+</body>
+</html>

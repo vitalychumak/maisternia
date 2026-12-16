@@ -3,6 +3,9 @@
 // Колір — ціле 0xRRGGBB; логічні значення — 1/0; кут для sin/cos — у градусах.
 (function (root) {
   const N = 64, VERSION = 2, MAX_OPS = 1024;   // v 2 — малюнки по клітинках або понад 256 команд: потрібна прошивка 0.1.15
+  // Датчики (v 3, прошивка 0.1.29): номер → що означає. Уроки підставляють сюди свої числа (кнопки, повзунки, мікрофон планшета).
+  const SENSORS = ['loud', 'clapAgo', 'claps', 'move', 'moveAgo', 'steps', 'here', 'dist', 'cameAgo', 'floors'];
+  const sensors = [0, 999, 0, 0, 999, 0, 0, 0, 999, 0];
   const CELLS = 16, MAX_FRAMES = 8, MAX_SPRITES = 4, V1_OPS = 256;
 
   // ---------- однакова з прошивкою математика (32-бітні float, як на ESP32) ----------
@@ -35,7 +38,7 @@
   // ---------- компілятор: блоки Blockly → байткод ----------
   // arts — малюнки по клітинках: {назва: {p: ['FF8800', …до 15], f: ['256 знаків 0…F', …до 8 кадрів]}}
   function compile(rootBlock, arts) {
-    const code = [], sprites = [], spriteNames = []; let film = null;
+    const code = [], sprites = [], spriteNames = []; let film = null, usesSen = false;
     const emit = (op, a) => { code.push(a === undefined ? [op] : [op, a]); return code.length - 1; };
     const num = v => { v = Number(v); return isFinite(v) ? v : 0; };
     // Що зараз означають x та y. Усередині «повтори плиткою» і «дзеркало» це адреса в одній плитці, а не на всій панелі. w, h — розмір плитки.
@@ -148,6 +151,9 @@
         }
         case 'k_rgb': expr(IN('R')); expr(IN('G')); expr(IN('B')); emit('rgb'); return;
         case 'k_rainbow': expr(IN('N')); emit('rbw'); return;
+        // блоки «Датчики»: одне число на весь кадр; «останній помах» порівнюємо з назвою напрямку як із числом 1…4
+        case 'k_sen': { const i = SENSORS.indexOf(F('S')); if (i < 0) throw new Error('Невідомий датчик: ' + F('S')); usesSen = true; emit('sen', i); return; }
+        case 'k_dir': emit('n', {up: 1, down: 2, left: 3, right: 4}[F('D')] || 0); return;
         default: throw new Error('Невідомий блок: ' + T);
       }
     }
@@ -260,7 +266,7 @@
     stmts(rootBlock ? rootBlock.getInputTargetBlock('DO') : null, true);
     emit('end');
     if (code.length > MAX_OPS) throw new Error('Програма задовга: ' + code.length + ' команд (можна до ' + MAX_OPS + ')');
-    const prog = {v: sprites.length || code.length > V1_OPS ? VERSION : 1, code}; if (sprites.length) prog.s = sprites; if (film) prog.film = film;   // film — лише для підпису в уроці, на картину не йде
+    const prog = {v: usesSen ? 3 : sprites.length || code.length > V1_OPS ? VERSION : 1, code}; if (sprites.length) prog.s = sprites; if (film) prog.film = film;   // film — лише для підпису в уроці, на картину не йде
     return prog;
   }
 
@@ -307,6 +313,7 @@
         case 'set': col = st.pop() | 0; break;
         case 'spr': { const f = st.pop(), v = st.pop(), u = st.pop(); st.push(cell(prog.s, a, u, v, f)); break; }
         case 'put': p = st.pop(); if (p >= 0) col = p | 0; break;
+        case 'sen': st.push(F(sensors[a] || 0)); break;
         case 'jz': if (!truthy(st.pop())) pc = a; break;
         case 'jmp': pc = a; break;
         case 'end': return col;
@@ -328,6 +335,9 @@
     return {prog: {v: o.v, code: o.c, s: o.s}, name: o.n || ''};
   }
 
-  const api = {VERSION, MAX_OPS, CELLS, MAX_FRAMES, MAX_SPRITES, compile, run, encode, decode, rainbow, pack};
+  // set('loud', 40) — уроки задають, що «бачать» датчики; get — прочитати
+  const sensor = {set(name, v) { const i = SENSORS.indexOf(name); if (i >= 0) sensors[i] = F(+v || 0); }, get: name => sensors[SENSORS.indexOf(name)], names: SENSORS};
+  const MAX_V = 3;   // найновіша програма, яку розуміє ця копія (пульт на платі звіряє з нею)
+  const api = {VERSION, MAX_V, MAX_OPS, CELLS, MAX_FRAMES, MAX_SPRITES, compile, run, encode, decode, rainbow, pack, sensor};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EfektVM = api;
 })(typeof self !== 'undefined' ? self : this);

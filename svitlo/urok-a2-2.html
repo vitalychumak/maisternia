@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А2.2. Світломузика</title>
+<meta name="description" content="Світлова панель слухає музику: яскравість, стовпчик-еквалайзер, колір і круг від гучності.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261216a">
+</head>
+<body data-lesson="a2-2">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А2.2</div>
+  <h1>Світломузика</h1>
+  <p>На дискотеці світло стрибає разом із музикою. Сьогодні картина навчиться так само: що <b>гучніше</b> в кімнаті — то більше світла. Новий блок — <b>📡 гучність</b>: від 0 (тиша) до 100 (дуже гучно).</p>
+  <p>Тут, на сторінці, гучність можна рухати <b>повзунком</b> під твоєю панеллю. А кнопка <b>🎤 Слухати мікрофон</b> увімкне мікрофон планшета — тоді співай, говори або вмикай музику!</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a2-1.html">← Урок А2.1</a><a href="urok-a2-3.html">Урок А2.3 →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261216a"></script>
+<script src="../assets/efekty.js?v=20261216a"></script>
+<script>
+const S = Efekty.S;
+const BLACK = [0, 0, 0], YELLOW = [255, 255, 0];
+const cl = v => Math.max(0, Math.min(255, Math.round(v)));
+const rb = n => { const c = EfektVM.rainbow(n); return [(c >> 16) & 255, (c >> 8) & 255, c & 255]; };
+const mixGR = v => { const u = Math.max(0, Math.min(1, v / 100)); return [cl(255 * u), cl(255 - 255 * u), 0]; };   // зелений → червоний
+// у прикладах «Нове слово» гучність сама гойдається, як музика
+const demoLoud = t => Math.round(50 + 45 * Math.sin(t * 3) * Math.abs(Math.sin(t * 0.7)));
+const L5 = [{s: {}}, {s: {loud: 10}}, {s: {loud: 40}}, {s: {loud: 75}}, {s: {loud: 100}}];
+
+Efekty.start({lesson: 'a2-2', next: 'urok-a2-3.html', nextTitle: 'урок А2.3 «Хтось прийшов»', levels: [
+  {title: 'Голосніше — яскравіше', sensors: ['loud'],
+   trick: {id: 'yaskravist-zvuk', name: 'Світло від звуку', what: 'Тиша — темно, гучно — яскраво.', how: 'червоний, зелений і синій = «гучність» × 2.'},
+   words: [{t: '📡 гучність', c: '#2a9d8f', d: 'Від 0 (тиша) до 100 (оплеск поруч). Розмова — десь 40–60. Тут звук гойдається сам, а стовпчик показує число.',
+     demo: (x, y, t) => x > 20 && x < 44 && 63 - y < demoLoud(t) * 0.63 ? [42, 157, 143] : BLACK}],
+   text: 'Тиша — панель чорна. Що гучніше, то <b>біліша</b>. Усі три лампочки — «гучність» × 2. Спробуй повзунком.',
+   toolbox: ['k_set_rgb', 'loud_mul', 'sen_loud', 'mul', 'num'],
+   target: (x, y, t, s) => { const v = cl(s.loud * 2); return [v, v, v]; }, tol: 30, cases: L5,
+   no: 'Поки не те. Червоний, зелений і синій — однакові: «📡 гучність × 2».',
+   hints: ['Візьми «фарбуй у червоний … зелений … синій …».', 'У віконце «червоний» постав готовий блок «📡 гучність × 2».', 'Ще два таких — у «зелений» і «синій». Біле світло — коли всі три лампочки однакові.'],
+   solution: (() => { const f = () => S.ar('MULTIPLY', S.sen('loud'), S.n(2)); return S.set({block: {type: 'k_rgb', inputs: {R: f(), G: f(), B: f()}}}); })()},
+
+  {title: 'Еквалайзер', sensors: ['loud'],
+   trick: {id: 'ekvalaizer', name: 'Стовпчик музики', what: 'Стовпчик стрибає знизу вгору в такт звуку.', how: 'якщо y &gt; 63 − «гучність» — колір веселки № y, інакше — чорний.'},
+   words: [{t: 'y > 63 − гучність', c: '#5b67a5', d: 'Тиша: 63 − 0 = 63, жоден рядок не більший — темно. Гучність 30: світяться рядки від 34 до 63 — нижня половина. Гучність 63 і більше — уся панель.',
+     demo: (x, y, t) => y > 63 - demoLoud(t) ? rb(y) : BLACK}],
+   text: 'Кольоровий стовпчик на всю ширину росте <b>знизу вгору</b>: що гучніше, то вищий. Колір кожного рядка — колір веселки № y.',
+   toolbox: ['ifelse_set', 'y_gt_loud', 'sub_loud', 'sen_loud', 'k_rainbow', 'k_y', 'gt', 'num'],
+   target: (x, y, t, s) => y > 63 - s.loud ? rb(y) : BLACK, tol: 30, cases: [{s: {}}, {s: {loud: 20}}, {s: {loud: 45}}, {s: {loud: 80}}],
+   no: 'Поки не збігається. Умова: y > 63 − «гучність». Так — колір веселки № y, інакше — чорний.',
+   hints: ['Візьми «якщо … інакше». В умову постав готовий блок «y > 63 − 📡 гучність».', 'У перше «фарбуй у» замість червоного постав «колір веселки №», а в його віконце — y.', 'Друге «фарбуй у» лиши чорним.'],
+   solution: S.ifelse(S.cmp('GT', S.y(), S.ar('MINUS', S.n(63), S.sen('loud'))), S.set(S.rainbow(S.y())), S.set(S.pick('#000000')))},
+
+  {title: 'Світлофор', sensors: ['loud'],
+   trick: {id: 'svitlofor', name: 'Колір від звуку', what: 'Тихо — зелений, гучно — червоний, а між ними — жовтий.', how: 'плавно з зеленого в червоний, де «гучність» іде від 0 до 100.'},
+   text: 'Уся панель одного кольору: тиша — <b>зелена</b>, дуже гучно — <b>червона</b>, посередині — жовта. Блок «плавно» ти вже знаєш з уроку «Захід сонця».',
+   toolbox: ['k_set_mix_loud', 'k_set_mix', 'sen_loud', 'num'],
+   target: (x, y, t, s) => mixGR(s.loud), tol: 40, cases: L5,
+   no: 'Поки не те. «Плавно з зеленого в червоний», де «📡 гучність» іде від 0 до 100.',
+   hints: ['Візьми «фарбуй у плавно з … у …».', 'Перший колір — зелений, другий — червоний. Числа: від 0 до 100.', 'У віконце після «де» постав «📡 гучність».'],
+   solution: S.set(S.mix('#00ff00', '#ff0000', S.sen('loud'), 0, 100))},
+
+  {title: 'Круг росте', sensors: ['loud'],
+   trick: {id: 'krug-zvuk', name: 'Круг від звуку', what: 'Посередині жовтий круг, що роздувається від звуку.', how: 'намалюй круг: середина 32 і 32, радіус = «гучність» ÷ 3.'},
+   text: 'Жовтий круг посередині панелі. Тиша — лише крапка. Що гучніше — то більший: радіус = «гучність» ÷ 3.',
+   toolbox: ['circle_loud', 'k_circle', 'div', 'sen_loud', 'num'],
+   target: (x, y, t, s) => (x - 32) ** 2 + (y - 32) ** 2 <= (s.loud / 3 + 0.5) ** 2 ? YELLOW : BLACK, cases: [{s: {}}, {s: {loud: 15}}, {s: {loud: 45}}, {s: {loud: 90}}],
+   no: 'Поки не збігається. Круг: середина x 32, y 32, радіус «📡 гучність ÷ 3», колір жовтий.',
+   hints: ['Візьми «намалюй круг» — він уже з датчиком у радіусі.', 'Середина: x 32, y 32.', 'Радіус — «📡 гучність ÷ 3», колір — жовтий.'],
+   solution: S.circle(32, 32, S.ar('DIVIDE', S.sen('loud'), S.n(3)), '#ffff00')},
+
+  {title: 'Моя дискотека', sensors: ['loud'], free: true,
+   text: 'Створи свою світломузику! Ідеї: стовпчик посередині, а не на всю ширину; кольоровий круг, що росте; веселка, яка біжить швидше, коли гучно. Готово — надішли на картину й увімкни музику.',
+   toolbox: ['ifelse_set', 'when_set', 'y_gt_loud', 'circle_loud', 'k_set_mix_loud', 'loud_mul', 'sub_loud', 'sen_loud', 'k_set_rgb', 'k_set_rainbow', 'k_rainbow', 'k_rect', 'k_circle', 'x_btw', 'div', 'mul', 'add', 'gt', 'lt', 'and', 'k_x', 'k_y', 'k_t', 'num']}
+]});
+</script>
+</body>
+</html>
