@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А3.1. Рахунок</title>
+<meta name="description" content="Перша гра на світловій панелі: цифри, пам'ять картини, лічильник оплесків, кнопки пульта й рекорд.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261216b">
+</head>
+<body data-lesson="a3-1">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А3.1</div>
+  <h1>Рахунок</h1>
+  <p>Починаємо робити <b>ігри</b>! Для гри картині треба дві нові речі: вміти <b>писати числа</b> і <b>пам'ятати</b>, що вже сталося. Сьогодні вона навчиться рахувати оплески, слухатися кнопок пульта й тримати рекорд.</p>
+  <p>Пам'ять живе в новому помаранчевому блоці <b>«Кожен кадр»</b>. Він — як «мозок»: 30 разів за секунду картина заглядає туди, вирішує, що змінилось, і лише потім малює.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a2-4.html">← Урок А2.4</a><a href="urok-a3-2.html">Урок А3.2 →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261216b"></script>
+<script src="../assets/efekty.js?v=20261216b"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], YELLOW = [255, 255, 0], ORANGE = [217, 130, 43];
+const SCORE = (n, x, y) => H.digits(n, x, y, 18, 22, 4);          // рахунок посередині: ×4, праворуч на 18, вниз на 22
+const press = k => ({key: k, keyNow: 1}), clap = {clapNow: 1};
+
+Efekty.start({lesson: 'a3-1', next: 'urok-a3-2.html', nextTitle: 'урок А3.2 «Пісочний годинник»', levels: [
+  {title: 'Цифри',
+   words: [{t: 'напиши число', c: '#c2185b', d: 'Кожна цифра — 3 клітинки завширшки й 5 заввишки. Розмір ×4 — клітинка 4 × 4 пікселі, тож цифра займає 12 × 20 пікселів. «Праворуч» і «вниз» — де лівий верхній кут числа.',
+     demo: (x, y, t) => H.digits(Math.floor(t * 2) % 100, x, y, 22, 24, 3) ? YELLOW : BLACK}],
+   text: 'Картина вміє писати числа! Напиши <b>25</b> жовтим: розмір <b>×4</b>, праворуч на <b>18</b>, вниз на <b>22</b> — тоді число стоїть посередині панелі.',
+   toolbox: ['k_digits', 'num'],
+   target: (x, y) => H.digits(25, x, y, 18, 22, 4) ? YELLOW : BLACK,
+   no: 'Поки не збігається. Число 25, розмір ×4, праворуч на 18, вниз на 22, колір жовтий.',
+   hints: ['Перетягни «напиши число» у жовтий блок «Кожен піксель».', 'Замість 7 впиши 25, а розмір вибери ×4.', 'Праворуч на 18, вниз на 22. Колір — жовтий.'],
+   solution: S.digits(25, 18, 22, 4, '#ffff00')},
+
+  {title: 'Пам\'ять', frame: true, sensors: ['clapNow'], mems: ['рахунок'],
+   trick: {id: 'pamiat', name: 'Лічильник у пам\'яті', what: 'Картина сама рахує, скільки разів щось сталося.', how: 'у «Кожен кадр»: якщо 📡 щойно плеснули — зміни рахунок на 1; у «Кожен піксель»: напиши число рахунок.'},
+   words: [{t: 'зміни рахунок на 1', c: '#f08c1a', d: 'Картина пам\'ятає число «рахунок». Цей блок додає до нього 1: було 0 — стало 1, було 1 — стало 2. Пам\'ять — лише в помаранчевому «Кожен кадр».',
+     demo: (x, y, t) => H.digits(Math.floor(t) % 10, x, y, 26, 22, 4) ? ORANGE : BLACK},
+     {t: '📡 щойно плеснули', c: '#2a9d8f', d: '«Так» — лише одну мить, коли пролунав оплеск. Тому «якщо щойно плеснули — зміни рахунок на 1» додає рівно 1 на кожен оплеск.',
+     demo: (x, y, t) => t % 2 < 0.1 ? [42, 157, 143] : BLACK}],
+   text: 'Зроби лічильник оплесків. У помаранчевому <b>«Кожен кадр»</b>: якщо щойно плеснули — зміни рахунок на 1. У жовтому <b>«Кожен піксель»</b>: напиши число рахунок, білим, ×4, праворуч на 18, вниз на 22. Плескай кнопкою 👏 або пробілом — і дивись на рядок 🧠 Пам\'ять.',
+   toolbox: ['when_clap', 'change_score', 'digits_score', 'ev_clap', 'mem_score', 'num'],
+   model0: () => ({s: 0}), model: (m, s) => { if (s.clapNow) m.s++; },
+   target: (x, y, t, s, m) => SCORE(m.s, x, y) ? WHITE : BLACK,
+   play: [{}, clap, {}, clap, {}, {}, clap, clap, {}, clap, {}],
+   no: 'Поки не те. Рахунок має рости на 1 за кожен оплеск. Якщо число мчить саме — «зміни рахунок на 1» стоїть без «якщо щойно плеснули», і картина додає 1 у кожному кадрі, 30 разів за секунду.',
+   hints: ['У помаранчевий «Кожен кадр» постав «якщо 📡 щойно плеснули».', 'Усередину цього «якщо» — «зміни рахунок на 1».', 'У жовтий «Кожен піксель» — «напиши число рахунок»: ×4, праворуч на 18, вниз на 22, колір білий.'],
+   solution: S.game(S.when(S.ev('clapNow'), S.change('рахунок', 1)), S.digits(S.mem('рахунок'), 18, 22, 4, '#ffffff'))},
+
+  {title: 'Кнопки', frame: true, sensors: ['key', 'keyNow'], mems: ['рахунок'],
+   trick: {id: 'knopky', name: 'Кнопки пульта', what: 'Кнопки ▲ і ▼ на пульті збільшують і зменшують число.', how: 'якщо 🎮 щойно натиснули ▲ — зміни рахунок на 1; якщо ▼ — зміни на −1.'},
+   words: [{t: '🎮 щойно натиснули ▲', c: '#2a9d8f', d: 'На пульті картини, коли грає гра, з\'являються кнопки ▲ ▼ ◀ ▶ ОК. Блок каже «так» лише в ту мить, коли натиснули саме цю кнопку. Тут, на сторінці, — кнопки 🎮 під панеллю або стрілки на клавіатурі.',
+     demo: (x, y, t) => { const up = Math.floor(t) % 2 === 0, inT = up ? y >= 22 && y < 42 && Math.abs(x - 32) <= (y - 22) * 0.8 : y >= 22 && y < 42 && Math.abs(x - 32) <= (41 - y) * 0.8; return inT ? [42, 157, 143] : BLACK; }}],
+   text: 'Тепер рахунком керують кнопки: <b>▲</b> — рахунок +1, <b>▼</b> — рахунок −1. Число — як і раніше: білим, ×4, праворуч на 18, вниз на 22.',
+   toolbox: ['when_key', 'change_score', 'digits_score', 'k_key', 'mem_score', 'num'],
+   model0: () => ({s: 0}), model: (m, s) => { if (s.keyNow && s.key === 1) m.s++; if (s.keyNow && s.key === 2) m.s--; },
+   target: (x, y, t, s, m) => SCORE(m.s, x, y) ? WHITE : BLACK,
+   play: [{}, press(1), {}, press(1), press(1), {key: 1}, press(2), {key: 2}, press(1), {}, press(5), {}, press(3), {}],
+   no: 'Поки не те. ▲ додає 1, ▼ віднімає 1, а інші кнопки нічого не роблять. Щоб відняти, впиши в «зміни рахунок на» число −1.',
+   hints: ['Тобі потрібні два «якщо»: одне для ▲, друге для ▼. Обидва — у «Кожен кадр».', 'Для ▲: «зміни рахунок на 1». Для ▼: «зміни рахунок на −1» (мінус один).', 'У «Кожен піксель» — «напиши число рахунок»: ×4, праворуч на 18, вниз на 22, білим.'],
+   solution: S.game(S.layers([S.when(S.key('up'), S.change('рахунок', 1)), S.when(S.key('down'), S.change('рахунок', -1))]), S.digits(S.mem('рахунок'), 18, 22, 4, '#ffffff'))},
+
+  {title: 'Рекорд', frame: true, sensors: ['clapNow', 'key', 'keyNow'], mems: ['рахунок', 'рекорд'],
+   trick: {id: 'rekord', name: 'Рекорд', what: 'Картина пам\'ятає найкращий рахунок — навіть після вимкнення.', how: 'якщо рахунок > рекорд — запам\'ятай рекорд = рахунок.'},
+   words: [{t: 'запам\'ятай рекорд = рахунок', c: '#f08c1a', d: '«Запам\'ятай» записує нове число, а старе забуває. «Рекорд» — особливе місце в пам\'яті: картина зберігає його, навіть коли її вимикають.',
+     demo: (x, y, t) => { const n = Math.floor(t * 2) % 8, r = Math.max(n, 7 * (Math.floor(t / 4) % 2)); return H.digits(n, x, y, 26, 6, 4) ? WHITE : H.digits(r, x, y, 29, 46, 2) ? YELLOW : BLACK; }}],
+   text: 'Гра «Хто більше плесне». Оплеск — рахунок +1. <b>ОК</b> — нова спроба: рахунок = 0. Якщо рахунок <b>більший</b> за рекорд — запам\'ятай рекорд = рахунок. Рахунок — білим ×4, праворуч на 18, вниз на 6. Рекорд — жовтим ×2, праворуч на 25, вниз на 46.',
+   toolbox: ['when_clap', 'when_key', 'when', 'change_score', 'store_score', 'store_rec', 'score_gt_rec', 'k_key', 'ev_clap', 'digits_score', 'digits_rec', 'mem_score', 'mem_rec', 'num'],
+   model0: () => ({s: 0, rec: 0}),
+   model: (m, s) => { if (s.clapNow) m.s++; if (s.keyNow && s.key === 5) m.s = 0; if (m.s > m.rec) m.rec = m.s; },
+   target: (x, y, t, s, m) => H.digits(m.s, x, y, 18, 6, 4) ? WHITE : H.digits(m.rec, x, y, 25, 46, 2) ? YELLOW : BLACK,
+   play: [{}, clap, clap, {}, clap, {}, press(5), {}, clap, {}, clap, clap, clap, {}, press(5), {}, press(1), {}],
+   no: 'Поки не те. Три правила в «Кожен кадр»: оплеск — зміни рахунок на 1; ОК — запам\'ятай рахунок = 0; рахунок > рекорд — запам\'ятай рекорд = рахунок. І два числа в «Кожен піксель».',
+   hints: ['Перше «якщо» вже знайоме: щойно плеснули — зміни рахунок на 1.', 'Друге: 🎮 щойно натиснули ОК — запам\'ятай рахунок = 0. Кнопку ▲ у блоці зміни на ОК.', 'Третє: «якщо рахунок > рекорд» — «запам\'ятай рекорд = рахунок».', 'У «Кожен піксель»: рахунок ×4 (праворуч 18, вниз 6, білий) і рекорд ×2 (праворуч 25, вниз 46, жовтий).'],
+   solution: S.game(S.layers([S.when(S.ev('clapNow'), S.change('рахунок', 1)), S.when(S.key('ok'), S.store('рахунок', 0)),
+     S.when(S.cmp('GT', S.mem('рахунок'), S.mem('рекорд')), S.store('рекорд', S.mem('рахунок')))]),
+     S.layers([S.digits(S.mem('рахунок'), 18, 6, 4, '#ffffff'), S.digits(S.mem('рекорд'), 25, 46, 2, '#ffff00')]))},
+
+  {title: 'Моя гра на рахунок', frame: true, free: true, sensors: ['clapNow', 'key', 'keyNow'], mems: ['рахунок', 'рекорд', 'число'],
+   text: 'Придумай свою гру з рахунком! Ідеї: колір панелі міняється з рахунком (колір веселки № рахунок × 4); ◀ і ▶ водять квадрат, а «число» пам\'ятає, де він; рахунок дійшов до 10 — панель святкує веселкою. Готово — надішли на картину: на пульті з\'являться кнопки ▲ ▼ ◀ ▶ ОК.',
+   toolbox: ['when_clap', 'when_key', 'when', 'ifelse_set', 'change_score', 'store_score', 'store_rec', 'score_gt_rec', 'k_key', 'ev_clap', 'digits_score', 'digits_rec', 'k_digits', 'mem_score', 'mem_rec',
+     'k_set_rainbow', 'k_rect', 'k_circle', 'add', 'sub', 'mul', 'lt', 'gt', 'eq', 'and', 'k_x', 'k_y', 'k_t', 'num']}
+]});
+</script>
+</body>
+</html>

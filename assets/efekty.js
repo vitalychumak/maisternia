@@ -37,15 +37,21 @@
   let artNames = ['герой'];                    // які малюнки є на цьому рівні
   // Датчики картини: назва в програмі → як це звуть на блоці. Які з них є на рівні — каже рівень (sensors).
   const SEN = {loud: 'гучність', clapAgo: 'секунд після оплеску', claps: 'скільки оплесків', move: 'останній помах', moveAgo: 'секунд після помаху',
-    steps: 'кроки', floors: 'поверхи', here: 'хтось є', dist: 'відстань', cameAgo: 'секунд відколи прийшов'};
+    steps: 'кроки', floors: 'поверхи', here: 'хтось є', dist: 'відстань', cameAgo: 'секунд відколи прийшов',
+    clapNow: 'щойно плеснули', moveNow: 'щойно махнули', key: 'кнопка', keyNow: 'щойно натиснули кнопку', said: 'сказане число', saidNow: 'щойно сказали число'};
+  const EVENTS = ['clapNow', 'moveNow', 'keyNow', 'saidNow'];   // «щойно…» — умова, що справджується лише в одному кадрі
+  let memNames = ['рахунок', 'рекорд'];       // які комірки пам'яті є на рівні (lv.mems)
   const SEN_TIP = {loud: 'Від 0 (тиша) до 100 (дуже гучно).', clapAgo: 'Щойно плеснули — 0, далі росте. Ще не плескали — 999.', claps: 'Скільки разів плеснули, відколи ввімкнувся ефект.',
     move: 'Куди востаннє махнули рукою.', moveAgo: 'Щойно махнули — 0, далі росте.', steps: 'Помах праворуч додає 1, ліворуч — забирає 1.', floors: 'Помах угору додає 1, униз — забирає 1.',
-    here: 'Радар бачить людину — так (1), нікого — ні (0).', dist: 'До людини, у сантиметрах. Нікого — 0.', cameAgo: 'Людина щойно прийшла — 0, далі росте. Нікого — 999.'};
+    here: 'Радар бачить людину — так (1), нікого — ні (0).', dist: 'До людини, у сантиметрах. Нікого — 0.', cameAgo: 'Людина щойно прийшла — 0, далі росте. Нікого — 999.',
+    clapNow: 'Так — лише в ту мить, коли плеснули.', moveNow: 'Так — лише в ту мить, коли махнули.', key: 'Яку кнопку пульта натиснули востаннє.', keyNow: 'Так — лише в ту мить, коли натиснули кнопку.',
+    said: 'Яке число сказали востаннє.', saidNow: 'Так — лише в ту мить, коли сказали число.'};
   let senNames = Object.keys(SEN);
   H.rgbOf = d => { const k = parseInt(d, 16); return k ? [0, 2, 4].map(i => parseInt(ARTP[k - 1].substr(i, 2), 16)) : null; };
   // колір малюнка в пікселі (x, y), якщо він стоїть у (px, py); null — прозоро
   H.art = (str, x, y, px, py, s, flip) => { let u = Math.floor((x - px) / s); const v = Math.floor((y - py) / s); if (u < 0 || v < 0 || u >= CELLS || v >= CELLS) return null; if (flip) u = CELLS - 1 - u; return H.rgbOf(str[v * CELLS + u]); };
-  const SLIM = document.documentElement.clientWidth <= 560;      // телефон: блоки вузькі й високі; ноутбук: широкі й низькі
+  const SLIM = document.documentElement.clientWidth <= 560;
+  const MEMC = '#f08c1a', SNAKEC = '#2e9e44';                     // пам'ять — помаранчева, як змінні у Scratch      // телефон: блоки вузькі й високі; ноутбук: широкі й низькі
   const END = {type: 'input_end_row'}, NUMI = n => ({type: 'input_value', name: n, check: 'Number'});
   for (const type of ['k_hero', 'k_hero_f']) Blockly.Blocks[type] = {init() {      // k_hero_f — те саме, ще й з номером кадру
     const f = type === 'k_hero_f', size = {type: 'field_dropdown', name: 'S', options: [['×1', '1'], ['×2', '2'], ['×4', '4']]}, dir = {type: 'field_dropdown', name: 'D', options: [['як намальовано', 'R'], ['навпаки', 'L']]};
@@ -59,7 +65,33 @@
     this.appendDummyInput().appendField('📡').appendField(new Blockly.FieldDropdown(function () { const v = this.getValue && this.getValue(), l = senNames.slice(); if (v && SEN[v] && !l.includes(v)) l.push(v); return l.map(n => [SEN[n], n]); }), 'S');
     this.setOutput(true, 'Number'); this.setColour(170); this.setTooltip(() => SEN_TIP[this.getFieldValue('S')] || '');
   }};
+  Blockly.Blocks.k_mem = {init() {
+    this.appendDummyInput().appendField(new Blockly.FieldDropdown(function () { const v = this.getValue && this.getValue(), l = memNames.slice(); if (v && !l.includes(v)) l.push(v); return l.map(n => [n, n]); }), 'V');
+    this.setOutput(true, 'Number'); this.setColour(MEMC); this.setTooltip('Число, яке картина запам\'ятала.');
+  }};
+  for (const [type, words, tip] of [['k_store', ['запам\'ятай', '='], 'Записує число в пам\'ять. Старе число забувається.'], ['k_change', ['зміни', 'на'], 'Додає число до того, що в пам\'яті. Мінус — віднімає.']])
+    Blockly.Blocks[type] = {init() {
+      this.appendValueInput('N').setCheck('Number').appendField(words[0]).appendField(new Blockly.FieldDropdown(function () { const v = this.getValue && this.getValue(), l = memNames.slice(); if (v && !l.includes(v)) l.push(v); return l.map(n => [n, n]); }), 'V').appendField(words[1]);
+      this.setInputsInline(true); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour(MEMC); this.setTooltip(tip);
+    }};
+  Blockly.Blocks.k_event = {init() {
+    this.appendDummyInput().appendField('📡').appendField(new Blockly.FieldDropdown(function () { const v = this.getValue && this.getValue(), l = EVENTS.filter(n => senNames.includes(n)); if (v && !l.includes(v)) l.push(v); return (l.length ? l : ['clapNow']).map(n => [SEN[n], n]); }), 'E');
+    this.setOutput(true, 'Boolean'); this.setColour(170); this.setTooltip(() => SEN_TIP[this.getFieldValue('E')] || '');
+  }};
   Blockly.common.defineBlocksWithJsonArray([
+    {type: 'k_frame', message0: 'Кожен кадр: %1 %2', args0: [{type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], colour: '#d9822b', tooltip: 'Картина робить це 30 разів за секунду, перед тим як малювати. Тут вона запам\'ятовує й вирішує.'},
+    {type: 'k_snake_start', message0: '🐍 змійка: почни', previousStatement: null, nextStatement: null, colour: SNAKEC, tooltip: 'Нова змійка: 3 клітинки посередині поля, повзе праворуч.'},
+    {type: 'k_snake_step', message0: '🐍 змійка: крок у бік %1', args0: [NUMI('D')], inputsInline: true, previousStatement: null, nextStatement: null, colour: SNAKEC, tooltip: '1 — угору, 2 — униз, 3 — ліворуч, 4 — праворуч. Інше число — повзе, куди й повзла. Назад, у себе, повернути не можна. Через край — виходить з іншого боку.'},
+    {type: 'k_snake_grow', message0: '🐍 змійка: рости', previousStatement: null, nextStatement: null, colour: SNAKEC, tooltip: 'На наступному кроці змійка стане на 1 клітинку довшою.'},
+    {type: 'k_snake_val', message0: '🐍 %1', args0: [{type: 'field_dropdown', name: 'W', options: [['голова x', 'x'], ['голова y', 'y'], ['довжина', 'len'], ['врізалась', 'hit']]}], output: 'Number', colour: SNAKEC, tooltip: 'Голова — номер клітинки від 0 до 15. «Врізалась» — 1, якщо змійка наповзла сама на себе, інакше 0.'},
+    {type: 'k_snake_here', message0: '🐍 змійка тут', output: 'Number', colour: SNAKEC, tooltip: 'Що в клітинці цього пікселя: 2 — голова, 1 — тіло, 0 — нічого. Клітинка — 4 × 4 пікселі.'},
+    {type: 'k_side', message0: 'засвіти бік %1', args0: [NUMI('D')], inputsInline: true, previousStatement: null, nextStatement: null, colour: 330, tooltip: '1 — верх жовтий, 2 — низ синій, 3 — ліво зелене, 4 — право червоне. Як кнопки ▲ ▼ ◀ ▶.'},
+    {type: 'k_seq', message0: 'напрямок № %1', args0: [NUMI('N')], inputsInline: true, output: 'Number', colour: MEMC, tooltip: 'Секретна послідовність: напрямок 1…4 під цим номером. Вона своя для кожного «загадане».'},
+    {type: 'k_key', message0: '🎮 щойно натиснули %1', args0: [{type: 'field_dropdown', name: 'K', options: [['▲', 'up'], ['▼', 'down'], ['◀', 'left'], ['▶', 'right'], ['ОК', 'ok']]}], output: 'Boolean', colour: 170, tooltip: 'Так — лише в ту мить, коли натиснули цю кнопку на пульті.'},
+    {type: 'k_digits', message0: SLIM ? 'напиши число %1 %2 розмір %3 %4 праворуч на %5 %6 вниз на %7 %8 колір %9' : 'напиши число %1 розмір %2 %3 праворуч на %4 вниз на %5 %6 колір %7',
+      args0: SLIM ? [NUMI('N'), END, {type: 'field_dropdown', name: 'S', options: [['×1', '1'], ['×2', '2'], ['×3', '3'], ['×4', '4']]}, END, NUMI('X'), END, NUMI('Y'), END, {type: 'input_value', name: 'COLOR', check: 'Colour'}]
+        : [NUMI('N'), {type: 'field_dropdown', name: 'S', options: [['×1', '1'], ['×2', '2'], ['×3', '3'], ['×4', '4']]}, END, NUMI('X'), NUMI('Y'), END, {type: 'input_value', name: 'COLOR', check: 'Colour'}],
+      inputsInline: true, previousStatement: null, nextStatement: null, colour: 330, tooltip: 'Цифри 3 × 5 клітинок. Розмір ×4 — кожна клітинка 4 × 4 пікселі. «Праворуч» і «вниз» — де лівий верхній кут числа.'},
     {type: 'k_dir', message0: '%1', args0: [{type: 'field_dropdown', name: 'D', options: [['праворуч', 'right'], ['ліворуч', 'left'], ['угору', 'up'], ['униз', 'down']]}], output: 'Number', colour: 170, tooltip: 'Напрямок помаху — порівнюй його з «останній помах».'},
     {type: 'k_root', message0: 'Кожен піксель: %1 %2', args0: [{type: 'input_dummy'}, {type: 'input_statement', name: 'DO'}], colour: 45, tooltip: 'Тут живе твоє правило. Його виконує кожен піксель.'},
     {type: 'k_set', message0: 'фарбуй у %1', args0: [{type: 'input_value', name: 'COLOR', check: 'Colour'}], previousStatement: null, nextStatement: null, colour: 330},
@@ -163,11 +195,30 @@
     yb: (a, b) => blk(B('k_y_btw', {inputs: {A: S.n(a), B: S.n(b)}})),
     rect: (x1, x2, y1, y2, hex) => { const v = a => typeof a === 'number' ? S.n(a) : a; return B('k_rect', {inputs: {X1: v(x1), X2: v(x2), Y1: v(y1), Y2: v(y2), COLOR: S.pick(hex)}}); },
     when: (c, a) => B('controls_if', {inputs: {IF0: c, DO0: {block: a}}}),
+    // ігри: «Кожен кадр» + «Кожен піксель»
+    game: (frame, body) => ({body, frame}),
+    mem: name => blk(B('k_mem', {fields: {V: name}})),
+    change: (name, v) => B('k_change', {fields: {V: name}, inputs: {N: typeof v === 'number' ? S.n(v) : v}}),
+    store: (name, v) => B('k_store', {fields: {V: name}, inputs: {N: typeof v === 'number' ? S.n(v) : v}}),
+    ev: name => blk(B('k_event', {fields: {E: name}})),
+    snakeStart: () => B('k_snake_start'), snakeGrow: () => B('k_snake_grow'),
+    snakeStep: d => B('k_snake_step', {inputs: {D: d}}), snakeVal: w => blk(B('k_snake_val', {fields: {W: w}})), snakeHere: () => blk(B('k_snake_here')),
+    side: d => B('k_side', {inputs: {D: typeof d === 'number' ? S.n(d) : d}}),
+    seq: n => blk(B('k_seq', {inputs: {N: n}})),
+    mod: (a, b) => blk(B('math_modulo', {inputs: {DIVIDEND: a, DIVISOR: typeof b === 'number' ? S.n(b) : b}})),
+    key: k => blk(B('k_key', {fields: {K: k}})),
+    digits: (n, x, y, size, hex) => B('k_digits', {fields: {S: String(size || 1)}, inputs: {N: typeof n === 'number' ? S.n(n) : n, X: S.n(x), Y: S.n(y), COLOR: S.pick(hex)}}),
+    sub: (a, b) => S.ar('MINUS', typeof a === 'number' ? S.n(a) : a, typeof b === 'number' ? S.n(b) : b),
+    mul: (a, b) => S.ar('MULTIPLY', typeof a === 'number' ? S.n(a) : a, typeof b === 'number' ? S.n(b) : b),
     // шари: кожна наступна команда малює поверх попередньої
-    layers: list => list.reduceRight((next, b) => next ? Object.assign({}, b, {next: {block: next}}) : b, null)
+    layers: list => { const flat = [];                // елемент може бути вже готовою стопкою — розгортаємо її, щоб нічого не загубити
+      for (let b of list) while (b) { const {next, ...one} = b; flat.push(one); b = next && next.block; }
+      return flat.reduceRight((next, b) => next ? Object.assign({}, b, {next: {block: next}}) : b, null); }
   };
-  const state = p => { const body = p && p.defs ? p.body : p, defs = p && p.defs || [];
-    return {blocks: {languageVersion: 0, blocks: [B('k_root', {x: 24, y: 24, deletable: false, inputs: body ? {DO: {block: body}} : {}})].concat(defs.map((d, i) => Object.assign({x: 264, y: 24 + i * 320, deletable: false}, d)))}}; };
+  // withFrame — на рівні є «Кожен кадр» (ігри): він стоїть праворуч від «Кожен піксель»
+  const state = (p, withFrame) => { const wrap = p && (p.defs || 'frame' in p), body = wrap ? p.body : p, defs = wrap && p.defs || [], fr = wrap && p.frame;
+    const hat = withFrame ? [B('k_frame', {x: 24, y: 24, deletable: false, inputs: fr ? {DO: {block: fr}} : {}})] : [];
+    return {blocks: {languageVersion: 0, blocks: hat.concat([B('k_root', {x: 24, y: withFrame ? 264 : 24, deletable: false, inputs: body ? {DO: {block: body}} : {}})]).concat(defs.map((d, i) => Object.assign({x: 264, y: 24 + i * 320, deletable: false}, d)))}}; };
 
   const num = v => ({shadow: {type: 'math_number', fields: {NUM: v}}});
   const TB = {
@@ -248,6 +299,103 @@
     circle_loud: {kind: 'block', type: 'k_circle', inputs: {X: num(32), Y: num(32), R: {block: {type: 'math_arithmetic', fields: {OP: 'DIVIDE'}, inputs: {A: SB('loud'), B: num(3)}}}, COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffff00'}}}}}
   });
   for (const n of Object.keys(SEN)) TB['sen_' + n] = {kind: 'block', type: 'k_sen', fields: {S: n}};
+  const MB = n => ({block: {type: 'k_mem', fields: {V: n}}});
+  Object.assign(TB, {
+    k_digits: {kind: 'block', type: 'k_digits', fields: {S: '1'}, inputs: {N: num(7), X: num(0), Y: num(0), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffff00'}}}}},
+    digits_score: {kind: 'block', type: 'k_digits', fields: {S: '4'}, inputs: {N: MB('рахунок'), X: num(0), Y: num(0), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffffff'}}}}},
+    digits_rec: {kind: 'block', type: 'k_digits', fields: {S: '2'}, inputs: {N: MB('рекорд'), X: num(0), Y: num(0), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffff00'}}}}},
+    mem_score: {kind: 'block', type: 'k_mem', fields: {V: 'рахунок'}}, mem_rec: {kind: 'block', type: 'k_mem', fields: {V: 'рекорд'}},
+    change_score: {kind: 'block', type: 'k_change', fields: {V: 'рахунок'}, inputs: {N: num(1)}},
+    store_score: {kind: 'block', type: 'k_store', fields: {V: 'рахунок'}, inputs: {N: num(0)}},
+    store_rec: {kind: 'block', type: 'k_store', fields: {V: 'рекорд'}, inputs: {N: MB('рахунок')}},
+    when: {kind: 'block', type: 'controls_if'},
+    when_clap: {kind: 'block', type: 'controls_if', inputs: {IF0: {block: {type: 'k_event', fields: {E: 'clapNow'}}}}},
+    ev_clap: {kind: 'block', type: 'k_event', fields: {E: 'clapNow'}}, ev_key: {kind: 'block', type: 'k_event', fields: {E: 'keyNow'}},
+    k_key: {kind: 'block', type: 'k_key'}, k_key_ok: {kind: 'block', type: 'k_key', fields: {K: 'ok'}},
+    when_key: {kind: 'block', type: 'controls_if', inputs: {IF0: {block: {type: 'k_key', fields: {K: 'up'}}}}},
+    score_gt_rec: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}, inputs: {A: MB('рахунок'), B: MB('рекорд')}},
+    sub1: {kind: 'block', type: 'math_arithmetic', fields: {OP: 'MINUS'}, inputs: {A: num(0), B: num(1)}}
+  });
+  // час і пам'ять: «старт» — мить, коли почали; «час − старт» — скільки секунд минуло
+  const T_START = () => ({block: {type: 'math_arithmetic', fields: {OP: 'MINUS'}, inputs: {A: {block: {type: 'k_t'}}, B: MB('старт')}}});
+  Object.assign(TB, {
+    mem_start: {kind: 'block', type: 'k_mem', fields: {V: 'старт'}},
+    store_start_t: {kind: 'block', type: 'k_store', fields: {V: 'старт'}, inputs: {N: {block: {type: 'k_t'}}}},
+    start_eq0: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: MB('старт'), B: num(0)}},
+    t_minus_start: Object.assign({kind: 'block'}, T_START().block),
+    digits_elapsed: {kind: 'block', type: 'k_digits', fields: {S: '4'}, inputs: {N: T_START(), X: num(0), Y: num(0), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffffff'}}}}},
+    when_ok: {kind: 'block', type: 'controls_if', inputs: {IF0: {block: {type: 'k_key', fields: {K: 'ok'}}}}},
+    y_gt_sand: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}, inputs: {A: {block: {type: 'k_y'}}, B: {block: {type: 'math_arithmetic', fields: {OP: 'MINUS'}, inputs: {A: num(63),
+      B: {block: {type: 'math_arithmetic', fields: {OP: 'MULTIPLY'}, inputs: {A: T_START(), B: num(6)}}}}}}}},
+    elapsed_gt: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}, inputs: {A: T_START(), B: num(10)}}
+  });
+  // «Змійка»: поле 16 × 16 клітинок, клітинка — 4 × 4 пікселі
+  const CELL = v => ({block: {type: 'math_round', fields: {OP: 'ROUNDDOWN'}, inputs: {NUM: {block: {type: 'math_arithmetic', fields: {OP: 'DIVIDE'}, inputs: {A: {block: {type: v}}, B: num(4)}}}}}});
+  const SV = w => ({block: {type: 'k_snake_val', fields: {W: w}}});
+  const LAND = (a, b) => ({kind: 'block', type: 'logic_operation', fields: {OP: 'AND'}, inputs: {A: a, B: b}});
+  const LEQ = (a, b) => ({block: {type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: a, B: b}}});
+  Object.assign(TB, {
+    snake_start: {kind: 'block', type: 'k_snake_start'}, snake_grow: {kind: 'block', type: 'k_snake_grow'},
+    snake_step: {kind: 'block', type: 'k_snake_step', inputs: {D: {block: {type: 'k_dir', fields: {D: 'right'}}}}},
+    snake_step_key: {kind: 'block', type: 'k_snake_step', inputs: {D: SB('key')}},
+    k_snake_val: {kind: 'block', type: 'k_snake_val'}, k_snake_here: {kind: 'block', type: 'k_snake_here'},
+    here_head: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: {block: {type: 'k_snake_here'}}, B: num(2)}},
+    here_body: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: {block: {type: 'k_snake_here'}}, B: num(1)}},
+    step_time: {kind: 'block', type: 'logic_compare', fields: {OP: 'GT'}, inputs: {A: {block: {type: 'k_t'}}, B: MB('крок')}},
+    store_step_next: {kind: 'block', type: 'k_store', fields: {V: 'крок'}, inputs: {N: {block: {type: 'math_arithmetic', fields: {OP: 'ADD'}, inputs: {A: {block: {type: 'k_t'}}, B: num(0.2)}}}}},
+    apple_x_rnd: {kind: 'block', type: 'k_store', fields: {V: 'яблуко x'}, inputs: {N: {block: {type: 'math_random_int', inputs: {FROM: num(0), TO: num(15)}}}}},
+    apple_y_rnd: {kind: 'block', type: 'k_store', fields: {V: 'яблуко y'}, inputs: {N: {block: {type: 'math_random_int', inputs: {FROM: num(0), TO: num(15)}}}}},
+    apple_here: LAND(LEQ(CELL('k_x'), MB('яблуко x')), LEQ(CELL('k_y'), MB('яблуко y'))),
+    eat_cond: LAND(LEQ(SV('x'), MB('яблуко x')), LEQ(SV('y'), MB('яблуко y'))),
+    hit_cond: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: SV('hit'), B: num(1)}},
+    change_score_1: {kind: 'block', type: 'k_change', fields: {V: 'рахунок'}, inputs: {N: num(1)}},
+    store_score0: {kind: 'block', type: 'k_store', fields: {V: 'рахунок'}, inputs: {N: num(0)}},
+    digits_score2: {kind: 'block', type: 'k_digits', fields: {S: '2'}, inputs: {N: MB('рахунок'), X: num(0), Y: num(0), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffffff'}}}}}
+  });
+  // «Запам'ятай послідовність»
+  const MAND = (a, b) => ({block: {type: 'logic_operation', fields: {OP: 'AND'}, inputs: {A: a, B: b}}});
+  const MEQ = (n, v) => ({block: {type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: MB(n), B: num(v)}}});
+  const SEQ = n => ({block: {type: 'k_seq', inputs: {N: n}}});
+  Object.assign(TB, {
+    k_side: {kind: 'block', type: 'k_side', inputs: {D: num(1)}},
+    side_key: {kind: 'block', type: 'k_side', inputs: {D: SB('key')}},
+    side_seq: {kind: 'block', type: 'k_side', inputs: {D: SEQ(T_START())}},
+    seq_move: Object.assign({kind: 'block'}, SEQ(MB('хід')).block),
+    show_cond: Object.assign({kind: 'block'}, MAND({block: {type: 'logic_compare', fields: {OP: 'LT'}, inputs: {A: T_START(), B: MB('число')}}},
+      {block: {type: 'logic_compare', fields: {OP: 'LT'}, inputs: {A: {block: {type: 'math_modulo', inputs: {DIVIDEND: T_START(), DIVISOR: num(1)}}}, B: num(0.7)}}}).block),
+    key_eq_seq: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: SB('key'), B: SEQ(MB('хід'))}},
+    show_over: Object.assign({kind: 'block'}, MAND(MEQ('крок', 0), {block: {type: 'logic_compare', fields: {OP: 'GT'}, inputs: {A: T_START(), B: MB('число')}}}).block),
+    turn_press: Object.assign({kind: 'block'}, MAND(MEQ('крок', 1), {block: {type: 'k_event', fields: {E: 'keyNow'}}}).block),
+    turn_done: Object.assign({kind: 'block'}, MAND(MEQ('крок', 1), {block: {type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: MB('хід'), B: MB('число')}}}).block),
+    oops_over: Object.assign({kind: 'block'}, MAND(MEQ('крок', 2), {block: {type: 'logic_compare', fields: {OP: 'GT'}, inputs: {A: T_START(), B: num(2)}}}).block),
+    mode_eq: {kind: 'block', type: 'logic_compare', fields: {OP: 'EQ'}, inputs: {A: MB('крок'), B: num(1)}},
+    store_mode: {kind: 'block', type: 'k_store', fields: {V: 'крок'}, inputs: {N: num(1)}},
+    store_move0: {kind: 'block', type: 'k_store', fields: {V: 'хід'}, inputs: {N: num(0)}},
+    change_move: {kind: 'block', type: 'k_change', fields: {V: 'хід'}, inputs: {N: num(1)}},
+    change_len: {kind: 'block', type: 'k_change', fields: {V: 'число'}, inputs: {N: num(1)}},
+    store_secret0: {kind: 'block', type: 'k_store', fields: {V: 'загадане'}, inputs: {N: num(0)}},
+    digits_len: {kind: 'block', type: 'k_digits', fields: {S: '2'}, inputs: {N: MB('число'), X: num(0), Y: num(0), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffffff'}}}}},
+    mem_len: {kind: 'block', type: 'k_mem', fields: {V: 'число'}}, mem_mode: {kind: 'block', type: 'k_mem', fields: {V: 'крок'}}
+  });
+  // «Вгадай число»
+  const CMP = (op, a, b) => ({kind: 'block', type: 'logic_compare', fields: {OP: op}, inputs: {A: MB(a), B: MB(b)}});
+  Object.assign(TB, {
+    digits_said: {kind: 'block', type: 'k_digits', fields: {S: '4'}, inputs: {N: SB('said'), X: num(0), Y: num(0), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffffff'}}}}},
+    digits_secret: {kind: 'block', type: 'k_digits', fields: {S: '4'}, inputs: {N: MB('загадане'), X: num(0), Y: num(0), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffffff'}}}}},
+    digits_guess: {kind: 'block', type: 'k_digits', fields: {S: '4'}, inputs: {N: MB('догадка'), X: num(0), Y: num(0), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffffff'}}}}},
+    digits_moves: {kind: 'block', type: 'k_digits', fields: {S: '2'}, inputs: {N: MB('хід'), X: num(0), Y: num(0), COLOR: {shadow: {type: 'k_pick', fields: {C: '#ffff00'}}}}},
+    store_secret_rnd: {kind: 'block', type: 'k_store', fields: {V: 'загадане'}, inputs: {N: {block: {type: 'math_random_int', inputs: {FROM: num(1), TO: num(100)}}}}},
+    store_start1: {kind: 'block', type: 'k_store', fields: {V: 'старт'}, inputs: {N: num(1)}},
+    store_start0: {kind: 'block', type: 'k_store', fields: {V: 'старт'}, inputs: {N: num(0)}},
+    store_guess_said: {kind: 'block', type: 'k_store', fields: {V: 'догадка'}, inputs: {N: SB('said')}},
+    store_zero: {kind: 'block', type: 'k_store', fields: {V: 'хід'}, inputs: {N: num(0)}},
+    change_moves: {kind: 'block', type: 'k_change', fields: {V: 'хід'}, inputs: {N: num(1)}},
+    when_said: {kind: 'block', type: 'controls_if', inputs: {IF0: {block: {type: 'k_event', fields: {E: 'saidNow'}}}}},
+    ev_said: {kind: 'block', type: 'k_event', fields: {E: 'saidNow'}},
+    mem_secret: {kind: 'block', type: 'k_mem', fields: {V: 'загадане'}}, mem_guess: {kind: 'block', type: 'k_mem', fields: {V: 'догадка'}}, mem_moves: {kind: 'block', type: 'k_mem', fields: {V: 'хід'}},
+    guess_lt: CMP('LT', 'догадка', 'загадане'), guess_gt: CMP('GT', 'догадка', 'загадане'), guess_eq: CMP('EQ', 'догадка', 'загадане'),
+    rect_bar: {kind: 'block', type: 'k_rect', inputs: {X1: num(0), X2: num(63), Y1: num(48), Y2: num(63), COLOR: {shadow: {type: 'k_pick', fields: {C: '#0000ff'}}}}}
+  });
 
   // ---------- малювання панелі ----------
   function drawPanel(ctx, size, f, t) {
@@ -295,7 +443,7 @@
   };
 
   // Яка «Веселка» потрібна програмі: 3 — блоки датчиків, 2 — малюнки й довгі програми
-  const needFw = prog => prog.v > 2 ? '0.1.29' : '0.1.15';
+  const needFw = prog => prog.v > 3 ? '0.1.30' : prog.v > 2 ? '0.1.29' : '0.1.15';
   const OLD_FW = prog => 'Картині потрібна новіша «Веселка» — ' + needFw(prog) + '. Попроси дорослих оновити її: твої ефекти не зникнуть.';
   // Ефект по кабелю USB: Chrome або Edge на комп'ютері, правий роз'єм плати, «Веселка» від 0.1.11.
   // Запит — рядок «@VES <сума байтів> <JSON>», відповідь — «@VES <JSON>».
@@ -349,9 +497,9 @@
       throw fail('Картина не відповідає по кабелю. Поклич дорослих: кабель — у правий роз\'єм плати, прошивка — 0.1.11 або новіша.');
     }
     async function effect(prog, name) {
-      const a = await ask({n: name, c: prog.code, s: prog.s}, 20000);
+      const a = await ask({n: name, c: prog.code, s: prog.s, f: prog.f}, 20000);
       if (!a) throw fail('Картина не відповіла. Подивись на панель: якщо ефекту немає, надішли ще раз.');
-      if (!a.ok && prog.v > 1 && /невідома команда|задовга|датчика/.test(a.error || '')) throw fail(OLD_FW(prog));
+      if (!a.ok && prog.v > 1 && /невідома команда|задовга|датчика|комірки/.test(a.error || '')) throw fail(OLD_FW(prog));
       if (!a.ok) throw fail('Не вийшло: ' + (a.error || 'невідома помилка') + '.');
     }
     return {can, connect, hello, effect};
@@ -477,37 +625,95 @@
     }
 
     let fn = () => [0, 0, 0], hintStep = 0, loading = false, wordCanvases = [];
+    const HATS = ['k_root', 'k_def', 'k_frame'];
+    // Зразок гри теж має пам'ять: lv.model(m, датчики) міняє її кожен кадр, lv.target(x, y, t, датчики, m) малює. Рекорд не губиться.
+    let tm = {};
+    // гра спочатку: пам'ять картини й зразок — з одного зерна випадковості
+    const tmReset = () => { const lv = L[cur], seed = (Math.random() * 4294967296) >>> 0;
+      if (window.EfektVM && EfektVM.resetState) EfektVM.resetState(H.xs(seed));
+      tm = Object.assign(lv.model0 ? lv.model0(H.xs(seed)) : {}, tm.rec !== undefined ? {rec: tm.rec} : {}); };
 
     // ---------- датчики на сторінці: кнопки й повзунки замість справжніх ----------
-    const DEF = {loud: 0, clapAgo: 999, claps: 0, move: 0, moveAgo: 999, steps: 0, floors: 0, here: 0, dist: 0, cameAgo: 999};
-    const sim = {clapAt: 0, claps: 0, loud: 0, moveAt: 0, move: 0, steps: 0, floors: 0, here: false, dist: 80, cameAt: 0};
+    const DEF = {loud: 0, clapAgo: 999, claps: 0, move: 0, moveAgo: 999, steps: 0, floors: 0, here: 0, dist: 0, cameAgo: 999, clapNow: 0, moveNow: 0, key: 0, keyNow: 0, said: 0, saidNow: 0};
+    const sim = {clapAt: 0, claps: 0, loud: 0, moveAt: 0, move: 0, steps: 0, floors: 0, here: false, dist: 80, cameAt: 0, key: 0, said: 0};
+    const evN = {clap: 0, move: 0, key: 0, said: 0}, evSeen = Object.assign({}, evN);   // скільки подій було; «щойно…» — якщо з минулого кадру додалась нова
     const simEl = root.querySelector('.sim');
     const ago = at => at ? Math.min(999, Math.round((performance.now() - at) / 100) / 10) : 999;   // десяті частки секунди, як видно в табличці
     const simNow = () => ({loud: sim.loud, clapAgo: ago(sim.clapAt), claps: sim.claps, move: sim.move, moveAgo: ago(sim.moveAt), steps: sim.steps, floors: sim.floors,
       here: sim.here ? 1 : 0, dist: sim.here ? sim.dist : 0, cameAgo: sim.here ? ago(sim.cameAt) : 999});
     const full = o => Object.assign({}, DEF, o || {});
     const setSen = o => { if (window.EfektVM && EfektVM.sensor) for (const [k, v] of Object.entries(full(o))) EfektVM.sensor.set(k, v); };
-    const simReset = () => Object.assign(sim, {clapAt: 0, claps: 0, loud: 0, moveAt: 0, move: 0, steps: 0, floors: 0});
-    const clap = () => { sim.clapAt = performance.now(); sim.claps++; };
-    const wave = d => { sim.moveAt = performance.now(); sim.move = {up: 1, down: 2, left: 3, right: 4}[d]; if (d === 'right') sim.steps++; if (d === 'left') sim.steps--; if (d === 'up') sim.floors++; if (d === 'down') sim.floors--; };
+    // раз на кадр: датчики разом із «щойно…»
+    const simFrame = () => { const v = simNow(); v.key = sim.key; v.said = sim.said;
+      for (const [k, n] of [['clap', 'clapNow'], ['move', 'moveNow'], ['key', 'keyNow'], ['said', 'saidNow']]) { v[n] = evN[k] !== evSeen[k] ? 1 : 0; evSeen[k] = evN[k]; }
+      return v; };
+    const simReset = () => { Object.assign(sim, {clapAt: 0, claps: 0, loud: 0, moveAt: 0, move: 0, steps: 0, floors: 0, key: 0, said: 0}); Object.assign(evSeen, evN); };
+    const clap = () => { sim.clapAt = performance.now(); sim.claps++; evN.clap++; };
+    // Сказане число: на панелі уроку — одразу, а якщо відкрито пульт картини (кнопкою «Надіслати на картину») — ще й на картину.
+    let pultWin = null, pultAt = '';
+    const voiceMsg = t => { const e = simEl.querySelector('.sim-voice'); if (e) e.textContent = t; };
+    const say = (n, heard) => {
+      n = Math.max(-9999, Math.min(9999, Math.round(n))); sim.said = n; evN.said++;
+      let t = (heard && String(heard).trim() !== String(n) ? 'Почула «' + heard + '» — це ' : 'Число ') + n + '.';
+      if (pultWin && !pultWin.closed) { try { pultWin.postMessage({veselka: 'say', n}, pultAt); t += ' Надсилаю на картину…'; } catch (e) {} }
+      voiceMsg(t);
+    };
+    window.addEventListener('message', e => {
+      const d = e.data; if (!pultWin || e.source !== pultWin || !d || typeof d !== 'object') return;
+      if (d.veselka === 'pult') voiceMsg('Пульт картини відкрито: тепер сказані числа йдуть і на картину.');
+      if (d.veselka === 'said') voiceMsg(d.ok ? 'Картина почула: ' + d.n + ' ✓' : 'Картина не почула число. Чи світиться там твоя гра?');
+    });
+    // Розпізнавання мови в браузері (Chrome, Edge, Android). Українською; слова на зразок «сорок два» теж розуміємо.
+    const WORDS = {'нуль': 0, 'один': 1, 'одна': 1, 'одне': 1, 'два': 2, 'дві': 2, 'три': 3, 'чотири': 4, "п'ять": 5, 'шість': 6, 'сім': 7, 'вісім': 8, "дев'ять": 9, 'десять': 10,
+      'одинадцять': 11, 'дванадцять': 12, 'тринадцять': 13, 'чотирнадцять': 14, "п'ятнадцять": 15, 'шістнадцять': 16, 'сімнадцять': 17, 'вісімнадцять': 18, "дев'ятнадцять": 19,
+      'двадцять': 20, 'тридцять': 30, 'сорок': 40, "п'ятдесят": 50, 'шістдесят': 60, 'сімдесят': 70, 'вісімдесят': 80, "дев'яносто": 90, 'сто': 100};
+    const toNumber = text => {
+      const d = String(text).match(/-?\d+/); if (d) return +d[0];
+      let sum = 0, any = false;
+      for (const w of String(text).toLowerCase().replace(/[’ʼ`]/g, "'").split(/[^а-яіїєґ']+/)) if (w in WORDS) { sum += WORDS[w]; any = true; }
+      return any ? sum : null;
+    };
+    let rec = null;
+    function listen(btn) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { voiceMsg('Цей браузер не вміє слухати слова. Впиши число у віконце — або відкрий урок у Chrome.'); return; }
+      if (rec) { rec.abort(); return; }
+      rec = new SR(); rec.lang = 'uk-UA'; rec.interimResults = false; rec.maxAlternatives = 5;
+      btn.textContent = '👂 Слухаю…'; voiceMsg('Скажи число голосно й чітко.');
+      let got = false;
+      rec.onresult = e => { const alts = [...e.results[0]]; for (const a of alts) { const n = toNumber(a.transcript); if (n !== null) { got = true; say(n, a.transcript); return; } }
+        got = true; voiceMsg('Почула «' + (alts[0] ? alts[0].transcript : '') + '», але не число. Спробуй ще раз.'); };
+      rec.onerror = e => { got = true; voiceMsg(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Браузер не дозволив мікрофон. Натисни на значок біля адреси й дозволь — або впиши число.'
+        : e.error === 'network' ? 'Розпізнаванню голосу потрібен інтернет. Впиши число у віконце.' : e.error === 'no-speech' ? 'Нічого не почула. Натисни й скажи ще раз.' : 'Не вийшло почути. Впиши число у віконце.'); };
+      rec.onend = () => { rec = null; btn.textContent = '🎤 Скажи число'; if (!got) voiceMsg('Нічого не почула. Натисни й скажи ще раз.'); };
+      try { rec.start(); } catch (e) { rec = null; btn.textContent = '🎤 Скажи число'; }
+    }
+    const press = k => { sim.key = k; evN.key++; const b = simEl.querySelector('[data-k="' + k + '"]'); if (b) { b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 150); } };
+    const wave = d => { sim.moveAt = performance.now(); evN.move++; sim.move = {up: 1, down: 2, left: 3, right: 4}[d]; if (d === 'right') sim.steps++; if (d === 'left') sim.steps--; if (d === 'up') sim.floors++; if (d === 'down') sim.floors--; };
     function simBuild(lv) {
-      const use = lv.sensors || []; simEl.hidden = !use.length; if (!use.length) { simEl.innerHTML = ''; return; }
+      const use = lv.sensors || []; simEl.hidden = !use.length && !lv.frame; if (simEl.hidden) { simEl.innerHTML = ''; return; }
       const has = (...n) => n.some(k => use.includes(k));
       simEl.innerHTML = '<div class="sim-title">📡 Датчики картини — спробуй тут</div><div class="sim-ctl">'
-        + (has('clapAgo', 'claps') ? '<button type="button" class="btn go" data-s="clap">👏 Плеснути</button><span class="sim-tip">або пробіл</span>' : '')
+        + (has('clapAgo', 'claps', 'clapNow') ? '<button type="button" class="btn go" data-s="clap">👏 Плеснути</button><span class="sim-tip">або пробіл</span>' : '')
         + (has('loud') ? '<label class="sim-r">🔊 гучність <input type="range" min="0" max="100" value="0" data-s="loud"></label><button type="button" class="btn ghost" data-s="mic">🎤 Слухати мікрофон</button>' : '')
-        + (has('move', 'moveAgo', 'steps', 'floors') ? '<span class="sim-moves">✋ помах:' + [['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']].map(([d, a]) => `<button type="button" class="btn ghost" data-m="${d}" aria-label="помах ${({left: 'ліворуч', up: 'угору', down: 'униз', right: 'праворуч'})[d]}">${a}</button>`).join('') + '</span>' : '')
+        + (has('move', 'moveAgo', 'steps', 'floors', 'moveNow') ? '<span class="sim-moves">✋ помах:' + [['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']].map(([d, a]) => `<button type="button" class="btn ghost" data-m="${d}" aria-label="помах ${({left: 'ліворуч', up: 'угору', down: 'униз', right: 'праворуч'})[d]}">${a}</button>`).join('') + '</span>' : '')
         + (has('here', 'dist', 'cameAgo') ? '<label class="sim-r"><input type="checkbox" data-s="here"> 🚶 хтось є</label><label class="sim-r">відстань <input type="range" min="30" max="500" step="10" value="80" data-s="dist"></label>' : '')
-        + '</div><div class="sim-now" role="status"></div>';
+        + (has('said', 'saidNow') ? '<span class="sim-say"><button type="button" class="btn go" data-s="voice">🎤 Скажи число</button><span class="sim-tip">або впиши:</span><input type="text" inputmode="numeric" size="4" data-s="sayIn" aria-label="Число"><button type="button" class="btn ghost" data-s="sayGo">Сказати</button></span><span class="sim-voice" role="status"></span>' : '')
+        + (has('key', 'keyNow') ? '<span class="sim-joy" aria-label="Кнопки пульта">🎮' + [[3, '◀', 'ліворуч'], [1, '▲', 'угору'], [2, '▼', 'униз'], [4, '▶', 'праворуч'], [5, 'ОК', 'ОК']].map(([k, a, w]) => `<button type="button" class="btn ghost" data-k="${k}" aria-label="кнопка ${w}">${a}</button>`).join('') + '<span class="sim-tip">або стрілки й Enter</span></span>' : '')
+        + '</div><div class="sim-now" role="status"></div>' + (lv.frame ? '<div class="sim-mem" role="status"></div>' : '');
       simEl.querySelectorAll('[data-s]').forEach(e => {
         const k = e.dataset.s;
         if (k === 'clap') e.onclick = clap;
+        else if (k === 'voice') e.onclick = () => listen(e);
+        else if (k === 'sayGo') e.onclick = () => { const i = simEl.querySelector('[data-s="sayIn"]'), n = parseFloat(i.value.replace(',', '.')); if (isFinite(n)) { say(n, i.value); i.value = ''; } };
+        else if (k === 'sayIn') e.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); simEl.querySelector('[data-s="sayGo"]').click(); } };
         else if (k === 'mic') { e.onclick = () => micToggle(e); e.textContent = mic.on ? '⏹ Вимкнути мікрофон' : '🎤 Слухати мікрофон'; }
         else if (k === 'here') e.onchange = () => { sim.here = e.checked; if (e.checked) sim.cameAt = performance.now(); };
         else { e.value = sim[k]; e.oninput = () => { sim[k] = +e.value; }; }
         if (k === 'here') e.checked = sim.here;
       });
       simEl.querySelectorAll('[data-m]').forEach(b => b.onclick = () => wave(b.dataset.m));
+      simEl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => press(+b.dataset.k));
     }
     // Мікрофон планшета чи ноутбука: гучність рахуємо так само, як картина, — над тлом кімнати, 0…100, спадає плавно.
     const mic = {on: false, stream: null, an: null, buf: null, floor: -60, raw: 0};
@@ -529,11 +735,20 @@
       sim.loud = Math.round(raw > sim.loud ? raw : Math.max(0, sim.loud - 5));
       const r = simEl.querySelector('[data-s="loud"]'); if (r) r.value = sim.loud;
     }
-    const simShow = (lv, v) => { if (simEl.hidden) return; const fmt = (k, x) => k === 'move' ? ['—', 'угору', 'униз', 'ліворуч', 'праворуч'][x] : k === 'here' ? (x ? 'так' : 'ні') : x;
-      const t = (lv.sensors || []).map(k => SEN[k] + ': ' + fmt(k, v[k])).join(' · '), el = simEl.querySelector('.sim-now'); if (el && el.textContent !== t) el.textContent = t; };
+    const simShow = (lv, v) => { if (simEl.hidden) return; const fmt = (k, x) => k === 'move' ? ['—', 'угору', 'униз', 'ліворуч', 'праворуч'][x] : k === 'key' ? ['—', '▲', '▼', '◀', '▶', 'ОК'][x] : k === 'said' && !evN.said ? '—' : k === 'here' ? (x ? 'так' : 'ні') : x;
+      const t = (lv.sensors || []).filter(k => !EVENTS.includes(k)).map(k => SEN[k] + ': ' + fmt(k, v[k])).join(' · '), el = simEl.querySelector('.sim-now'); if (el && el.textContent !== t) el.textContent = t;
+      const me = simEl.querySelector('.sim-mem');      // пам'ять картини — як змінні на сцені у Scratch
+      if (me && window.EfektVM) { const m = '🧠 Пам\'ять: ' + memNames.map(n => n + ' = ' + ((lv.hide || []).includes(n) ? '🤫' : Math.round(EfektVM.mem[EfektVM.memOf(n)] * 100) / 100)).join(' · ') + (lv.snake ? ' · 🐍 довжина = ' + EfektVM.snake.n + (EfektVM.snake.hit ? ', врізалась' : '') : ''); if (me.textContent !== m) me.textContent = m; } };
     // пробіл — оплеск (якщо зараз не пишеш у віконце)
+    // стрілки й Enter — кнопки пульта
     window.addEventListener('keydown', e => {
-      if (e.key !== ' ' || simEl.hidden || !(L[cur].sensors || []).some(k => k === 'clapAgo' || k === 'claps')) return;
+      const k = {ArrowUp: 1, ArrowDown: 2, ArrowLeft: 3, ArrowRight: 4, Enter: 5}[e.key];
+      if (!k || simEl.hidden || !(L[cur].sensors || []).some(n => n === 'key' || n === 'keyNow')) return;
+      const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT|BUTTON|CANVAS)$/.test(t.tagName) || t.isContentEditable || (t.closest && t.closest('.blocklyWidgetDiv,.blocklyDropDownDiv')))) return;
+      e.preventDefault(); press(k);
+    });
+    window.addEventListener('keydown', e => {
+      if (e.key !== ' ' || simEl.hidden || !(L[cur].sensors || []).some(k => k === 'clapAgo' || k === 'claps' || k === 'clapNow')) return;
       const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT|BUTTON|CANVAS)$/.test(t.tagName) || t.isContentEditable || (t.closest && t.closest('.blocklyWidgetDiv,.blocklyDropDownDiv')))) return;
       e.preventDefault(); clap();
     });
@@ -563,7 +778,14 @@
     function apart() {
       if (ws.isDragging()) return;
       const rootB = ws.getTopBlocks(false).find(b => b.type === 'k_root'); if (!rootB) return;
-      const r = rootB.getBoundingRectangle(), undo = Blockly.Events.getRecordUndo();
+      const frameB = ws.getTopBlocks(false).find(b => b.type === 'k_frame');
+      const undo = Blockly.Events.getRecordUndo();
+      Blockly.Events.setRecordUndo(false);
+      if (frameB) try {                        // «Кожен кадр» виріс і наліз на «Кожен піксель» — посуваємо «Кожен піксель» нижче
+        const f = frameB.getBoundingRectangle(), q = rootB.getBoundingRectangle();
+        if (q.left < f.right && q.right > f.left && q.top < f.bottom + 24 && q.bottom > f.top) rootB.moveBy(0, Math.ceil((f.bottom + 48 - q.top) / 24) * 24);
+      } finally { Blockly.Events.setRecordUndo(undo); }
+      const r = rootB.getBoundingRectangle();
       Blockly.Events.setRecordUndo(false);
       try {
         for (const d of ws.getTopBlocks(false)) {
@@ -586,8 +808,9 @@
           fn = (x, y, t) => f(x, y, t, H);
         }
         fn(0, 0, 0); errEl.textContent = '';
+        tmReset();                               // нова програма — гра спочатку (рекорд лишається, як на картині)
       } catch (e) { prog = null; fn = () => [0, 0, 0]; errEl.textContent = e.kid ? e.message : /задовга/.test(e.message) ? 'Програма вже завелика для картини. Прибери якийсь блок — і вона запрацює.' : 'Щось не складається. Перевір, чи всі віконця блоків заповнені.'; }
-      if (!errEl.textContent && ws.getTopBlocks(false).some(b => b.type !== 'k_root' && b.type !== 'k_def')) errEl.textContent = 'Деякі блоки лежать окремо. Працюють тільки ті, що всередині «Кожен піксель» або «мій блок».';
+      if (!errEl.textContent && ws.getTopBlocks(false).some(b => !HATS.includes(b.type))) errEl.textContent = 'Деякі блоки лежать окремо. Працюють тільки ті, що всередині «Кожен піксель»' + (L[cur].frame ? ', «Кожен кадр»' : '') + ' або «мій блок».';
       if (!loading) store.set(KEY + '-ws-' + cur, Blockly.serialization.workspaces.save(ws));
     }
     let tmr = 0;
@@ -599,7 +822,9 @@
         if (b && rootB && !b.getParent() && b.previousConnection) {
           // найближча «шапка»: жовтий «Кожен піксель» або фіолетовий «мій блок»
           const p0 = b.getRelativeToSurfaceXY(), far = h => { const r = h.getBoundingRectangle(); return Math.hypot(Math.max(r.left - p0.x, 0, p0.x - r.right), Math.max(r.top - p0.y, 0, p0.y - r.bottom)); };
-          const hats = b.type === 'k_let' ? [rootB] : [rootB, ...ws.getTopBlocks(false).filter(x => x.type === 'k_def')];
+          const frameB = ws.getTopBlocks(false).find(x => x.type === 'k_frame');
+          const hats = b.type === 'k_let' ? [rootB] : ['k_store', 'k_change'].includes(b.type) && frameB ? [frameB]
+            : [rootB, ...ws.getTopBlocks(false).filter(x => x.type === 'k_def' || (x.type === 'k_frame' && !/^k_(set|rect|circle|hero|hero_f|call|digits|side|tile|mirror|scene)$/.test(b.type)))];
           const inp = hats.reduce((m, h) => far(h) < far(m) ? h : m).getInput('DO').connection;
           if (b.type === 'k_let') { setTimeout(() => { try { inp.connect(b.previousConnection); } catch (x) {} }, 0); return; }   // чарівне число — завжди нагору
           let last = inp.targetBlock();
@@ -651,13 +876,14 @@
       root.querySelector('[data-a="check"]').textContent = lv.free ? 'Готово!' : 'Перевірити';
       root.querySelector('[data-a="hint"]').style.display = lv.hints && lv.hints.length ? '' : 'none';
       renderNav();
-      artLoad(lv, null); artEditor(lv); senNames = lv.sensors && lv.sensors.length ? lv.sensors : Object.keys(SEN); simReset(); simBuild(lv); Blockly.svgResize(ws);
+      artLoad(lv, null); artEditor(lv); senNames = lv.sensors && lv.sensors.length ? lv.sensors : Object.keys(SEN); memNames = lv.mems || ['рахунок', 'рекорд'];
+      if (window.EfektVM && EfektVM.mem) EfektVM.mem[EfektVM.MEM_RECORD] = 0; tm = {}; simReset(); simBuild(lv); Blockly.svgResize(ws);
       const tb = lv.toolbox.map(k => k === 'k_hero' || k === 'k_hero_f' ? Object.assign({fields: {V: artNames[0]}}, TB[k]) : TB[k]).filter(Boolean);
       if (tb.length < lv.toolbox.length) console.warn('Немає блоків:', lv.toolbox.filter(k => !TB[k]));
       try { ws.updateToolbox({kind: 'flyoutToolbox', contents: tb}); } catch (e) { console.warn(e); }
       loading = true; Blockly.Events.disable(); ws.clear();   // без подій: Ctrl+Z не має повертати блоки з іншого рівня
-      try { Blockly.serialization.workspaces.load(store.get(KEY + '-ws-' + i, null) || state(lv.start || null), ws); }
-      catch (e) { ws.clear(); Blockly.serialization.workspaces.load(state(null), ws); }
+      try { Blockly.serialization.workspaces.load(store.get(KEY + '-ws-' + i, null) || state(lv.start || null, lv.frame), ws); }
+      catch (e) { ws.clear(); Blockly.serialization.workspaces.load(state(null, lv.frame), ws); }
       oneRoot(true); Blockly.Events.enable(); ws.clearUndo();
       loading = false; compile();
     }
@@ -665,13 +891,13 @@
     root.querySelector('[data-a="check"]').onclick = () => {
       compile(); root.querySelectorAll('.trick-card').forEach(e => e.remove());
       const lv = L[cur];
-      if (ws.getTopBlocks(false).some(b => b.type !== 'k_root' && b.type !== 'k_def')) {
+      if (ws.getTopBlocks(false).some(b => !HATS.includes(b.type))) {
         verdict.className = 'verdict no';
-        verdict.textContent = 'Якийсь блок лежить окремо. Підсунь його у виїмку жовтого блока «Кожен піксель» (або в кружечок рожевого блока), щоб він клацнув на місце.';
+        verdict.textContent = 'Якийсь блок лежить окремо. Підсунь його у виїмку жовтого блока «Кожен піксель»' + (lv.frame ? ' або помаранчевого «Кожен кадр»' : '') + ' (або в кружечок рожевого блока), щоб він клацнув на місце.';
         return;
       }
       // з датчиками перевіряємо кілька випадків: «ще не плескали», «щойно плеснули», «плеснули 5 разів»…
-      const ok = lv.free ? true : lv.cases ? lv.cases.every(c => { setSen(c.s); const v = full(c.s); return compare(fn, (x, y, t) => lv.target(x, y, t, v), [c.t || 0], lv.tol || 160); })
+      const ok = lv.free ? true : lv.play ? checkPlay(lv) : lv.cases ? lv.cases.every(c => { setSen(c.s); const v = full(c.s); return compare(fn, (x, y, t) => lv.target(x, y, t, v), [c.t || 0], lv.tol || 160); })
         : (lv.check ? lv.check(fn) : compare(fn, lv.target, lv.times || [0], lv.tol || 160));
       verdict.className = 'verdict ' + (ok ? 'yes' : 'no');
       if (ok) {
@@ -683,15 +909,32 @@
         if (lv.trick) verdict.insertAdjacentHTML('afterend', `<div class="trick-card" role="status"><b>★ Запам'ятай: це прийом «${esc(lv.trick.name)}»</b><span><b>Що станеться:</b> ${lv.trick.what}</span><span><b>Які блоки:</b> ${lv.trick.how}</span></div>`);
       } else verdict.textContent = (typeof lv.no === 'function' ? lv.no(fn, arts) : lv.no) || 'Поки не збігається з картинкою. Порівняй уважно — або натисни «Підказка».';
     };
+    // Гру перевіряємо кадр за кадром: lv.play — що «бачать» датчики в кожному кадрі. Порівнюємо в тихих кадрах (без подій),
+    // тож неважливо, у якому порядку стоять блоки в «Кожен кадр».
+    function checkPlay(lv) {
+      if (!prog || !window.EfektVM) return false;
+      const seed = 20261216, rec = EfektVM.mem[EfektVM.MEM_RECORD], m = lv.model0 ? lv.model0(H.xs(seed)) : {};
+      EfektVM.resetState(H.xs(seed)); EfektVM.mem[EfektVM.MEM_RECORD] = 0; if (lv.model0 && 'rec' in m) m.rec = 0;
+      let ok = true;
+      lv.play.forEach((s, i) => {
+        if (!ok) return;
+        const v = full(typeof s === 'function' ? s(m) : s), t = i * (lv.dt || 0.1); setSen(v); EfektVM.runFrame(prog, t); lv.model(m, v, Math.fround(t));
+        if (!EVENTS.some(n => v[n])) ok = compare(fn, (x, y, tt) => lv.target(x, y, tt, v, m), [t], lv.tol || 160);
+        if (!ok && window.EFEKTY_DEBUG) console.log('гра розійшлась у кадрі', i, JSON.stringify(m, (k, x) => k === 'R' ? undefined : x), Array.from(EfektVM.mem).join(','));
+        if (!ok && window.EFEKTY_DEBUG) { const d = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = fn(x, y, t), b = lv.target(x, y, t, v, m); if (a.join() !== b.join()) d.push(x + ',' + y + ':' + a + '/' + b); } console.log(d.length, d.slice(0, 8).join(' ')); }
+      });
+      EfektVM.mem[EfektVM.MEM_RECORD] = rec; tmReset();
+      return ok;
+    }
     root.querySelector('[data-a="hint"]').onclick = () => {
       const lv = L[cur];
       if (hintStep < lv.hints.length) { hintEl.textContent = '💡 ' + lv.hints[hintStep++]; return; }
-      if (confirm(lv.art ? 'Показати готовий розв\'язок? Твій малюнок і блоки зникнуть.' : 'Показати готові блоки? Твої блоки зникнуть.')) { if (lv.art) { artLoad(lv, lv.art.solution || lv.art.start); artEditor(lv); } loading = true; Blockly.Events.disable(); ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution), ws); Blockly.Events.enable(); ws.clearUndo(); loading = false; compile(); verdict.textContent = ''; verdict.className = 'verdict'; hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
+      if (confirm(lv.art ? 'Показати готовий розв\'язок? Твій малюнок і блоки зникнуть.' : 'Показати готові блоки? Твої блоки зникнуть.')) { if (lv.art) { artLoad(lv, lv.art.solution || lv.art.start); artEditor(lv); } loading = true; Blockly.Events.disable(); ws.clear(); Blockly.serialization.workspaces.load(state(lv.solution, lv.frame), ws); Blockly.Events.enable(); ws.clearUndo(); loading = false; compile(); verdict.textContent = ''; verdict.className = 'verdict'; hintEl.textContent = 'Ось розв\'язок. Розберися, як він працює, і натисни «Перевірити».'; }
     };
     root.querySelector('[data-a="reset"]').onclick = () => {
       if (!confirm(L[cur].start ? 'Повернути все, як було на початку рівня?' : 'Прибрати всі блоки з цього рівня?')) return;
       const lv = L[cur]; if (lv.art && !lv.art.share) { artLoad(lv, lv.art.start || {}); artEditor(lv); }     // своїх героїв вільного рівня не чіпаємо
-      loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(lv.start || null), ws); loading = false;
+      loading = true; ws.clear(); Blockly.serialization.workspaces.load(state(lv.start || null, lv.frame), ws); loading = false;
       hintStep = 0; hintEl.textContent = ''; verdict.textContent = ''; verdict.className = 'verdict'; compile();
     };
     // Надіслати ефект на картину: відкриваємо пульт плати з ефектом у адресі (#e=…).
@@ -704,7 +947,7 @@
       const a = prompt('Адреса картини (якщо дорослі не казали іншої — залиш як є):', addr);
       if (!a) return;
       addr = a.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); store.set('efekty-adresa', addr);
-      window.open('http://' + addr + '/#e=' + EfektVM.encode(prog, name), '_blank');
+      pultAt = 'http://' + addr; pultWin = window.open(pultAt + '/#e=' + EfektVM.encode(prog, name), '_blank');
       hintEl.textContent = 'Відкрився пульт картини. Натисни там «Так, показати на картині». Не відкрився? Телефон має бути в тій самій мережі, що й картина.' + (prog.v > 1 ? ' Якщо картина пише «невідома команда» або «задовга», попроси дорослих оновити «Веселку» до ' + needFw(prog) + '.' : '');
     };
     const cableBtn = root.querySelector('[data-a="cable"]');
@@ -741,9 +984,12 @@
       const s = `Сцена ${i + 1} з ${f.length} · ${Math.floor(u)} с`; if (filmNow.textContent !== s) filmNow.textContent = s; };
     (function frame(now) {
       const t = Math.max(0, (now - t0) / 1000), lv = L[cur]; filmTick(t);
-      micTick(); const sv = simNow(); setSen(sv); simShow(lv, sv);          // і твоя панель, і зразок бачать ті самі «датчики»
+      micTick(); const sv = simFrame(); setSen(sv);          // і твоя панель, і зразок бачать ті самі «датчики»
+      if (prog && prog.f) EfektVM.runFrame(prog, t);       // «Кожен кадр» — раз на кадр, до малювання, як на картині
+      if (lv.model) lv.model(tm, sv, Math.fround(t));
+      simShow(lv, sv);
       drawPanel(mctx, myCv.width, fn, t);
-      if (lv.target) drawFlat(tctx, (x, y, tt) => lv.target(x, y, tt, sv), t);
+      if (lv.target) drawFlat(tctx, (x, y, tt) => lv.target(x, y, tt, sv, tm), t);
       wordCanvases.forEach(([c, f]) => drawFlat(c, f, t));
       requestAnimationFrame(frame);
     })(t0);
@@ -763,5 +1009,9 @@
       for (let i = 0; i < N * N; i++) p[i] = EfektVM.run(c, i % N, i / N | 0, 0) ? 1 : 0; }
     return p[y * N + x] === 1; };
 
+  // Випадкові числа «Кожен кадр»: зразок і програма дитини беруть їх з однакового генератора, тож загадують те саме число.
+  H.xs = seed => { let q = seed >>> 0 || 1; return () => { q ^= q << 13; q >>>= 0; q ^= q >>> 17; q ^= q << 5; q >>>= 0; return (q >>> 8) / 16777216; }; };
+  H.rnd = (R, a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); return Math.fround(Math.floor(Math.fround(R() * Math.fround(hi - lo + 1))) + lo); };   // як блок «випадкове число»
+  H.digits = (n, x, y, X, Y, size) => EfektVM.digits(n, (x - X) / (size || 1), (y - Y) / (size || 1)) === 1;   // той самий шрифт, що й блок «напиши число»
   window.Efekty = {start, S, H, hsv, compare};
 })();

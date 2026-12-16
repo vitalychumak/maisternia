@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А3.5. Змійка</title>
+<meta name="description" content="Гра «Змійка» на світловій панелі: змійка повзе, слухається кнопок пульта, їсть яблука й росте.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261216b">
+</head>
+<body data-lesson="a3-5">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А3.5</div>
+  <h1>Змійка</h1>
+  <p>Найвідоміша гра на маленькому екрані — тепер на твоїй картині! Змійка повзе, ти керуєш кнопками <b>▲ ▼ ◀ ▶</b>, вона їсть яблука й росте. Наповзла сама на себе — гра скінчилась.</p>
+  <p>Поле змійки — <b>16 × 16 клітинок</b>, кожна клітинка — квадратик <b>4 × 4 пікселі</b>. Сама змійка вже живе в картині: нові зелені блоки 🐍 кажуть їй, що робити, а ти вирішуєш коли.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a3-4.html">← Урок А3.4</a><a href="plan.html">План курсу →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261216b"></script>
+<script src="../assets/efekty.js?v=20261216b"></script>
+<script>
+const S = Efekty.S, H = Efekty.H, F = Math.fround;
+const BLACK = [0, 0, 0], WHITE = [255, 255, 255], YELLOW = [255, 255, 0], GREEN = [0, 255, 0], RED = [255, 0, 0];
+// ---------- зразок: та сама змійка, що в картині ----------
+const OPP = [0, 2, 1, 4, 3];
+const snakeStart = m => Object.assign(m, {n: 3, dir: 4, grow: 0, hit: 0, gx: [8, 7, 6], gy: [8, 8, 8]});
+function snakeMove(m, d) {
+  if (m.n <= 0 || m.hit) return;
+  const nd = d >= 1 && d <= 4 && d === Math.floor(d) ? d : 0;
+  if (nd && !(m.n > 1 && OPP[nd] === m.dir)) m.dir = nd;
+  const hx = (m.gx[0] + (m.dir === 3 ? -1 : m.dir === 4 ? 1 : 0) + 16) % 16, hy = (m.gy[0] + (m.dir === 1 ? -1 : m.dir === 2 ? 1 : 0) + 16) % 16;
+  const grows = m.grow > 0 && m.n < 64;
+  for (let i = 0; i < m.n - (grows ? 0 : 1); i++) if (m.gx[i] === hx && m.gy[i] === hy) { m.hit = 1; return; }
+  if (m.grow > 0) m.grow--; if (grows) m.n++;
+  for (let i = m.n - 1; i > 0; i--) { m.gx[i] = m.gx[i - 1]; m.gy[i] = m.gy[i - 1]; }
+  m.gx[0] = hx; m.gy[0] = hy; m.gx.length = m.gy.length = m.n; m.moves++;
+}
+const cellOf = (m, x, y) => { const cx = Math.floor(x / 4), cy = Math.floor(y / 4);
+  if (m.n && m.gx[0] === cx && m.gy[0] === cy) return 2; for (let i = 1; i < m.n; i++) if (m.gx[i] === cx && m.gy[i] === cy) return 1; return 0; };
+const model0 = R => ({R, start: 0, step: 0, n: 0, dir: 0, grow: 0, hit: 0, gx: [], gy: [], ax: 0, ay: 0, score: 0, moves: 0});
+// правила гри в тому самому порядку, що й у розв'язках; level — до якого рівня вже дійшли
+function rules(m, s, t, level) {
+  if (m.start === 0) { snakeStart(m); m.start = 1; if (level >= 3) { m.ax = H.rnd(m.R, 0, 15); m.ay = H.rnd(m.R, 0, 15); } }
+  if (t > m.step) { snakeMove(m, level >= 2 ? s.key : 4); m.step = F(t + 0.2); }
+  if (level >= 3 && m.n && m.gx[0] === m.ax && m.gy[0] === m.ay) { m.grow++; m.score++; m.ax = H.rnd(m.R, 0, 15); m.ay = H.rnd(m.R, 0, 15); }
+  if (level >= 4 && s.keyNow && s.key === 5) { m.start = 0; m.score = 0; }
+}
+const snakeColour = (x, y, m) => { const c = cellOf(m, x, y); return c === 2 ? YELLOW : c === 1 ? GREEN : null; };
+const appleHere = (x, y, m) => Math.floor(x / 4) === m.ax && Math.floor(y / 4) === m.ay;
+// ---------- «гравець» для перевірки: веде змійку до яблука, а потім навмисно закручується й врізається ----------
+const CW = {4: 2, 2: 3, 3: 1, 1: 4};
+function player(frames, crash) {
+  let held = 0, phase = 'eat', turns = 0, lastMoves = 0, waited = 0;
+  const want = m => {
+    if (phase === 'eat' && crash && m.n >= 5) { phase = 'loop'; turns = 0; lastMoves = m.moves; return CW[m.dir]; }
+    if (phase === 'loop') { if (m.hit) { phase = 'wait'; waited = 0; return held; } if (m.moves !== lastMoves && turns < 3) { turns++; lastMoves = m.moves; return CW[held]; } return held; }
+    if (phase === 'wait') { if (++waited === 10) { phase = 'eat'; return 5; } return held; }
+    const hx = m.gx[0], hy = m.gy[0]; let d = hx !== m.ax ? (m.ax > hx ? 4 : 3) : hy !== m.ay ? (m.ay > hy ? 2 : 1) : m.dir;
+    if (m.n > 1 && OPP[d] === m.dir) d = d <= 2 ? 4 : 2;
+    return d;
+  };
+  return Array.from({length: frames}, (_, i) => m => {
+    if (i === 0) { held = 0; phase = 'eat'; }
+    if (!m.n) return {key: held};
+    const d = want(m); if (d !== held) { held = d === 5 ? held : d; return {key: d, keyNow: 1}; } return {key: held};
+  });
+}
+const pressSeq = list => { let held = 0; const out = []; for (const a of list) { if (typeof a === 'number') for (let i = 0; i < a; i++) out.push({key: held}); else { held = a.k; out.push({key: held, keyNow: 1}); } } return out; };
+// ---------- готові шматки програм ----------
+const INIT = apple => S.when(S.cmp('EQ', S.mem('старт'), S.n(0)), S.layers([S.snakeStart(), S.store('старт', 1),
+  ...(apple ? [S.store('яблуко x', S.rnd(0, 15)), S.store('яблуко y', S.rnd(0, 15))] : [])]));
+const STEP = byKey => S.when(S.cmp('GT', S.t(), S.mem('крок')), S.layers([S.snakeStep(byKey ? S.sen('key') : S.dir('right')), S.store('крок', S.add(S.t(), 0.2))]));
+const EAT = () => S.when(S.and(S.cmp('EQ', S.snakeVal('x'), S.mem('яблуко x')), S.cmp('EQ', S.snakeVal('y'), S.mem('яблуко y'))),
+  S.layers([S.snakeGrow(), S.change('рахунок', 1), S.store('яблуко x', S.rnd(0, 15)), S.store('яблуко y', S.rnd(0, 15))]));
+const CELLV = v => S.ar('DIVIDE', v === 'x' ? S.x() : S.y(), S.n(4));
+const floor = a => ({block: {type: 'math_round', fields: {OP: 'ROUNDDOWN'}, inputs: {NUM: a}}});
+const APPLE = () => S.when(S.and(S.cmp('EQ', floor(CELLV('x')), S.mem('яблуко x')), S.cmp('EQ', floor(CELLV('y')), S.mem('яблуко y'))), S.set(S.pick('#ff0000')));
+const BODY = () => S.layers([S.when(S.cmp('EQ', S.snakeHere(), S.n(2)), S.set(S.pick('#ffff00'))), S.when(S.cmp('EQ', S.snakeHere(), S.n(1)), S.set(S.pick('#00ff00')))]);
+const OKNEW = () => S.when(S.key('ok'), S.layers([S.store('старт', 0), S.store('рахунок', 0)]));
+const CRASH = () => S.when(S.and(S.cmp('EQ', S.snakeVal('hit'), S.n(1)), S.cmp('GT', S.snakeHere(), S.n(0))), S.set(S.pick('#ff0000')));
+
+Efekty.start({lesson: 'a3-5', next: 'plan.html', nextTitle: 'план курсу', levels: [
+  {title: 'Змійка повзе', frame: true, snake: true, mems: ['старт', 'крок'], dt: 0.1,
+   trick: {id: 'zmiika', name: 'Малюємо змійку', what: 'Голова — жовта, тіло — зелене.', how: 'якщо 🐍 змійка тут = 2 — жовтий; якщо = 1 — зелений.'},
+   words: [{t: '🐍 змійка тут', c: '#2e9e44', d: 'Кожен піксель питає: що в моїй клітинці? 2 — голова, 1 — тіло, 0 — нічого. Клітинка — 4 × 4 пікселі, тож одна клітинка змійки — це 16 пікселів.',
+     demo: (x, y, t) => { const h = Math.floor(t * 5) % 16, cx = Math.floor(x / 4), cy = Math.floor(y / 4); return cy === 8 && cx === h ? YELLOW : cy === 8 && (cx === (h + 15) % 16 || cx === (h + 14) % 16) ? GREEN : BLACK; }},
+     {t: 'якщо час > крок', c: '#5b80a5', d: '«Крок» — коли змійці повзти наступного разу. Настав цей час — змійка робить крок, і ми запам\'ятовуємо: наступний — через 0,2 секунди. Так вона повзе 5 клітинок за секунду, а не 30.',
+     demo: (x, y, t) => x < (t % 1) * 64 && y > 56 ? (Math.floor(t * 5) % 2 ? YELLOW : GREEN) : BLACK}],
+   start: S.game(S.layers([INIT(false), STEP(false)]), null),
+   text: '«Кожен кадр» уже готовий: на старті — «змійка: почни», а кожні 0,2 секунди — крок праворуч. Тобі — намалювати її: <b>голова жовта</b>, <b>тіло зелене</b>. Змійка доповзе до краю — і вилізе з іншого боку.',
+   toolbox: ['when_set', 'here_head', 'here_body', 'k_snake_here', 'eq', 'num'],
+   model0, model: (m, s, t) => rules(m, s, t, 1),
+   target: (x, y, t, s, m) => snakeColour(x, y, m) || BLACK,
+   play: Array.from({length: 30}, () => ({})),
+   no: 'Поки не те. Два «якщо»: «🐍 змійка тут = 2» — жовтий; «🐍 змійка тут = 1» — зелений.',
+   hints: ['Візьми «якщо … фарбуй» з умовою «🐍 змійка тут = 2». Колір — жовтий.', 'Друге «якщо»: «🐍 змійка тут = 1». Колір — зелений.'],
+   solution: S.game(S.layers([INIT(false), STEP(false)]), BODY())},
+
+  {title: 'Кнопки', frame: true, snake: true, mems: ['старт', 'крок'], sensors: ['key', 'keyNow'], dt: 0.1,
+   words: [{t: '🐍 змійка: крок у бік 📡 кнопка', c: '#2e9e44', d: '«Кнопка» пам\'ятає, яку кнопку натиснули останньою: 1 ▲, 2 ▼, 3 ◀, 4 ▶. Змійка щоразу повзе туди. Натиснули ОК (5) — повзе, як і повзла.',
+     demo: (x, y, t) => { const k = Math.floor(t / 1.5) % 4, cx = Math.floor(x / 4), cy = Math.floor(y / 4); return cx >= 6 && cx <= 9 && cy >= 6 && cy <= 9 && [cy === 6, cx === 9, cy === 9, cx === 6][k] ? YELLOW : BLACK; }}],
+   start: S.game(S.layers([INIT(false), STEP(false)]), BODY()),
+   text: 'Тепер змійка слухається кнопок. У «Кожен кадр» заміни <b>праворуч</b> у блоці «змійка: крок у бік» на <b>📡 кнопка</b>. Пробуй: кнопки 🎮 під панеллю або стрілки. Назад, просто в себе, змійка не повертає.',
+   toolbox: ['snake_step_key', 'sen_key', 'k_dir', 'num'],
+   model0, model: (m, s, t) => rules(m, s, t, 2),
+   target: (x, y, t, s, m) => snakeColour(x, y, m) || BLACK,
+   play: pressSeq([6, {k: 2}, 7, {k: 3}, 9, {k: 1}, 7, {k: 2}, 5, {k: 5}, 6, {k: 4}, 8]),
+   no: 'Поки не те. У блоці «🐍 змійка: крок у бік» має стояти «📡 кнопка» замість «праворуч».',
+   hints: ['Знайди в «Кожен кадр» блок «🐍 змійка: крок у бік праворуч».', 'Витягни «праворуч» і вкинь на його місце «📡 кнопка».'],
+   solution: S.game(S.layers([INIT(false), STEP(true)]), BODY())},
+
+  {title: 'Яблуко', frame: true, snake: true, mems: ['старт', 'крок', 'рахунок', 'яблуко x', 'яблуко y'], sensors: ['key', 'keyNow'], dt: 0.1,
+   trick: {id: 'yabluko', name: 'Змійка їсть', what: 'Голова на яблуці — змійка росте, а яблуко з\'являється деінде.', how: 'якщо голова x = яблуко x і голова y = яблуко y — рости, рахунок + 1, нове яблуко.'},
+   words: [{t: 'x ÷ 4, округлити вниз', c: '#5b80a5', d: 'Клітинка пікселя: x ÷ 4, заокруглене вниз. Пікселі 0–3 — клітинка 0, 4–7 — клітинка 1, … 60–63 — клітинка 15. Яблуко в клітинці (яблуко x, яблуко y) — червоний квадратик 4 × 4.',
+     demo: (x, y, t) => { const a = Math.floor(t) % 16; return Math.floor(x / 4) === a && Math.floor(y / 4) === 5 ? RED : x % 4 === 0 && y % 16 === 0 ? [60, 60, 60] : BLACK; }}],
+   start: S.game(S.layers([INIT(true), STEP(true)]), BODY()),
+   text: 'На старті картина вже кладе яблуко у випадкову клітинку (<b>яблуко x</b>, <b>яблуко y</b>). Намалюй його <b>червоним</b> — останнім правилом у «Кожен піксель». А в «Кожен кадр», <b>під</b> кроком змійки: якщо голова x = яблуко x і голова y = яблуко y — змійка: рости, рахунок + 1, і нове яблуко: яблуко x і яблуко y — випадкові від 0 до 15.',
+   toolbox: ['when_set', 'apple_here', 'when', 'eat_cond', 'snake_grow', 'change_score_1', 'apple_x_rnd', 'apple_y_rnd', 'k_snake_val', 'num'],
+   model0, model: (m, s, t) => rules(m, s, t, 3),
+   target: (x, y, t, s, m) => appleHere(x, y, m) ? RED : snakeColour(x, y, m) || BLACK,
+   play: player(110, false),
+   no: 'Поки не те. Яблуко — «якщо (x ÷ 4 ↓) = яблуко x і (y ÷ 4 ↓) = яблуко y» — червоний. Їжа — «якщо голова x = яблуко x і голова y = яблуко y»: рости, рахунок + 1, нове яблуко x і y.',
+   hints: ['У «Кожен піксель», у самий низ: «якщо» з готовою умовою про яблуко — фарбуй у червоний.', 'У «Кожен кадр», у самий низ: «якщо голова x = яблуко x і голова y = яблуко y».', 'Усередину: «🐍 змійка: рости», «зміни рахунок на 1», «запам\'ятай яблуко x = випадкове від 0 до 15», те саме для яблуко y.'],
+   solution: S.game(S.layers([INIT(true), STEP(true), EAT()]), S.layers([BODY(), APPLE()]))},
+
+  {title: 'Врізалась!', frame: true, snake: true, mems: ['старт', 'крок', 'рахунок', 'яблуко x', 'яблуко y'], sensors: ['key', 'keyNow'], dt: 0.1,
+   trick: {id: 'zmiika-hra', name: 'Змійка', what: 'Ціла гра: рахунок, кінець гри й нова гра кнопкою ОК.', how: 'якщо 🐍 врізалась = 1 — змійка червона; ОК — старт = 0, рахунок = 0.'},
+   start: S.game(S.layers([INIT(true), STEP(true), EAT()]), S.layers([BODY(), APPLE()])),
+   text: 'Змійка наповзла на себе — вона зупиняється, і гра скінчилась. Покажи це: якщо <b>🐍 врізалась = 1</b> і <b>змійка тут &gt; 0</b> — фарбуй у червоний (уся змійка стане червоною). Напиши рахунок: білим, ×2, праворуч на 2, вниз на 2. І нова гра: щойно натиснули <b>ОК</b> — запам\'ятай старт = 0 і рахунок = 0.',
+   toolbox: ['when_set', 'hit_cond', 'here_body', 'and', 'gt', 'k_snake_here', 'k_snake_val', 'digits_score2', 'when_ok', 'store_start0', 'store_score0', 'num'],
+   model0, model: (m, s, t) => rules(m, s, t, 4),
+   target: (x, y, t, s, m) => { if (H.digits(m.score, x, y, 2, 2, 2)) return WHITE; if (m.hit && cellOf(m, x, y)) return RED; return appleHere(x, y, m) ? RED : snakeColour(x, y, m) || BLACK; },
+   play: player(170, true),
+   no: 'Поки не те. Перевір три речі: червона змійка, коли «🐍 врізалась = 1 і змійка тут > 0»; рахунок угорі ліворуч (×2, праворуч 2, вниз 2); ОК — «старт = 0» і «рахунок = 0».',
+   hints: ['У «Кожен піксель», унизу: «якщо 🐍 врізалась = 1 і 🐍 змійка тут > 0» — фарбуй у червоний.', 'Ще нижче — «напиши число рахунок»: ×2, праворуч на 2, вниз на 2, білим.', 'У «Кожен кадр», у самий низ: «якщо 🎮 щойно натиснули ОК» — «запам\'ятай старт = 0» і «запам\'ятай рахунок = 0».'],
+   solution: S.game(S.layers([INIT(true), STEP(true), EAT(), OKNEW()]), S.layers([BODY(), APPLE(), CRASH(), S.digits(S.mem('рахунок'), 2, 2, 2, '#ffffff')]))},
+
+  {title: 'Моя змійка', frame: true, free: true, snake: true, mems: ['старт', 'крок', 'рахунок', 'рекорд', 'яблуко x', 'яблуко y'], sensors: ['key', 'keyNow', 'move', 'moveNow', 'clapNow'],
+   start: S.game(S.layers([INIT(true), STEP(true), EAT(), OKNEW()]), S.layers([BODY(), APPLE(), CRASH(), S.digits(S.mem('рахунок'), 2, 2, 2, '#ffffff')])),
+   text: 'Зроби свою змійку! Ідеї: змійка кольору веселки; швидшає з кожним яблуком (крок = час + 0,2 − рахунок × 0,01); рекорд, який картина пам\'ятає після вимкнення; керувати помахами руки (📡 останній помах замість 📡 кнопка). Надішли на картину й грай з пульта!',
+   toolbox: ['when', 'when_set', 'ifelse_set', 'snake_step_key', 'snake_grow', 'snake_start', 'eat_cond', 'apple_here', 'hit_cond', 'step_time', 'store_step_next', 'apple_x_rnd', 'apple_y_rnd', 'change_score_1', 'store_score0', 'store_start0',
+     'when_ok', 'score_gt_rec', 'store_rec', 'digits_score2', 'digits_rec', 'k_snake_here', 'k_snake_val', 'here_head', 'here_body', 'sen_key', 'sen_move', 'k_set_rainbow', 'add', 'sub', 'mul', 'eq', 'gt', 'and', 'k_x', 'k_y', 'k_t', 'num']}
+]});
+</script>
+</body>
+</html>

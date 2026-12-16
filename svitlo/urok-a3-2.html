@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А3.2. Пісочний годинник</title>
+<meta name="description" content="Секундомір і таймер на світловій панелі: картина запам'ятовує мить старту й показує, скільки часу минуло.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261216b">
+</head>
+<body data-lesson="a3-2">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А3.2</div>
+  <h1>Пісочний годинник</h1>
+  <p>Блок <b>«час»</b> ти вже знаєш: він каже, скільки секунд іде ефект. А як дізнатися, скільки минуло <b>від натискання кнопки</b>? Треба запам'ятати мить старту — і щоразу рахувати <b>час − старт</b>.</p>
+  <p>Сьогодні картина стане секундоміром, а потім — пісочним годинником на <b>10 секунд</b>: пісок насипається знизу, а коли час вийде — панель стає червоною.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a3-1.html">← Урок А3.1</a><a href="urok-a3-3.html">Урок А3.3 →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261216b"></script>
+<script src="../assets/efekty.js?v=20261216b"></script>
+<script>
+const S = Efekty.S, H = Efekty.H, F = Math.fround;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], YELLOW = [255, 255, 0], RED = [255, 0, 0];
+const press = k => ({key: k, keyNow: 1}), quiet = n => Array.from({length: n}, () => ({}));
+// Зразок рахує так само, як картина: 32-бітні числа, «старт» — мить першого кадру або натискання ОК
+const begin = (m, s, t) => { if (m.start === 0) m.start = t; if (s.keyNow && s.key === 5) m.start = t; };
+const gone = (m, t) => F(t - m.start);                                       // скільки секунд минуло
+const sand = (y, e) => y > F(63 - F(e * 6));                                 // пісок: за 10 секунд — 60 рядків
+// готові блоки для «Кожен кадр»: старт у першому кадрі й заново на ОК
+const ELAPSED = () => S.sub(S.t(), S.mem('старт'));
+const FRAME1 = () => S.when(S.cmp('EQ', S.mem('старт'), S.n(0)), S.store('старт', S.t()));
+const FRAME2 = () => S.layers([FRAME1(), S.when(S.key('ok'), S.store('старт', S.t()))]);
+const SAND = () => S.when(S.cmp('GT', S.y(), S.sub(63, S.mul(ELAPSED(), 6))), S.set(S.pick('#ffff00')));
+
+Efekty.start({lesson: 'a3-2', next: 'urok-a3-3.html', nextTitle: 'урок А3.3 «Вгадай число»', levels: [
+  {title: 'Секундомір', frame: true, mems: ['старт'], dt: 0.5,
+   trick: {id: 'sekundomir', name: 'Секундомір', what: 'Картина показує, скільки секунд минуло від старту.', how: 'якщо старт = 0 — запам\'ятай старт = час; напиши число час − старт.'},
+   words: [{t: 'запам\'ятай старт = час', c: '#f08c1a', d: 'Картина записує в пам\'ять, котра зараз секунда. Потім «час» росте далі, а «старт» лишається. Тоді час − старт — скільки секунд минуло від старту.',
+     demo: (x, y, t) => H.digits(Math.floor(t % 10), x, y, 26, 22, 4) ? WHITE : BLACK}],
+   text: 'Зроби секундомір. У <b>«Кожен кадр»</b>: якщо старт = 0 (ще нічого не запам\'ятали) — запам\'ятай старт = час. У <b>«Кожен піксель»</b>: напиши число <b>час − старт</b>, білим, ×4, праворуч на 18, вниз на 22. Число саме відкидає дробову частину: 3,7 секунди — це 3.',
+   toolbox: ['when', 'start_eq0', 'store_start_t', 'digits_elapsed', 't_minus_start', 'mem_start', 'k_t', 'num'],
+   model0: () => ({start: 0}), model: (m, s, t) => { if (m.start === 0) m.start = t; },
+   target: (x, y, t, s, m) => H.digits(gone(m, t), x, y, 18, 22, 4) ? WHITE : BLACK,
+   play: quiet(14),
+   no: 'Поки не те. Число має починатися з 0 і рости на 1 щосекунди. Перевір: у «Кожен кадр» — «якщо старт = 0 — запам\'ятай старт = час», а число — «час − старт».',
+   hints: ['Візьми «якщо» і постав у нього умову «старт = 0». Усе — у помаранчевий «Кожен кадр».', 'Усередину «якщо» — «запам\'ятай старт = час».', 'У жовтий «Кожен піксель» — «напиши число час − старт»: ×4, праворуч на 18, вниз на 22, білим.'],
+   solution: S.game(FRAME1(), S.digits(ELAPSED(), 18, 22, 4, '#ffffff'))},
+
+  {title: 'Знову з нуля', frame: true, mems: ['старт'], sensors: ['key', 'keyNow'], dt: 0.5,
+   words: [{t: '🎮 щойно натиснули ОК', c: '#2a9d8f', d: 'Натиснули ОК — запам\'ятовуємо новий старт. Тоді час − старт знову 0, і секундомір рахує з нуля.',
+     demo: (x, y, t) => H.digits(Math.floor(t % 4), x, y, 26, 22, 4) ? WHITE : BLACK}],
+   start: S.game(FRAME1(), S.digits(ELAPSED(), 18, 22, 4, '#ffffff')),
+   text: 'Секундомір уже є. Додай кнопку: натиснули <b>ОК</b> — рахуй знову з нуля. Тут ОК — кнопка 🎮 під панеллю або Enter.',
+   toolbox: ['when_ok', 'store_start_t', 'k_key_ok', 'when', 'start_eq0', 'digits_elapsed', 't_minus_start', 'mem_start', 'k_t', 'num'],
+   model0: () => ({start: 0}), model: begin,
+   target: (x, y, t, s, m) => H.digits(gone(m, t), x, y, 18, 22, 4) ? WHITE : BLACK,
+   play: [...quiet(6), press(5), ...quiet(5), press(1), ...quiet(3), press(5), ...quiet(4)],
+   no: 'Поки не те. Після ОК число має стати 0 і рахувати знову. Додай у «Кожен кадр»: якщо 🎮 щойно натиснули ОК — запам\'ятай старт = час.',
+   hints: ['Візьми «якщо 🎮 щойно натиснули ОК» і постав у «Кожен кадр».', 'Усередину — «запам\'ятай старт = час». Старе «якщо старт = 0» не прибирай.'],
+   solution: S.game(FRAME2(), S.digits(ELAPSED(), 18, 22, 4, '#ffffff'))},
+
+  {title: 'Пісок', frame: true, mems: ['старт'], sensors: ['key', 'keyNow'], dt: 0.5,
+   trick: {id: 'pisok', name: 'Пісок насипається', what: 'Смуга росте знизу вгору, поки йде час.', how: 'якщо y > 63 − (час − старт) × 6 — фарбуй.'},
+   words: [{t: 'y > 63 − (час − старт) × 6', c: '#5b67a5', d: 'На старті: y > 63 — жодного рядка, піску немає. Через 1 секунду: y > 57 — 6 нижніх рядків. Через 10 секунд: y > 3 — майже вся панель.',
+     demo: (x, y, t) => sand(y, t % 11) ? YELLOW : BLACK}],
+   start: S.game(FRAME2(), null),
+   text: 'Тепер замість цифр — <b>пісок</b>. Жовтий пісок насипається знизу: кожна секунда — ще <b>6 рядків</b>. За 10 секунд пісок дійде майже до верху. ОК — пісок зникає, і все спочатку. «Кожен кадр» уже готовий.',
+   toolbox: ['when_set', 'y_gt_sand', 'gt', 'sub', 'mul', 't_minus_start', 'k_y', 'mem_start', 'k_t', 'num'],
+   model0: () => ({start: 0}), model: begin,
+   target: (x, y, t, s, m) => sand(y, gone(m, t)) ? YELLOW : BLACK,
+   play: [...quiet(9), press(5), ...quiet(8)],
+   no: 'Поки не збігається. Умова: y > 63 − (час − старт) × 6. Так — жовтий.',
+   hints: ['Візьми «якщо … фарбуй» і постав у «Кожен піксель».', 'Умова вже зібрана: «y > 63 − (час − старт) × 6».', 'Колір — жовтий.'],
+   solution: S.game(FRAME2(), SAND())},
+
+  {title: 'Час вийшов', frame: true, mems: ['старт'], sensors: ['key', 'keyNow'], dt: 0.5,
+   trick: {id: 'chas-vyishov', name: 'Таймер', what: 'Минуло 10 секунд — панель подає сигнал.', how: 'якщо час − старт > 10 — фарбуй у червоний.'},
+   start: S.game(FRAME2(), SAND()),
+   text: 'Пісок уже сиплеться. Додай сигнал: коли минуло <b>більше 10 секунд</b>, уся панель стає <b>червоною</b>. ОК — і годинник знову спочатку.',
+   toolbox: ['when_set', 'elapsed_gt', 'ifelse_set', 'gt', 't_minus_start', 'mem_start', 'k_t', 'num'],
+   model0: () => ({start: 0}), model: begin,
+   target: (x, y, t, s, m) => gone(m, t) > 10 ? RED : sand(y, gone(m, t)) ? YELLOW : BLACK,
+   play: [...quiet(26), press(5), ...quiet(6)],
+   no: 'Поки не те. Через 10 секунд уся панель має бути червоною. Червоне правило постав нижче за пісок — тоді воно малює поверх.',
+   hints: ['Візьми ще одне «якщо … фарбуй» і постав його під правилом піску.', 'Умова: «час − старт > 10».', 'Колір — червоний.'],
+   solution: S.game(FRAME2(), S.layers([SAND(), S.when(S.cmp('GT', ELAPSED(), S.n(10)), S.set(S.pick('#ff0000')))]))},
+
+  {title: 'Мій таймер', frame: true, free: true, mems: ['старт', 'число'], sensors: ['clapNow', 'key', 'keyNow'],
+   start: S.game(FRAME2(), null),
+   text: 'Зроби свій таймер! Ідеї: пісок кольору веселки; довгий таймер: × 1 замість × 6 — це 1 хвилина, × 0,5 — 2 хвилини, якраз щоб чистити зуби; старт оплеском замість ОК; цифри поверх піску; після кінця — блимає. Надішли на картину — і в тебе є справжній таймер на стіні!',
+   toolbox: ['when_ok', 'when_clap', 'store_start_t', 'when', 'start_eq0', 'when_set', 'ifelse_set', 'y_gt_sand', 'elapsed_gt', 'digits_elapsed', 'k_digits', 't_minus_start', 'mem_start',
+     'k_set_rainbow', 'k_blink', 'k_rect', 'gt', 'lt', 'and', 'sub', 'mul', 'add', 'k_x', 'k_y', 'k_t', 'num']}
+]});
+</script>
+</body>
+</html>

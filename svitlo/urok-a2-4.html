@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/lesson.css">
-<link rel="stylesheet" href="../assets/efekty.css?v=20261216a">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261216b">
 </head>
 <body data-lesson="a2-4">
 <main class="wide">
@@ -21,14 +21,14 @@
 </header>
 <div id="lab" style="display:grid;gap:16px"></div>
 
-<nav class="lnav narrow"><a href="urok-a2-3.html">← Урок А2.3</a><a href="plan.html">Що ми будуємо →</a></nav>
+<nav class="lnav narrow"><a href="urok-a2-3.html">← Урок А2.3</a><a href="urok-a3-1.html">Урок А3.1 →</a></nav>
 </main>
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
-<script src="../assets/efekt-vm.js?v=20261216a"></script>
-<script src="../assets/efekty.js?v=20261216a"></script>
+<script src="../assets/efekt-vm.js?v=20261216b"></script>
+<script src="../assets/efekty.js?v=20261216b"></script>
 <script>
 const S = Efekty.S;
 const BLACK = [0, 0, 0], GREEN = [0, 255, 0], RED = [255, 0, 0], YELLOW = [255, 255, 0];
@@ -36,7 +36,7 @@ const D = {up: 1, down: 2, left: 3, right: 4};
 const box = (x, y, x1, x2, y1, y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
 const M = (move, o) => ({s: Object.assign({move, moveAgo: 0.5}, o || {})});
 
-Efekty.start({lesson: 'a2-4', levels: [
+Efekty.start({lesson: 'a2-4', next: 'urok-a3-1.html', nextTitle: 'урок А3.1 «Рахунок»', levels: [
   {title: 'Куди махнули', sensors: ['move'],
    trick: {id: 'kudy', name: 'Колір від помаху', what: 'Махнула праворуч — панель зелена, в інший бік — червона.', how: 'якщо «останній помах» = праворуч — зелений, інакше — червоний.'},
    words: [{t: '📡 останній помах', c: '#2a9d8f', d: 'Куди востаннє махнули рукою: праворуч, ліворуч, угору або вниз. Порівнюй його з бірюзовим блоком напрямку: «останній помах = праворуч». Тут помахи по черзі: праворуч — зелена половина, ліворуч — червона.',

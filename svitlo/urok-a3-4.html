@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А3.4. Запам'ятай послідовність</title>
+<meta name="description" content="Гра на пам'ять: світлова панель показує послідовність боків, а ти повторюєш її кнопками. Щоразу на один крок довше.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261216b">
+</head>
+<body data-lesson="a3-4">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А3.4</div>
+  <h1>Запам'ятай послідовність</h1>
+  <p>Гра на пам'ять: картина по черзі засвічує боки — <b>верх</b>, <b>низ</b>, <b>ліво</b>, <b>право</b>. Ти дивишся, запам'ятовуєш і повторюєш кнопками <b>▲ ▼ ◀ ▶</b>. Вийшло — наступного разу послідовність на один крок довша!</p>
+  <p>Як картина пам'ятає довгу послідовність, якщо в неї лише кілька чисел пам'яті? Хитрість: уся послідовність «захована» в одному числі <b>загадане</b>. Блок <b>«напрямок № …»</b> дістає з нього будь-який крок.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a3-3.html">← Урок А3.3</a><a href="urok-a3-5.html">Урок А3.5 →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261216b"></script>
+<script src="../assets/efekty.js?v=20261216b"></script>
+<script>
+const S = Efekty.S, H = Efekty.H, V = EfektVM, F = Math.fround;
+const BLACK = [0, 0, 0], WHITE = [255, 255, 255], RED = [255, 0, 0], GREEN = [0, 255, 0];
+const rgb = c => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+const sideAt = (d, x, y) => { const c = V.side(d, x, y); return c < 0 ? null : rgb(c); };
+const press = k => ({key: k, keyNow: 1}), quiet = n => Array.from({length: n}, () => ({}));
+const right = m => press(V.seqDir(m.secret, m.move)), wrong = m => press(V.seqDir(m.secret, m.move) % 4 + 1);   // правильна й неправильна кнопка
+// Зразок гри — ті самі правила, що в розв'язку, у тому самому порядку
+const gone = (m, t) => F(t - m.start);
+const showing = (m, t) => { const e = gone(m, t); return e < m.len && F(e % 1) < 0.7; };
+const init = (m, t) => { if (m.secret === 0) { m.secret = H.rnd(m.R, 1, 1000); m.len = 4; m.start = t; m.mode = 0; m.move = 0; } };
+const okKey = (m, s) => { if (s.keyNow && s.key === 5) m.secret = 0; };
+const turn = (m, s, t, grow) => {
+  if (m.mode === 0 && gone(m, t) > m.len) { m.mode = 1; m.move = 0; }
+  if (m.mode === 1 && s.keyNow) {
+    if (s.key === V.seqDir(m.secret, m.move)) { m.move++; if (grow && m.move === m.len) { m.len++; m.mode = 0; m.start = t; } }
+    else { m.mode = 2; m.start = t; }
+  }
+};
+const model0 = R => ({secret: 0, len: 0, start: 0, mode: 0, move: 0, R});
+const show = (x, y, t, m) => showing(m, t) ? sideAt(V.seqDir(m.secret, Math.floor(gone(m, t))), x, y) : null;
+const play3 = (x, y, t, s, m) => { let c = show(x, y, t, m) || BLACK;
+  if (m.mode === 1) c = sideAt(s.key, x, y) || c;
+  if (m.mode === 1 && m.move === m.len) c = GREEN;
+  if (m.mode === 2) c = RED;
+  return c; };
+// готові шматки програм
+const T0 = () => S.sub(S.t(), S.mem('старт'));
+const AND = (a, b) => S.and(a, b), EQ = (n, v) => S.cmp('EQ', S.mem(n), typeof v === 'number' ? S.n(v) : v);
+const INIT = () => S.when(EQ('загадане', 0), S.layers([S.store('загадане', S.rnd(1, 1000)), S.store('число', 4), S.store('старт', S.t()), S.store('крок', 0), S.store('хід', 0)]));
+const OK = () => S.when(S.key('ok'), S.store('загадане', 0));
+const SHOW = () => S.when(AND(S.cmp('LT', T0(), S.mem('число')), S.cmp('LT', S.mod(T0(), 1), S.n(0.7))), S.side(S.seq(T0())));
+const PIX3 = () => S.layers([SHOW(), S.when(EQ('крок', 1), S.side(S.sen('key'))), S.when(AND(EQ('крок', 1), EQ('хід', S.mem('число'))), S.set(S.pick('#00ff00'))), S.when(EQ('крок', 2), S.set(S.pick('#ff0000')))]);
+const SHOW_OVER = () => S.when(AND(EQ('крок', 0), S.cmp('GT', T0(), S.mem('число'))), S.layers([S.store('крок', 1), S.store('хід', 0)]));
+const PRESS = grow => S.when(AND(EQ('крок', 1), S.ev('keyNow')), S.ifelse(S.cmp('EQ', S.sen('key'), S.seq(S.mem('хід'))),
+  S.layers([S.change('хід', 1), ...(grow ? [S.when(EQ('хід', S.mem('число')), S.layers([S.change('число', 1), S.store('крок', 0), S.store('старт', S.t())]))] : [])]),
+  S.layers([S.store('крок', 2), S.store('старт', S.t())])));
+const MEMS = ['загадане', 'число', 'крок', 'хід', 'старт'];
+
+Efekty.start({lesson: 'a3-4', next: 'urok-a3-5.html', nextTitle: 'урок А3.5 «Змійка»', levels: [
+  {title: 'Чотири боки', sensors: ['key', 'keyNow'],
+   words: [{t: 'засвіти бік', c: '#c2185b', d: 'Число 1 — верх жовтий, 2 — низ синій, 3 — ліво зелене, 4 — право червоне. Так само пронумеровані кнопки пульта: ▲ — 1, ▼ — 2, ◀ — 3, ▶ — 4. Інші числа нічого не засвічують.',
+     demo: (x, y, t) => sideAt(Math.floor(t) % 4 + 1, x, y) || BLACK}],
+   text: 'Нова фарба — <b>«засвіти бік»</b>: смуга 16 пікселів завширшки біля одного краю панелі. Засвіти той бік, кнопку якого натиснули останньою: «засвіти бік 📡 кнопка». Спробуй кнопки 🎮 під панеллю або стрілки.',
+   toolbox: ['side_key', 'k_side', 'sen_key', 'num'],
+   target: (x, y, t, s) => sideAt(s.key, x, y) || BLACK,
+   cases: [{s: {}}, {s: {key: 1}}, {s: {key: 2}}, {s: {key: 3}}, {s: {key: 4}}, {s: {key: 5}}],
+   no: 'Поки не те. Постав у «Кожен піксель» блок «засвіти бік 📡 кнопка».',
+   hints: ['Перетягни «засвіти бік 📡 кнопка» у жовтий «Кожен піксель».'],
+   solution: S.side(S.sen('key'))},
+
+  {title: 'Картина показує', frame: true, mems: MEMS, hide: ['загадане'], sensors: ['key', 'keyNow'], dt: 0.25,
+   trick: {id: 'pokazuie', name: 'Показ послідовності', what: 'Картина по черзі засвічує боки — щосекунди наступний крок.', how: 'якщо час − старт < число і остача (час − старт) на 1 < 0,7 — засвіти бік напрямок № (час − старт).'},
+   words: [{t: 'напрямок № …', c: '#f08c1a', d: 'Дістає крок секретної послідовності: № 0 — перший, № 1 — другий… Відповідь — 1, 2, 3 або 4, як номер боку. Інше «загадане» — зовсім інша послідовність.',
+     demo: (x, y, t) => F(t % 1) < 0.7 ? sideAt(V.seqDir(573, Math.floor(t) % 6), x, y) || BLACK : BLACK},
+     {t: 'остача (час − старт) на 1 < 0,7', c: '#5b80a5', d: 'Остача на 1 — дробова частина: 2,4 → 0,4. Перші 0,7 секунди кожного кроку бік світиться, а 0,3 секунди — темно. Тоді два однакові кроки поспіль видно як два спалахи.',
+     demo: (x, y, t) => F(t % 1) < 0.7 && y >= 48 ? [0, 0, 255] : BLACK}],
+   start: S.game(S.layers([INIT(), OK()]), null),
+   text: '«Кожен кадр» уже загадує послідовність з <b>4 кроків</b> і запам\'ятовує старт. Покажи її: кожна секунда — новий крок. Поки <b>час − старт &lt; число</b> і перші 0,7 секунди кожного кроку — засвіти бік <b>напрямок № (час − старт)</b>. ОК — нова послідовність.',
+   toolbox: ['when', 'show_cond', 'side_seq', 'k_side', 'k_seq', 't_minus_start', 'mem_len', 'lt', 'and', 'num'],
+   model0, model: (m, s, t) => { init(m, t); okKey(m, s); },
+   target: (x, y, t, s, m) => show(x, y, t, m) || BLACK,
+   play: [...quiet(22), press(5), ...quiet(18)],
+   no: 'Поки не те. Умова: «час − старт < число» і «остача (час − старт) на 1 < 0,7». Тоді — «засвіти бік напрямок № (час − старт)».',
+   hints: ['Візьми «якщо» і постав у «Кожен піксель».', 'У «якщо» — готова умова «час − старт < число і остача … < 0,7».', 'Усередину — «засвіти бік напрямок № (час − старт)».'],
+   solution: S.game(S.layers([INIT(), OK()]), SHOW())},
+
+  {title: 'Твоя черга', frame: true, mems: MEMS, hide: ['загадане'], sensors: ['key', 'keyNow'], dt: 0.25,
+   trick: {id: 'tvoia-cherha', name: 'Перевірка кроку', what: 'Картина звіряє кожну натиснуту кнопку з послідовністю.', how: 'якщо кнопка = напрямок № хід — зміни хід на 1, інакше — крок = 2 (помилка).'},
+   words: [{t: 'крок і хід', c: '#f08c1a', d: '«Крок» — що зараз у грі: 0 — картина показує, 1 — ти повторюєш, 2 — помилка. «Хід» — скільки кнопок ти вже натиснула правильно; він же — номер кроку, який треба натиснути зараз.',
+     demo: (x, y, t) => { const k = Math.floor(t / 2) % 3; return k === 2 ? (y < 8 ? RED : BLACK) : k === 1 ? (y < 8 ? GREEN : BLACK) : (y < 8 && F(t % 1) < 0.7 ? [255, 255, 0] : BLACK); }}],
+   start: S.game(S.layers([INIT(), OK()]), PIX3()),
+   text: 'Малюнки вже готові: показ, твої натискання, <b>зелений</b> — повторила все, <b>червоний</b> — помилка. Тобі — «мозок» гри у «Кожен кадр». Перше: коли показ закінчився (крок = 0 і час − старт &gt; число) — запам\'ятай крок = 1 і хід = 0. Друге: коли крок = 1 і щойно натиснули кнопку — якщо кнопка = напрямок № хід, зміни хід на 1, інакше — крок = 2 і старт = час.',
+   toolbox: ['when', 'ifelse', 'show_over', 'turn_press', 'key_eq_seq', 'store_mode', 'store_move0', 'change_move', 'store_start_t', 'seq_move', 'mem_mode', 'mode_eq', 'num'],
+   model0, model: (m, s, t) => { init(m, t); okKey(m, s); turn(m, s, t, false); },
+   target: play3,
+   play: [...quiet(3), press(2), ...quiet(16), right, {}, right, {}, right, {}, right, {}, wrong, {}, {}, press(5), ...quiet(6),
+     ...quiet(12), right, {}, wrong, {}, {}],
+   no: 'Поки не те. Перевір: показ закінчився — «крок = 1» і «хід = 0»; кнопка = напрямок № хід — «зміни хід на 1»; інакше — «крок = 2» і «старт = час». Усе — у «Кожен кадр».',
+   hints: ['Перше «якщо» з умовою «крок = 0 і час − старт > число». Усередину — «запам\'ятай крок = 1» і «запам\'ятай хід = 0».', 'Друге «якщо» з умовою «крок = 1 і 📡 щойно натиснули кнопку». Усередину — «якщо … інакше».', 'Умова «якщо … інакше»: «📡 кнопка = напрямок № хід». У «виконати» — «зміни хід на 1».', 'В «інакше» — «запам\'ятай крок = 2» і «запам\'ятай старт = час».'],
+   solution: S.game(S.layers([INIT(), OK(), SHOW_OVER(), PRESS(false)]), PIX3())},
+
+  {title: 'Довше й довше', frame: true, mems: MEMS, hide: ['загадане'], sensors: ['key', 'keyNow'], dt: 0.25,
+   trick: {id: 'poslidovnist', name: 'Запам\'ятай послідовність', what: 'Повторила все — картина показує ту саму послідовність на крок довшу. Помилка — нова гра.', how: 'якщо хід = число — зміни число на 1, крок = 0, старт = час; якщо крок = 2 і час − старт > 2 — загадане = 0.'},
+   start: S.game(S.layers([INIT(), OK(), SHOW_OVER(), PRESS(false)]), PIX3()),
+   text: 'Зробімо гру безкінечною. Повторила все (<b>хід = число</b>) — <b>зміни число на 1</b>, запам\'ятай крок = 0 і старт = час: картина покаже ту саму послідовність, але на крок довшу. Постав це <b>одразу після</b> «зміни хід на 1». Помилка — через 2 секунди нова гра: якщо крок = 2 і час − старт &gt; 2 — запам\'ятай загадане = 0. І напиши довжину «число» посередині: білим, ×2, праворуч на 25, вниз на 27.',
+   toolbox: ['when', 'turn_done', 'change_len', 'store_mode', 'store_start_t', 'oops_over', 'store_secret0', 'digits_len', 'mem_len', 'mem_mode', 'eq', 'num'],
+   model0, model: (m, s, t) => { init(m, t); okKey(m, s); turn(m, s, t, true); if (m.mode === 2 && gone(m, t) > 2) m.secret = 0; },
+   target: (x, y, t, s, m) => H.digits(m.len, x, y, 25, 27, 2) ? WHITE : play3(x, y, t, s, m),
+   play: [...quiet(20), right, {}, right, {}, right, {}, right, {}, ...quiet(23), right, {}, right, {}, wrong, ...quiet(12)],
+   no: 'Поки не те. Усередині «якщо кнопка = напрямок № хід», під «зміни хід на 1», — «якщо хід = число»: зміни число на 1, крок = 0, старт = час. Окремо внизу — «якщо крок = 2 і час − старт > 2»: загадане = 0. І число посередині.',
+   hints: ['Знайди «зміни хід на 1». Під нього, у те саме «виконати», постав «якщо хід = число».', 'Усередину: «зміни число на 1», «запам\'ятай крок = 0», «запам\'ятай старт = час».', 'Окреме «якщо» в самому низу «Кожен кадр»: «крок = 2 і час − старт > 2» — «запам\'ятай загадане = 0».', 'У «Кожен піксель» унизу — «напиши число число»: ×2, праворуч на 25, вниз на 27, білим.'],
+   solution: S.game(S.layers([INIT(), OK(), SHOW_OVER(), PRESS(true), S.when(AND(EQ('крок', 2), S.cmp('GT', T0(), S.n(2))), S.store('загадане', 0))]),
+     S.layers([PIX3(), S.digits(S.mem('число'), 25, 27, 2, '#ffffff')]))},
+
+  {title: 'Моя гра на пам\'ять', frame: true, free: true, mems: MEMS.concat(['рекорд']), hide: ['загадане'], sensors: ['key', 'keyNow', 'move', 'moveNow', 'clapNow'],
+   start: S.game(S.layers([INIT(), OK(), SHOW_OVER(), PRESS(true), S.when(AND(EQ('крок', 2), S.cmp('GT', T0(), S.n(2))), S.store('загадане', 0))]),
+     S.layers([PIX3(), S.digits(S.mem('число'), 25, 27, 2, '#ffffff')])),
+   text: 'Зміни гру по-своєму! Ідеї: повторювати <b>помахами руки</b> над картиною (📡 щойно махнули й 📡 останній помах замість кнопки); рекорд — найдовша послідовність; швидший показ (час − старт × 2); почати не з 4 кроків, а з 2.',
+   toolbox: ['when', 'ifelse', 'ev_key', 'show_over', 'turn_press', 'turn_done', 'oops_over', 'key_eq_seq', 'store_mode', 'store_move0', 'change_move', 'change_len', 'store_start_t', 'store_secret0',
+     'seq_move', 'k_seq', 'side_seq', 'side_key', 'k_side', 'digits_len', 'k_digits', 'mem_len', 'mem_mode', 'mem_rec', 'sen_move', 'sen_key', 'k_dir', 'eq', 'gt', 'lt', 'and', 'sub', 'mul', 'k_t', 'num']}
+]});
+</script>
+</body>
+</html>

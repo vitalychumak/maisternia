@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Урок А3.3. Вгадай число</title>
+<meta name="description" content="Гра «Вгадай число» голосом: картина загадує число від 1 до 100 і підказує кольором — більше чи менше.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/efekty.css?v=20261216b">
+</head>
+<body data-lesson="a3-3">
+<main class="wide">
+<header class="narrow">
+  <a href="plan.html" class="back">← Що ми будуємо</a>
+  <div class="eyebrow">Веселка на стіні · Урок А3.3</div>
+  <h1>Вгадай число</h1>
+  <p>Картина загадує число від <b>1 до 100</b>, а ти вгадуєш — <b>голосом</b>! Скажи «п'ятдесят» — і картина підкаже кольором: <b>синій</b> — бери більше, <b>червоний</b> — бери менше, <b>зелений</b> — вгадала.</p>
+  <p>Говорити треба сторінці уроку: натисни <b>🎤 Скажи число</b> під панеллю. Якщо пульт картини відкритий (кнопкою «Надіслати на картину»), число полетить і на картину.</p>
+</header>
+<div id="lab" style="display:grid;gap:16px"></div>
+
+<nav class="lnav narrow"><a href="urok-a3-2.html">← Урок А3.2</a><a href="urok-a3-4.html">Урок А3.4 →</a></nav>
+</main>
+<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://unpkg.com/blockly@10.4.3/msg/uk.js"></script>
+<script src="../assets/efekt-vm.js?v=20261216b"></script>
+<script src="../assets/efekty.js?v=20261216b"></script>
+<script>
+const S = Efekty.S, H = Efekty.H;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], YELLOW = [255, 255, 0], RED = [255, 0, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 255];
+// кожне сказане число лишається в «сказане число», поки не скажуть інше — як на картині
+const game = list => { const out = []; let said = 0;
+  for (const a of list) { if (a === 'ok') { out.push({said, key: 5, keyNow: 1}, {said}); continue; }
+    if (typeof a === 'function') out.push(m => { said = a(m); return {said, saidNow: 1}; }, () => ({said}));
+    else { said = a; out.push({said, saidNow: 1}, {said}); } }
+  return [{}].concat(out); };
+const bar = (y, m) => y >= 48 ? (m.guess < m.secret ? BLUE : m.guess > m.secret ? RED : GREEN) : null;
+const GUESS = (x, y, m) => H.digits(m.guess, x, y, 18, 10, 4);
+// готові шматки програм
+const INIT = (more) => S.when(S.cmp('EQ', S.mem('старт'), S.n(0)), S.layers([S.store('загадане', S.rnd(1, 100)), S.store('старт', 1), ...(more || [])]));
+const BARS = () => S.layers([
+  S.when(S.cmp('LT', S.mem('догадка'), S.mem('загадане')), S.rect(0, 63, 48, 63, '#0000ff')),
+  S.when(S.cmp('GT', S.mem('догадка'), S.mem('загадане')), S.rect(0, 63, 48, 63, '#ff0000')),
+  S.when(S.cmp('EQ', S.mem('догадка'), S.mem('загадане')), S.rect(0, 63, 48, 63, '#00ff00'))]);
+const HEAR = (more) => S.when(S.ev('saidNow'), S.layers([S.store('догадка', S.sen('said')), ...(more || [])]));
+
+Efekty.start({lesson: 'a3-3', next: 'urok-a3-4.html', nextTitle: 'урок А3.4 «Запам\'ятай послідовність»', levels: [
+  {title: 'Чую тебе', sensors: ['said', 'saidNow'],
+   words: [{t: '📡 сказане число', c: '#2a9d8f', d: 'Число, яке ти сказала востаннє. Поки нічого не казали — 0. Сказала «сорок два» — тут 42, аж поки не скажеш інше.',
+     demo: (x, y, t) => H.digits([7, 42, 15, 100][Math.floor(t / 1.5) % 4], x, y, 18, 22, 4) ? [42, 157, 143] : BLACK}],
+   text: 'Перевірмо, чи картина тебе чує. Напиши на панелі <b>📡 сказане число</b>: білим, ×4, праворуч на 18, вниз на 22. Тоді натисни <b>🎤 Скажи число</b> і скажи, наприклад, «тридцять сім». Не чує? Впиши число у віконце поруч. Цей рівень пройди разом із дорослим: спершу тут, а потім надішли на картину й скажи число ще раз — воно має з\'явитися на стіні.',
+   toolbox: ['digits_said', 'sen_said', 'k_digits', 'num'],
+   target: (x, y, t, s) => H.digits(s.said, x, y, 18, 22, 4) ? WHITE : BLACK,
+   cases: [{s: {}}, {s: {said: 7}}, {s: {said: 42}}, {s: {said: 100}}],
+   no: 'Поки не те. Блок «напиши число 📡 сказане число», розмір ×4, праворуч на 18, вниз на 22, колір білий.',
+   hints: ['Перетягни «напиши число 📡 сказане число» у жовтий «Кожен піксель».', 'Розмір ×4, праворуч на 18, вниз на 22, колір — білий.'],
+   solution: S.digits(S.sen('said'), 18, 22, 4, '#ffffff')},
+
+  {title: 'Загадай', frame: true, mems: ['старт', 'загадане'],
+   trick: {id: 'zahadai', name: 'Загадати один раз', what: 'Картина вибирає випадкове число на самому початку гри — і пам\'ятає його.', how: 'якщо старт = 0 — запам\'ятай загадане = випадкове число, запам\'ятай старт = 1.'},
+   words: [{t: 'якщо старт = 0', c: '#5b80a5', d: 'На початку гри вся пам\'ять — нулі. «Старт = 0» означає «гра ще не почалась». Загадуємо число й пишемо старт = 1 — і наступного кадру це «якщо» вже не спрацює. Без нього картина загадувала б нове число 30 разів за секунду!',
+     demo: (x, y, t) => H.digits(t % 3 < 1.5 ? Math.floor(t * 30) % 100 : 64, x, y, 18, 22, 4) ? (t % 3 < 1.5 ? RED : GREEN) : BLACK}],
+   text: 'Картина загадує число <b>від 1 до 100</b> — один раз, на початку. У <b>«Кожен кадр»</b>: якщо старт = 0 — запам\'ятай загадане = випадкове число від 1 до 100 і запам\'ятай старт = 1. Поки що <b>підглядаємо</b>: напиши число загадане, білим, ×4, праворуч на 18, вниз на 22.',
+   toolbox: ['when', 'start_eq0', 'store_secret_rnd', 'store_start1', 'digits_secret', 'mem_secret', 'mem_start', 'rnd', 'num'],
+   model0: R => ({start: 0, secret: 0, R}), model: m => { if (!m.start) { m.secret = H.rnd(m.R, 1, 100); m.start = 1; } },
+   target: (x, y, t, s, m) => H.digits(m.secret, x, y, 18, 22, 4) ? WHITE : BLACK,
+   play: game([]).concat([{}, {}, {}, {}]),
+   no: 'Поки не те. Число має з\'явитися одразу і більше не мінятися. Обидва «запам\'ятай» — усередині одного «якщо старт = 0».',
+   hints: ['У «Кожен кадр» постав «якщо» з умовою «старт = 0».', 'Усередину — «запам\'ятай загадане = випадкове число від 1 до 100», а під ним — «запам\'ятай старт = 1».', 'У «Кожен піксель» — «напиши число загадане»: ×4, праворуч на 18, вниз на 22, білим.'],
+   solution: S.game(INIT(), S.digits(S.mem('загадане'), 18, 22, 4, '#ffffff'))},
+
+  {title: 'Більше чи менше', frame: true, hide: ['загадане'], mems: ['старт', 'загадане', 'догадка'], sensors: ['said', 'saidNow'],
+   trick: {id: 'bilshe-menshe', name: 'Більше чи менше', what: 'Картина порівнює твою догадку із загаданим і підказує кольором.', how: 'якщо догадка < загадане — синій; > — червоний; = — зелений.'},
+   words: [{t: 'догадка < загадане', c: '#5b80a5', d: 'Сказала 30, а загадано 64: 30 < 64 — так, бери більше, смуга синя. Сказала 80: 80 > 64 — бери менше, червона. 64 = 64 — вгадала, зелена!',
+     demo: (x, y, t) => { const g = [30, 80, 64][Math.floor(t / 1.5) % 3]; return H.digits(g, x, y, 18, 10, 4) ? WHITE : y >= 48 ? (g < 64 ? BLUE : g > 64 ? RED : GREEN) : BLACK; }}],
+   start: S.game(INIT(), S.digits(S.mem('догадка'), 18, 10, 4, '#ffffff')),
+   text: 'Ховаємо загадане число! Тепер угорі — твоя <b>догадка</b>, а внизу — смуга-підказка (рядки 48–63): <b>синя</b> — бери більше, <b>червона</b> — бери менше, <b>зелена</b> — вгадала. Додай у «Кожен кадр»: якщо щойно сказали число — запам\'ятай догадка = сказане число. І три смуги в «Кожен піксель».',
+   toolbox: ['when_said', 'store_guess_said', 'when', 'guess_lt', 'guess_gt', 'guess_eq', 'rect_bar', 'mem_guess', 'mem_secret', 'sen_said', 'ev_said', 'num'],
+   model0: R => ({start: 0, secret: 0, guess: 0, R}),
+   model: (m, s) => { if (!m.start) { m.secret = H.rnd(m.R, 1, 100); m.start = 1; } if (s.saidNow) m.guess = s.said; },
+   target: (x, y, t, s, m) => GUESS(x, y, m) ? WHITE : bar(y, m) || BLACK,
+   play: game([50, 1, 100, m => m.secret, 37]),
+   no: 'Поки не те. Догадка має мінятися, лише коли щойно сказали число. А смуга — синя, якщо догадка < загадане; червона, якщо >; зелена, якщо =.',
+   hints: ['У «Кожен кадр»: «якщо 📡 щойно сказали число» — «запам\'ятай догадка = 📡 сказане число».', 'У «Кожен піксель» — три «якщо», у кожному — «намалюй квадрат» x від 0 до 63, y від 48 до 63.', 'Умови: «догадка < загадане» — синій; «догадка > загадане» — червоний; «догадка = загадане» — зелений.'],
+   solution: S.game(S.layers([INIT(), HEAR()]), S.layers([S.digits(S.mem('догадка'), 18, 10, 4, '#ffffff'), BARS()]))},
+
+  {title: 'Справжня гра', frame: true, hide: ['загадане'], mems: ['старт', 'загадане', 'догадка', 'хід'], sensors: ['said', 'saidNow', 'key', 'keyNow'],
+   trick: {id: 'vhadai', name: 'Вгадай число', what: 'Ціла гра: рахує спроби, а ОК починає нову.', how: 'щойно сказали — зміни хід на 1; ОК — запам\'ятай старт = 0; на старті — хід = 0, догадка = 0.'},
+   start: S.game(S.layers([INIT(), HEAR()]), S.layers([S.digits(S.mem('догадка'), 18, 10, 4, '#ffffff'), BARS()])),
+   text: 'Зробімо гру справжньою. Картина рахує <b>спроби</b> — «хід»: кожне сказане число — хід + 1. Пиши хід жовтим, ×2, праворуч на 2, вниз на 2. Натиснула <b>ОК</b> — нова гра: запам\'ятай старт = 0. А на старті гри обнули хід і догадку. Скільки спроб тобі треба? Хитрість: кажи щоразу середину — 50, потім 25 або 75…',
+   toolbox: ['change_moves', 'store_zero', 'when_ok', 'store_start0', 'digits_moves', 'k_key_ok', 'mem_moves', 'when', 'num'],
+   model0: R => ({start: 0, secret: 0, guess: 0, moves: 0, R}),
+   model: (m, s) => { if (!m.start) { m.secret = H.rnd(m.R, 1, 100); m.start = 1; m.moves = 0; m.guess = 0; } if (s.saidNow) { m.guess = s.said; m.moves++; } if (s.keyNow && s.key === 5) m.start = 0; },
+   target: (x, y, t, s, m) => H.digits(m.moves, x, y, 2, 2, 2) ? YELLOW : GUESS(x, y, m) ? WHITE : bar(y, m) || BLACK,
+   play: game([50, 25, m => m.secret, 'ok', 70, 10, 'ok']).concat([{}]),
+   no: 'Поки не те. Перевір чотири речі: «зміни хід на 1», коли щойно сказали; ОК — «запам\'ятай старт = 0»; у «якщо старт = 0» — ще «хід = 0» і «догадка = 0»; і число хід угорі ліворуч.',
+   hints: ['У «якщо 📡 щойно сказали число» додай «зміни хід на 1».', 'Нове «якщо 🎮 щойно натиснули ОК» — «запам\'ятай старт = 0».', 'У «якщо старт = 0» додай «запам\'ятай хід = 0» і «запам\'ятай догадка = 0» (у блоці вибери «догадка»).', 'У «Кожен піксель» — «напиши число хід»: ×2, праворуч на 2, вниз на 2, жовтим.'],
+   solution: S.game(S.layers([INIT([S.store('хід', 0), S.store('догадка', 0)]), HEAR([S.change('хід', 1)]), S.when(S.key('ok'), S.store('старт', 0))]),
+     S.layers([S.digits(S.mem('догадка'), 18, 10, 4, '#ffffff'), BARS(), S.digits(S.mem('хід'), 2, 2, 2, '#ffff00')]))},
+
+  {title: 'Моя гра', frame: true, hide: ['загадане'], free: true, mems: ['старт', 'загадане', 'догадка', 'хід', 'рекорд'], sensors: ['said', 'saidNow', 'key', 'keyNow', 'clapNow'],
+   start: S.game(S.layers([INIT([S.store('хід', 0), S.store('догадка', 0)]), HEAR([S.change('хід', 1)]), S.when(S.key('ok'), S.store('старт', 0))]),
+     S.layers([S.digits(S.mem('догадка'), 18, 10, 4, '#ffffff'), BARS(), S.digits(S.mem('хід'), 2, 2, 2, '#ffff00')])),
+   text: 'Зміни гру по-своєму! Ідеї: число від 1 до 10 і вгадувати оплесками; «рекорд» — найменше спроб (тоді на початку рекорд треба зробити великим); «гаряче — холодно» — колір смуги веселкою за тим, наскільки близько; святкова веселка, коли вгадала.',
+   toolbox: ['when_said', 'store_guess_said', 'change_moves', 'store_zero', 'when_ok', 'store_start0', 'store_start1', 'store_secret_rnd', 'when', 'start_eq0', 'guess_lt', 'guess_gt', 'guess_eq', 'rect_bar',
+     'digits_guess', 'digits_moves', 'digits_secret', 'k_digits', 'mem_guess', 'mem_secret', 'mem_moves', 'mem_rec', 'sen_said', 'when_clap', 'k_set_rainbow', 'k_rect', 'sub', 'add', 'mul', 'lt', 'gt', 'eq', 'and', 'k_x', 'k_y', 'k_t', 'num']}
+]});
+</script>
+</body>
+</html>
